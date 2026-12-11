@@ -177,6 +177,14 @@ def test_next_study_day(settings, local_time, expected):
     assert result == datetime.fromisoformat(expected).replace(tzinfo=zone) and result.tzinfo == UTC
 
 
+def test_study_day_ignores_the_tutors_page_time_zone(settings):
+    settings.TIME_ZONE = "America/Los_Angeles"
+    when = datetime(2026, 3, 10, 20, 0, tzinfo=UTC)
+    with timezone.override(ZoneInfo("Asia/Tokyo")):
+        in_tokyo_page = srs.study_day_start(when)
+    assert in_tokyo_page == srs.study_day_start(when)
+
+
 def test_daily_new_limit_resets_at_4am(settings, student, library):
     settings.TIME_ZONE = "America/Los_Angeles"
     student.new_cards_per_day = 2

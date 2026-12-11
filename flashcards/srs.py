@@ -89,7 +89,7 @@ def review(card: FSRSCard, rating: int, when: datetime, response_ms=None, schedu
 
 
 def _study_day_start(when: datetime, days_later: int) -> datetime:
-    local = timezone.localtime(when)
+    local = timezone.localtime(when, timezone.get_default_timezone())
     starts = timedelta(hours=DAY_STARTS_AT.hour, minutes=DAY_STARTS_AT.minute)
     day = (local - starts).date() + timedelta(days=days_later)
     return datetime.combine(day, DAY_STARTS_AT, tzinfo=local.tzinfo).astimezone(UTC)
