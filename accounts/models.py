@@ -3,6 +3,8 @@ from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator
 from django.db import models
 
+from scheduling.zones import zone
+
 
 def default_new_cards_per_day():
     return settings.FLASHCARDS_NEW_PER_DAY
@@ -31,6 +33,11 @@ class User(AbstractUser):
     time_zone = models.CharField(
         max_length=64, blank=True, db_default="", help_text="From their browser when they last logged in or booked."
     )
+
+    @property
+    def study_zone(self):
+        """Their own time zone (from their browser), or the server's if we don't know it yet."""
+        return zone(self.time_zone)
 
     @property
     def is_tutor(self):

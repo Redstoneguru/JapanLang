@@ -1,5 +1,8 @@
 (function () {
   const { deckId, mode } = window.STUDY;
+  const browserZone = () => {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; }
+  };
   const $ = (id) => document.getElementById(id);
   const cardEl = $("card"), ratingsEl = $("ratings");
   const autoReadingBox = $("auto-reading");
@@ -198,7 +201,7 @@
   }
 
   api
-    .post("/api/study/", deckId ? { mode, deck: deckId } : { mode })
+    .post("/api/study/", { mode, ...(deckId ? { deck: deckId } : {}), time_zone: browserZone() })
     .then((data) => {
       session = data.session;
       queue = data.cards;

@@ -10,10 +10,10 @@ from . import srs
 from .models import Card, CardState, Deck, DeckEnrollment, Review, StudySession
 
 
-def start_of_today():
-    """When today's study day began (4am), so the daily new-card limit and the
-    next-day rule for new cards use the same day."""
-    return srs.study_day_start(timezone.now())
+def start_of_today(student):
+    """When the student's study day began (4am on their own clock), so the daily
+    new-card limit and the next-day rule for new cards use the same day."""
+    return srs.study_day_start(timezone.now(), student.study_zone)
 
 
 def enrolled_decks(student):
@@ -32,7 +32,7 @@ def _active_cards(student):
 def new_card_ids_today(student) -> set[int]:
     """Cards worked on as new cards today: first shown today, or a leftover unfinished
     card continued in a New session today. Each counts once towards the daily limit."""
-    today = Review.objects.filter(student=student, is_practice=False, reviewed_at__gte=start_of_today())
+    today = Review.objects.filter(student=student, is_practice=False, reviewed_at__gte=start_of_today(student))
     as_new = today.filter(Q(was_new=True) | Q(session__mode=StudySession.Mode.NEW))
     return set(as_new.values_list("card_id", flat=True))
 
@@ -234,7 +234,7 @@ def record_review(student, card: Card, rating: int, response_ms=None, session=No
     fsrs_card = srs.FSRSCard() if was_new else srs.to_fsrs(
         state.fsrs_state, state.step, state.stability, state.difficulty, state.due_at, state.last_reviewed_at
     )
-    result = srs.review(fsrs_card, rating, now, response_ms)
+    result = srs.review(fsrs_card, rating, now, response_ms, zone=student.study_zone)
     new = result.card
 
     state.fsrs_state = new.state.value

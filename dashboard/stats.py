@@ -1,19 +1,22 @@
-"""Per-student study statistics for the tutor dashboard (and the student's own page)."""
+"""Per-student study statistics for the tutor dashboard (and the student's own page).
+
+Days (the daily chart, days studied, streaks) are the student's study days: 4am to
+4am on their own clock, the same days the flashcard scheduler uses.
+"""
 
 import math
 from datetime import timedelta
 
 from django.db.models import Avg, Count, Max, Q
-from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from flashcards.models import CardState, Review, StudySession
-from flashcards.srs import retrievability_now
+from flashcards.srs import retrievability_now, study_date
 
 MAX_SESSION_MINUTES = 120  # cap sessions left open in a forgotten tab
 
 
-def _session_minutes(student, since):
+def _session_minutes(student, since, zone):
     sessions = (
         StudySession.objects.filter(student=student, started_at__gte=since)
         .annotate(n=Count("reviews"), last=Max("reviews__reviewed_at"))
@@ -27,7 +30,7 @@ def _session_minutes(student, since):
             end = s.last
         minutes = min(MAX_SESSION_MINUTES, max(0.5, (end - s.started_at).total_seconds() / 60))
         total += minutes
-        day = timezone.localtime(s.started_at).date()
+        day = study_date(s.started_at, zone)
         per_day[day] = per_day.get(day, 0) + minutes
     return total, per_day
 
@@ -42,9 +45,34 @@ def _streak(study_days, today):
     return streak
 
 
+def _daily_counts(reviews, zone) -> dict:
+    """Reviews and correct answers per study day."""
+    by_day = {}
+    for when, rating in reviews.values_list("reviewed_at", "rating"):
+        row = by_day.setdefault(study_date(when, zone), {"n": 0, "correct": 0})
+        row["n"] += 1
+        row["correct"] += rating >= Review.Rating.HARD
+    return by_day
+
+
+def _study_days(reviews, zone) -> set:
+    return {study_date(when, zone) for when in reviews.values_list("reviewed_at", flat=True)}
+
+
+def _daily(days, today, by_day, minutes_by_day) -> list:
+    """One row per day of the window, oldest first, including days with no study."""
+    rows = []
+    for d in (today - timedelta(days=i) for i in range(days - 1, -1, -1)):
+        row = by_day.get(d, {})
+        rows.append({"date": d.isoformat(), "reviews": row.get("n", 0), "correct": row.get("correct", 0),
+                     "minutes": round(minutes_by_day.get(d, 0), 1)})
+    return rows
+
+
 def student_stats(student, days=30):
     now = timezone.now()
-    today = timezone.localdate()
+    zone = student.study_zone
+    today = study_date(now, zone)
     since = now - timedelta(days=days)
     reviews = Review.objects.filter(student=student)
     window = reviews.filter(reviewed_at__gte=since)
@@ -56,31 +84,8 @@ def student_stats(student, days=30):
     )
     week = reviews.filter(reviewed_at__gte=now - timedelta(days=7)).count()
 
-    daily_rows = (
-        window.annotate(day=TruncDate("reviewed_at", tzinfo=timezone.get_current_timezone()))
-        .values("day")
-        .annotate(n=Count("id"), correct=Count("id", filter=Q(rating__gte=Review.Rating.HARD)))
-    )
-    by_day = {r["day"]: r for r in daily_rows}
-    minutes_total, minutes_by_day = _session_minutes(student, since)
-    all_days = set(
-        reviews.annotate(day=TruncDate("reviewed_at", tzinfo=timezone.get_current_timezone()))
-        .values_list("day", flat=True)
-        .distinct()
-    )
-
-    daily = []
-    for i in range(days - 1, -1, -1):
-        d = today - timedelta(days=i)
-        row = by_day.get(d, {})
-        daily.append(
-            {
-                "date": d.isoformat(),
-                "reviews": row.get("n", 0),
-                "correct": row.get("correct", 0),
-                "minutes": round(minutes_by_day.get(d, 0), 1),
-            }
-        )
+    minutes_total, minutes_by_day = _session_minutes(student, since, zone)
+    daily = _daily(days, today, _daily_counts(window, zone), minutes_by_day)
 
     # Hardest cards: highest share of "Again" answers (min. 3 reviews), all time.
     hardest = (
@@ -148,7 +153,7 @@ def student_stats(student, days=30):
             "avg_answer_seconds": round((agg["avg_ms"] or 0) / 1000, 1) if agg["avg_ms"] else None,
             "study_minutes_window": math.ceil(minutes_total) if minutes_total else 0,
             "days_studied_window": sum(1 for d in daily if d["reviews"]),
-            "streak": _streak(all_days, today),
+            "streak": _streak(_study_days(reviews, zone), today),
             "cards_learned": len(learned),
             "estimated_recall": round(sum(recall) / len(recall), 2) if recall else None,
             "cards_due_now": states.filter(due_at__lte=now).exclude(fsrs_state=CardState.FSRSState.LEARNING).count(),

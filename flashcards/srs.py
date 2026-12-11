@@ -18,7 +18,7 @@ inferring them from answer speed) can be added later without changing data.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
 
 from django.conf import settings
@@ -77,7 +77,8 @@ def to_fsrs(fsrs_state, step, stability, difficulty, due_at, last_reviewed_at) -
     )
 
 
-def review(card: FSRSCard, rating: int, when: datetime, response_ms=None, scheduler=None) -> ReviewResult:
+def review(card: FSRSCard, rating: int, when: datetime, response_ms=None, scheduler=None, zone=None) -> ReviewResult:
+    """zone: the student's time zone, for the next-day rule (default: the server's)."""
     scheduler = scheduler or get_scheduler()
     retrievability = None
     if card.stability is not None and card.last_review is not None:
@@ -85,31 +86,37 @@ def review(card: FSRSCard, rating: int, when: datetime, response_ms=None, schedu
     before_s, before_d = card.stability, card.difficulty
     was_learning = card.state == State.Learning
     new_card, _log = scheduler.review_card(card, Rating(rating), when, response_ms)
-    return ReviewResult(first_day_cap(was_learning, new_card, when), retrievability, before_s, before_d)
+    return ReviewResult(first_day_cap(was_learning, new_card, when, zone), retrievability, before_s, before_d)
 
 
-def _study_day_start(when: datetime, days_later: int) -> datetime:
-    local = timezone.localtime(when, timezone.get_default_timezone())
-    starts = timedelta(hours=DAY_STARTS_AT.hour, minutes=DAY_STARTS_AT.minute)
-    day = (local - starts).date() + timedelta(days=days_later)
-    return datetime.combine(day, DAY_STARTS_AT, tzinfo=local.tzinfo).astimezone(UTC)
+def study_date(when: datetime, zone=None) -> date:
+    """The study day `when` falls in: days run from 4am to 4am on the student's clock
+    (default: the server's), so studying after midnight counts as the evening before."""
+    local = timezone.localtime(when, zone or timezone.get_default_timezone())
+    return (local - timedelta(hours=DAY_STARTS_AT.hour, minutes=DAY_STARTS_AT.minute)).date()
 
 
-def study_day_start(when: datetime) -> datetime:
-    """The start (4am local, in UTC) of the study day `when` falls in."""
-    return _study_day_start(when, 0)
+def _study_day_start(when: datetime, days_later: int, zone=None) -> datetime:
+    zone = zone or timezone.get_default_timezone()
+    day = study_date(when, zone) + timedelta(days=days_later)
+    return datetime.combine(day, DAY_STARTS_AT, tzinfo=zone).astimezone(UTC)
 
 
-def next_study_day(when: datetime) -> datetime:
-    """The start (4am local) of the study day after the one `when` falls in, in UTC (as FSRS needs)."""
-    return _study_day_start(when, 1)
+def study_day_start(when: datetime, zone=None) -> datetime:
+    """The start (4am on the student's clock, in UTC) of the study day `when` falls in."""
+    return _study_day_start(when, 0, zone)
 
 
-def first_day_cap(was_learning: bool, card: FSRSCard, when: datetime) -> FSRSCard:
+def next_study_day(when: datetime, zone=None) -> datetime:
+    """The start (4am on the student's clock) of the next study day, in UTC (as FSRS needs)."""
+    return _study_day_start(when, 1, zone)
+
+
+def first_day_cap(was_learning: bool, card: FSRSCard, when: datetime, zone=None) -> FSRSCard:
     """A new card that just finished learning is due the next study day, not after
     FSRS's first gap (usually 2 days). Its stability and difficulty are unchanged."""
     if was_learning and card.state == State.Review:
-        card.due = min(card.due, next_study_day(when))
+        card.due = min(card.due, next_study_day(when, zone))
     return card
 
 

@@ -7,6 +7,9 @@ from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from accounts.impersonation import Impersonation
+from scheduling.zones import remember_zone
+
 from . import services
 from .models import Card, CardNote, Deck, DeckEnrollment, Review, StudySession
 
@@ -98,11 +101,19 @@ def start_study(request):
     deck = None
     if request.data.get("deck"):
         deck = get_object_or_404(Deck.objects.visible_to(request.user), pk=request.data["deck"])
+    _remember_zone(request)
     try:
         session, cards = services.build_queue(request.user, mode, deck)
     except services.StudyModeUnavailable as e:
         return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
     return Response({"session": session.id, "mode": mode, "cards": _study_cards(request.user, cards)})
+
+
+def _remember_zone(request) -> None:
+    """Keep the student's time zone current (they may travel), so their day starts at 4am
+    where they are. Not while the tutor is viewing as them: that browser is the tutor's."""
+    if not Impersonation.is_active(request):
+        remember_zone(request.user, request.data.get("time_zone"))
 
 
 def _study_cards(user, cards) -> list:

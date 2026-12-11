@@ -7,7 +7,17 @@ desired retention). Works with real or migration-historical model classes.
 
 from collections import defaultdict
 
+from scheduling.zones import zone
+
 from . import srs
+
+
+def _student_zones(Review) -> dict:
+    """Each student's time zone, for the next-day rule (none before that field existed)."""
+    User = Review._meta.get_field("student").related_model
+    if not any(f.name == "time_zone" for f in User._meta.get_fields()):
+        return {}
+    return {pk: zone(name) for pk, name in User.objects.values_list("pk", "time_zone")}
 
 
 def replay_all(Review, CardState, stdout=None):
@@ -21,13 +31,14 @@ def replay_all(Review, CardState, stdout=None):
     for r in reviews.order_by("reviewed_at", "id").iterator():
         history[(r.student_id, r.card_id)].append(r)
 
+    zones = _student_zones(Review)
     states = {(s.student_id, s.card_id): s for s in CardState.objects.all()}
     updated_reviews = []
     for key, reviews in history.items():
         card = srs.FSRSCard()
         reps = lapses = 0
         for r in reviews:
-            result = srs.review(card, r.rating, r.reviewed_at, r.response_ms, scheduler)
+            result = srs.review(card, r.rating, r.reviewed_at, r.response_ms, scheduler, zones.get(key[0]))
             was_review = card.state == srs.State.Review
             card = result.card
             r.stability_before, r.difficulty_before = result.stability_before, result.difficulty_before
