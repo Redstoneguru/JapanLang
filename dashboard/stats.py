@@ -151,7 +151,7 @@ def student_stats(student, days=30):
             "streak": _streak(all_days, today),
             "cards_learned": len(learned),
             "estimated_recall": round(sum(recall) / len(recall), 2) if recall else None,
-            "cards_due_now": states.filter(due_at__lte=now).count(),
+            "cards_due_now": states.filter(due_at__lte=now).exclude(fsrs_state=CardState.FSRSState.LEARNING).count(),
             "last_studied": timezone.localtime(last_review).isoformat() if last_review else None,
         },
         "daily": daily,
@@ -177,7 +177,8 @@ def students_overview(students):
                 "reviews_7d": wk["n"],
                 "accuracy_7d": round(100 * wk["correct"] / wk["n"]) if wk["n"] else None,
                 "last_studied": last,
-                "due_now": CardState.objects.filter(student=s, due_at__lte=now, card__is_active=True).count(),
+                "due_now": CardState.objects.filter(student=s, due_at__lte=now, card__is_active=True)
+                .exclude(fsrs_state=CardState.FSRSState.LEARNING).count(),
                 "doc_count": s.documents.filter(archived=False).count(),
             }
         )
