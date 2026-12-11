@@ -43,6 +43,9 @@ services:
   web2:
     <<: *app
     pull_policy: never   # same image as web, built locally
+    # Only web runs migrations and deck seeding on startup (see Dockerfile CMD),
+    # so the two copies never race each other after a reboot.
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8091", "config.asgi:application"]
     ports:
       - "127.0.0.1:8092:8091"
 
