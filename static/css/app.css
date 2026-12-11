@@ -178,11 +178,16 @@ form.inline { display: inline; margin: 0; }
 .flashcard .front.long { font-size: clamp(1.5rem, 4.5vw, 2.4rem); }
 .flashcard .answer { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); width: 100%; display: none; }
 .flashcard.flipped .answer { display: block; }
-.flashcard .reading { font-family: var(--serif); font-size: 1.4rem; color: var(--ink-soft); }
+.flashcard .reading { font-family: var(--serif); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); }
 .flashcard .back { font-size: 1.5rem; font-weight: 600; margin-top: .25rem; }
 .flashcard .notes { margin-top: .8rem; color: var(--ink-soft); font-size: .95rem; white-space: pre-wrap; }
 .flashcard .hint { position: absolute; bottom: .9rem; color: var(--ink-faint); font-size: .82rem; }
 .flashcard.flipped .hint { display: none; }
+/* Reading revealed on the front before flipping; the answer shows it once flipped. */
+.flashcard .front-reading { font-family: var(--serif); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); margin-top: .5rem; }
+.flashcard.flipped .front-reading { display: none; }
+.study-options { gap: 1rem; }
+.study-options .checkbox { font-size: .85rem; margin: 0; }
 .flashcard .badge { position: absolute; top: .9rem; left: 1rem; }
 .flashcard .deck-label { position: absolute; top: 1rem; right: 1.1rem; font-size: .78rem; color: var(--ink-faint); }
 .ratings { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; margin-top: 1rem; visibility: hidden; }

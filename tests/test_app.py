@@ -324,6 +324,66 @@ def test_extra_practice_does_not_change_schedule(student, library):
     assert state.total_reviews == 2 and state.lapses == 0
 
 
+# ---------- reading hint (show the reading before flipping) ----------
+def answer_with_hint(c, card_id, session, rating, reading_shown):
+    body = {"card": card_id, "session": session, "rating": rating, "reading_shown": reading_shown}
+    return c.post("/api/reviews/", body, content_type="application/json")
+
+
+def test_review_records_whether_reading_was_shown(student, library):
+    c = client_for(student)
+    data = study(c, "new").json()
+    first, second = data["cards"][0]["id"], data["cards"][1]["id"]
+    assert answer_with_hint(c, first, data["session"], 3, True).status_code == 201
+    answer(c, second, data["session"], 3)  # older clients don't send the field
+    assert Review.objects.get(card_id=first).reading_shown is True
+    assert Review.objects.get(card_id=second).reading_shown is False
+
+
+def test_reading_hint_does_not_change_schedule(student, library):
+    c = client_for(student)
+    hinted, plain = list(library.cards.all()[:2])
+    session = study(c, "new").json()["session"]
+    answer_with_hint(c, hinted.id, session, 3, True)
+    answer_with_hint(c, plain.id, session, 3, False)
+    a, b = (CardState.objects.get(student=student, card=x) for x in (hinted, plain))
+    assert (a.stability, a.difficulty, a.interval_days) == (b.stability, b.difficulty, b.interval_days)
+
+
+def test_practice_records_whether_reading_was_shown(student, library):
+    c = client_for(student)
+    card = library.cards.first()
+    learn_in_past(student, [card])
+    CardState.objects.filter(student=student, card=card).update(due_at=timezone.now() + timedelta(days=5))
+    session = study(c, "practice", library).json()["session"]
+    assert answer_with_hint(c, card.id, session, 3, True).status_code == 201
+    assert Review.objects.get(student=student, is_practice=True).reading_shown is True
+
+
+def test_reading_shown_rejects_bad_values(student, library):
+    c = client_for(student)
+    card = library.cards.first()
+    assert answer_with_hint(c, card.id, None, 3, "maybe").status_code == 400
+    assert not Review.objects.exists()
+
+
+def test_csv_export_includes_reading_shown(tutor, student, library):
+    c = client_for(student)
+    data = study(c, "new").json()
+    answer_with_hint(c, data["cards"][0]["id"], data["session"], 3, True)
+    header, row = client_for(tutor).get(f"/students/{student.pk}/reviews.csv").content.decode().splitlines()
+    assert header.split(",")[-1] == "reading_shown"
+    assert row.split(",")[-1] == "1"
+
+
+def test_study_page_offers_reading_option(student, library):
+    page = client_for(student).get("/study/?mode=new").content.decode()
+    assert 'id="front-reading"' in page
+    assert 'id="auto-reading"' in page and "Always show reading" in page
+    assert "show-reading" not in page  # no button on the card: R key or the setting
+    assert 'id="reverse"' not in page and "Show meaning first" not in page
+
+
 # ---------- decks & permissions ----------
 def test_student_deck_crud_and_permissions(student, other_student, library):
     c = client_for(student)

@@ -171,6 +171,11 @@ class Review(models.Model):
     is_practice = models.BooleanField(
         default=False, help_text="Extra practice: logged for stats, but didn't change the FSRS schedule."
     )
+    # db_default: the old app version can still save reviews while a deploy is migrating.
+    reading_shown = models.BooleanField(
+        default=False, db_default=False,
+        help_text="The student revealed the reading before flipping the card (a hint).",
+    )
     # Scheduler state before/after, so the history can be replayed or re-modelled later.
     interval_before = models.FloatField(default=0)
     interval_after = models.FloatField(default=0)

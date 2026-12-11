@@ -116,11 +116,12 @@ def create_review(request):
     session = None
     if v.get("session"):
         session = StudySession.objects.filter(pk=v["session"], student=request.user).first()
+    answer = (request.user, card, v["rating"], v.get("response_ms"), session, v["reading_shown"])
     if session and session.mode == StudySession.Mode.PRACTICE:
-        review = services.record_practice(request.user, card, v["rating"], v.get("response_ms"), session)
+        review = services.record_practice(*answer)
         requeue = review.rating == Review.Rating.AGAIN  # missed practice cards come back until they're right
     else:
-        review = services.record_review(request.user, card, v["rating"], v.get("response_ms"), session)
+        review = services.record_review(*answer)
         # FSRS scheduled it within minutes (forgotten, or still in its learning steps).
         requeue = review.interval_after * 86400 <= REQUEUE_WITHIN_SECONDS
     return Response(

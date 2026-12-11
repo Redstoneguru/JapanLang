@@ -142,7 +142,7 @@ def build_queue(student, mode: str, deck: Deck | None = None):
 
 
 @transaction.atomic
-def record_practice(student, card: Card, rating: int, response_ms=None, session=None) -> Review:
+def record_practice(student, card: Card, rating: int, response_ms=None, session=None, reading_shown=False) -> Review:
     """Log an extra-practice answer without touching the FSRS schedule."""
     state = CardState.objects.filter(student=student, card=card).first()
     now = timezone.now()
@@ -153,6 +153,7 @@ def record_practice(student, card: Card, rating: int, response_ms=None, session=
         session=session,
         rating=rating,
         response_ms=response_ms,
+        reading_shown=reading_shown,
         is_practice=True,
         interval_before=state.interval_days if state else 0,
         interval_after=state.interval_days if state else 0,
@@ -166,7 +167,7 @@ def record_practice(student, card: Card, rating: int, response_ms=None, session=
 
 
 @transaction.atomic
-def record_review(student, card: Card, rating: int, response_ms=None, session=None) -> Review:
+def record_review(student, card: Card, rating: int, response_ms=None, session=None, reading_shown=False) -> Review:
     state, created = CardState.objects.select_for_update().get_or_create(student=student, card=card)
     was_new = state.total_reviews == 0
     was_in_review = state.fsrs_state == CardState.FSRSState.REVIEW
@@ -201,6 +202,7 @@ def record_review(student, card: Card, rating: int, response_ms=None, session=No
         session=session,
         rating=rating,
         response_ms=response_ms,
+        reading_shown=reading_shown,
         was_new=was_new,
         interval_before=before_interval,
         interval_after=state.interval_days,

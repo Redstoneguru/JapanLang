@@ -73,13 +73,13 @@ def export_reviews_csv(request, pk=None):
     writer.writerow(
         ["reviewed_at", "student", "deck", "card_id", "front", "reading", "back", "rating", "correct",
          "response_ms", "was_new", "is_practice", "interval_before", "interval_after", "stability_before", "stability_after",
-         "difficulty_before", "difficulty_after", "predicted_recall", "ease_before", "ease_after", "session_id"]
+         "difficulty_before", "difficulty_after", "predicted_recall", "ease_before", "ease_after", "session_id", "reading_shown"]
     )
     for r in qs.iterator():
         writer.writerow(
             [timezone.localtime(r.reviewed_at).isoformat(), r.student.username, r.deck.title, r.card_id,
              r.card.front, r.card.reading, r.card.back, r.get_rating_display(), int(r.correct), r.response_ms,
              int(r.was_new), int(r.is_practice), r.interval_before, r.interval_after, r.stability_before, r.stability_after,
-             r.difficulty_before, r.difficulty_after, r.retrievability, r.ease_before, r.ease_after, r.session_id]
+             r.difficulty_before, r.difficulty_after, r.retrievability, r.ease_before, r.ease_after, r.session_id, int(r.reading_shown)]
         )
     return response

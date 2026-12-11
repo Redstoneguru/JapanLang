@@ -10,14 +10,17 @@
   </div>
   <div class="row faint" style="justify-content:space-between;margin-bottom:.6rem">
     <span>{% if deck %}{{ deck.title }}{% else %}All my decks{% endif %} · {{ mode_label }}</span>
-    <label class="checkbox" style="font-size:.85rem;margin:0"><input type="checkbox" id="reverse"> Show meaning first</label>
+    <div class="row study-options">
+      <label class="checkbox" title="Show each card's reading on the front without clicking"><input type="checkbox" id="auto-reading"> Always show reading</label>
+    </div>
   </div>
 
   <div id="study">
     <div class="flashcard" id="card" tabindex="0">
       <span class="badge" id="badge"></span>
       <span class="deck-label" id="deck-label"></span>
-      <div class="front" id="front"></div>
+      <div class="front jp" id="front"></div>
+      <div class="front-reading" id="front-reading" hidden></div>
       <div class="answer">
         <div class="reading" id="reading"></div>
         <div class="back" id="back"></div>

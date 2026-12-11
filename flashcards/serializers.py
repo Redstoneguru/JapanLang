@@ -55,3 +55,4 @@ class ReviewInSerializer(serializers.Serializer):
     session = serializers.IntegerField(required=False, allow_null=True)
     rating = serializers.ChoiceField(choices=Review.Rating.choices)
     response_ms = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=3_600_000)
+    reading_shown = serializers.BooleanField(required=False, default=False)

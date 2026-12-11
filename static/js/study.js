@@ -2,7 +2,8 @@
   const { deckId, mode } = window.STUDY;
   const $ = (id) => document.getElementById(id);
   const cardEl = $("card"), ratingsEl = $("ratings");
-  const reverseBox = $("reverse");
+  const autoReadingBox = $("auto-reading");
+  const frontReadingEl = $("front-reading");
 
   let session = null;
   let queue = [];
@@ -11,30 +12,59 @@
   let shownAt = 0;
   let flipped = false;
   let busy = false;
+  let readingShown = false; // did the student see the reading before flipping this card? (logged)
+  let readingVisible = false; // is it on the front right now?
   const stats = { reviewed: 0, correct: 0, forgot: 0, started: Date.now() };
   const firstTry = new Map(); // card id -> was the first answer correct?
 
-  try { reverseBox.checked = localStorage.getItem("jl-reverse") === "1"; } catch (e) {}
-  reverseBox.addEventListener("change", () => {
-    try { localStorage.setItem("jl-reverse", reverseBox.checked ? "1" : "0"); } catch (e) {}
-    if (current && !flipped) render();
-  });
+  // A checkbox setting remembered in this browser.
+  function bindPref(box, key, onChange) {
+    try { box.checked = localStorage.getItem(key) === "1"; } catch (e) {}
+    box.addEventListener("change", () => {
+      try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch (e) {}
+      if (current && !flipped) onChange();
+    });
+  }
+  bindPref(autoReadingBox, "jl-auto-reading", () => setReadingVisible(autoReadingBox.checked));
 
-  function render() {
-    const c = current;
-    const reverse = reverseBox.checked;
-    const front = reverse ? c.back : c.front;
-    $("front").textContent = front;
-    $("front").classList.toggle("long", front.length > 8);
-    $("front").classList.toggle("jp", !reverse);
-    $("reading").textContent = reverse ? c.front + (c.reading ? `（${c.reading}）` : "") : c.reading;
-    $("back").textContent = reverse ? "" : c.back;
+  function canShowReading() {
+    return Boolean(current && current.reading);
+  }
+
+  function updateReading() {
+    const show = readingVisible && canShowReading();
+    if (show) readingShown = true;
+    frontReadingEl.textContent = show ? current.reading : "";
+    frontReadingEl.hidden = !show;
+  }
+
+  function setReadingVisible(visible) {
+    readingVisible = visible;
+    updateReading();
+  }
+
+  function showReading() {
+    if (flipped || !canShowReading()) return;
+    setReadingVisible(true);
+    cardEl.focus();
+  }
+
+  function fillCard(c) {
+    $("front").textContent = c.front;
+    $("front").classList.toggle("long", c.front.length > 8);
+    $("reading").textContent = c.reading;
+    $("back").textContent = c.back;
     $("notes").textContent = c.notes || "";
     $("badge").innerHTML = c.is_new ? '<span class="tag accent">New</span>' : "";
     $("deck-label").textContent = deckId ? "" : c.deck_title || "";
+  }
+
+  function render() {
+    fillCard(current);
     cardEl.classList.remove("flipped");
     ratingsEl.classList.remove("show");
     flipped = false;
+    updateReading();
     shownAt = performance.now();
     updateProgress();
     cardEl.focus();
@@ -43,6 +73,8 @@
   async function next() {
     if (!queue.length && pending.size) await Promise.allSettled([...pending]);
     current = queue.shift();
+    readingShown = false;
+    readingVisible = autoReadingBox.checked;
     if (!current) return finish();
     render();
   }
@@ -72,7 +104,7 @@
     if (rating === 1) stats.forgot++;
     if (!firstTry.has(card.id)) firstTry.set(card.id, rating >= 2);
     const req = api
-      .post("/api/reviews/", { card: card.id, session, rating, response_ms: responseMs })
+      .post("/api/reviews/", { card: card.id, session, rating, response_ms: responseMs, reading_shown: readingShown })
       .then((res) => {
         // The server decides: forgotten cards, and new cards still in their
         // learning steps, come back later in this session.
@@ -127,6 +159,7 @@
     // 1 / ← = Forgot, 2 / → = Got it
     else if (e.key === "1" || e.key === "ArrowLeft") rate(1);
     else if (e.key === "2" || e.key === "ArrowRight") rate(3);
+    else if ((e.key === "r" || e.key === "R") && !e.metaKey && !e.ctrlKey && !e.altKey) showReading();
   });
   window.addEventListener("pagehide", () => {
     // Leaving mid-session still records when they stopped.

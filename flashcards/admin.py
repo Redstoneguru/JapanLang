@@ -26,8 +26,8 @@ class CardAdmin(admin.ModelAdmin):
 
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
-    list_display = ("reviewed_at", "student", "card", "rating", "response_ms", "interval_after")
-    list_filter = ("rating", "student", "deck")
+    list_display = ("reviewed_at", "student", "card", "rating", "reading_shown", "response_ms", "interval_after")
+    list_filter = ("rating", "reading_shown", "student", "deck")
     date_hierarchy = "reviewed_at"
     raw_id_fields = ("card", "session")
 
