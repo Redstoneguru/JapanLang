@@ -1,0 +1,37 @@
+# Production stack for a server where Apache handles HTTPS and forwards to the app.
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml exec web python manage.py createtutor
+#
+# Secrets come from .env on the server (never committed). It must set:
+#   DJANGO_DEBUG, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS, DJANGO_CSRF_TRUSTED_ORIGINS,
+#   DATABASE_URL (host "db"), REDIS_URL (host "redis"), POSTGRES_PASSWORD
+#
+# Apache proxies https://yourdomain -> http://127.0.0.1:8091 (and /ws/ -> ws://127.0.0.1:8091/ws/).
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: japanlang
+      POSTGRES_USER: japanlang
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - db
+      - redis
+    # Bound to localhost only: Docker bypasses ufw, so a bare "8091:8091" would be public.
+    ports:
+      - "127.0.0.1:8091:8091"
+
+volumes:
+  pgdata:

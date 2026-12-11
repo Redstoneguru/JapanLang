@@ -94,7 +94,7 @@ The app needs a host that supports WebSockets and runs a long-lived process (Rai
 
 1. Provision PostgreSQL and Redis.
 2. Set the environment variables listed in `.env.example` (production section).
-3. Build with the included `Dockerfile`, which runs migrations, seeds the decks and starts Daphne on port 8000.
+3. Build with the included `Dockerfile`, which runs migrations, seeds the decks and starts Daphne on port 8091.
 4. Run `python manage.py createtutor` once on the server.
 
 `docker compose up --build` runs the full production-style stack (app + Postgres + Redis) on your machine.
