@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>{{ student.name }}</h1>
-    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}</p>
+    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}{% if student.time_zone %} · {{ student.time_zone }}{% endif %}</p>
   </div>
   <div class="row">
     {% if student.is_active %}
@@ -26,6 +26,13 @@
     <div class="doc-list" style="margin-top:.75rem">
       {% for d in documents %}{% include "documents/_doc_item.html" %}{% empty %}<div class="empty">No notes yet.</div>{% endfor %}
     </div>
+    <h2 style="margin-top:1.5rem">Lessons</h2>
+    {% for s in lesson_series %}<p class="faint">Every {{ s.get_weekday_display }} at {{ s.start_time|time:"H:i" }}</p>{% endfor %}
+    <ul class="plain-list">
+      {% for lesson in upcoming_lessons %}<li><a href="{% url 'tutor_lesson' lesson.pk %}">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</a></li>
+      {% empty %}<li class="faint">No upcoming lessons.</li>{% endfor %}
+    </ul>
+    <a class="btn small" href="{% url 'tutor_lesson_new' %}?student={{ student.pk }}">+ Book a lesson</a>
     {% if decks %}
       <h2 style="margin-top:1.5rem">Their decks <span class="faint" style="font-weight:400">· {{ student.new_cards_per_day }} new cards/day</span></h2>
       <ul>{% for deck in decks %}<li><a href="{% url 'deck_detail' deck.pk %}">{{ deck.title }}</a></li>{% endfor %}</ul>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Open hours &amp; settings{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'tutor_calendar' %}">← Calendar</a></p>
+<div class="page-head"><div><h1>Open hours &amp; settings</h1><p class="muted">Students and prospects can only book inside your open hours, starting on the hour. All times on this page are in {{ tutor_zone }}.</p></div></div>
+
+<section class="grid grid-2" style="align-items:start">
+  <div class="panel">
+    <h2>Weekly open hours</h2>
+    <ul class="plain-list">
+      {% for block in hours %}
+        <li><span>{{ block }}</span>
+          <form method="post" action="{% url 'schedule_delete' 'hours' block.pk %}">{% csrf_token %}<button class="link-btn" type="submit">Remove</button></form></li>
+      {% empty %}<li class="faint">None yet. Add your first block below.</li>{% endfor %}
+    </ul>
+    <form method="post" action="{% url 'hours_add' %}" class="inline-form">
+      {% csrf_token %}
+      {% for field in hours_form %}<div class="field">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+      <button class="btn" type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Time off</h2>
+    <ul class="plain-list">
+      {% for block in time_off %}
+        <li><span>{% include "scheduling/_time.html" with start=block.start end=None %} → {% include "scheduling/_time.html" with start=block.end end=None %}{% if block.reason %} · {{ block.reason }}{% endif %}</span>
+          <form method="post" action="{% url 'schedule_delete' 'time-off' block.pk %}">{% csrf_token %}<button class="link-btn" type="submit">Remove</button></form></li>
+      {% empty %}<li class="faint">No upcoming time off.</li>{% endfor %}
+    </ul>
+    <form method="post" action="{% url 'time_off_add' %}" class="inline-form">
+      {% csrf_token %}
+      {% for field in off_form %}<div class="field">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+      <button class="btn" type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Regular weekly lessons</h2>
+    <p class="faint">These are added to the calendar automatically, so nobody else can book those times.</p>
+    <ul class="plain-list">
+      {% for s in series %}
+        <li><span>{{ s }}{% if s.time_zone != tutor_zone %} <span class="faint">({{ s.time_zone }})</span>{% endif %}</span>
+          <form method="post" action="{% url 'series_stop' s.pk %}">{% csrf_token %}<button class="link-btn" type="submit">Stop</button></form></li>
+      {% empty %}<li class="faint">No regular lessons yet.</li>{% endfor %}
+    </ul>
+    <form method="post" action="{% url 'series_add' %}" class="inline-form">
+      {% csrf_token %}
+      {% for field in series_form %}<div class="field">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+      <button class="btn" type="submit">Add</button>
+    </form>
+  </div>
+
+  <form method="post" class="panel">
+    {% csrf_token %}
+    <h2>Booking rules</h2>
+    {% include "scheduling/_form_fields.html" with form=settings_form %}
+    <button class="btn primary" type="submit">Save rules</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,9 +1,9 @@
 {
   "name": "japanlang-frontend",
   "private": true,
-  "description": "Bundles the collaborative editor (Tiptap + Yjs) and charts into ../static/dist. The built files are committed, so you only need Node to change them.",
+  "description": "Bundles the collaborative editor (Tiptap + Yjs), charts and the lesson calendar (FullCalendar) into ../static/dist. The built files are committed, so you only need Node to change them.",
   "scripts": {
-    "build": "esbuild src/editor.js src/charts.js --bundle --minify --format=esm --target=es2020 --outdir=../static/dist",
+    "build": "esbuild src/editor.js src/charts.js src/calendar.js --bundle --minify --format=esm --target=es2020 --outdir=../static/dist",
     "watch": "npm run build -- --watch"
   },
   "devDependencies": {
@@ -18,6 +18,8 @@
     "@tiptap/starter-kit": "^3.35.2",
     "@tiptap/y-tiptap": "^3.3.2",
     "chart.js": "^4.6.3",
+    "fullcalendar": "^7.1.5",
+    "temporal-polyfill": "^1.0.9",
     "y-protocols": "^1.0.7",
     "y-websocket": "^3.1.0",
     "yjs": "^13.6.33"

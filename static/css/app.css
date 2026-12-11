@@ -348,3 +348,98 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
   .doc-body { padding: 1.25rem 1rem 2rem; }
   .topbar-inner { gap: .75rem; }
 }
+
+/* ---------- lessons & calendar ---------- */
+/* FullCalendar's classic theme, recoloured to match the site. Set on the
+   calendar's container (not :root) so it wins over the theme's own palette. */
+.calendar-panel {
+  --fc-classic-button: var(--card);
+  --fc-classic-button-border: var(--line);
+  --fc-classic-button-strong: var(--accent-soft);
+  --fc-classic-button-strong-border: var(--accent);
+  --fc-classic-button-foreground: var(--ink);
+  --fc-classic-button-outline: var(--accent-soft);
+  --fc-classic-primary: var(--accent);
+  --fc-classic-event: var(--accent);
+  --fc-classic-event-contrast: #fff;
+  --fc-classic-background-event: var(--good);
+  --fc-classic-today: #fbe9df66;
+  --fc-classic-now: var(--accent);
+  --fc-classic-highlight: #fbe9df99;
+  --fc-classic-background: var(--card);
+  --fc-classic-foreground: var(--ink);
+  --fc-classic-muted-foreground: var(--ink-soft);
+  --fc-classic-faint-foreground: var(--ink-faint);
+  --fc-classic-border: var(--line);
+}
+.calendar-panel.panel { padding: .75rem; overflow: hidden; }
+.calendar-panel .fc { font-size: .9rem; }
+.calendar-panel .fc button { font-family: var(--sans); }
+.lesson-event.kind-trial { --fc-classic-event: var(--easy); }
+.open-hours { --fc-classic-background-event: var(--good); }
+.time-off { --fc-classic-background-event: #9b9186; --fc-classic-background-event-opacity: 30%; }
+.slot-event { --fc-classic-event: var(--good); cursor: pointer; }
+.slot-event.is-chosen { --fc-classic-event: var(--accent); }
+.calendar-status { padding: .6rem .9rem; border-radius: 9px; background: var(--good-soft); color: var(--good); margin: 0 0 .75rem; }
+.calendar-status.is-error { background: #fde8e7; color: #b42318; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin-top: .6rem; }
+.swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -1px; margin-right: .2rem; }
+.swatch.lesson { background: var(--accent); }
+.swatch.trial { background: var(--easy); }
+.swatch.open { background: var(--good-soft); border: 1px solid var(--good); }
+.swatch.off { background: #e2ddd5; }
+.feed-box { margin-top: 1.5rem; }
+.feed-box summary { cursor: pointer; font-weight: 600; }
+.feed-box input { margin-top: .5rem; font-size: .85rem; }
+.notice { background: var(--accent-soft); color: var(--accent); padding: .7rem 1rem; border-radius: 9px; margin-bottom: 1rem; font-weight: 500; }
+.picker-status:empty { display: none; }
+.picker-confirm { margin-top: 1rem; max-width: 560px; }
+.field-website { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.narrow { max-width: 620px; }
+.plain-list { list-style: none; padding: 0; margin: .5rem 0 1rem; }
+.plain-list li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.plain-list li:last-child { border-bottom: none; }
+.plain-list form { margin: 0; }
+.inline-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.inline-form .field { margin: 0; flex: 1 1 140px; }
+.lesson-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: .75rem;
+}
+.lesson-card.is-next { border-color: var(--accent); box-shadow: var(--shadow); }
+.lesson-when { display: flex; flex-direction: column; gap: .25rem; }
+.lesson-time { font-size: 1.15rem; font-weight: 600; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.lesson-actions form { margin: 0; }
+.empty-state { text-align: center; padding: 2rem 1rem; }
+.next-lesson-bar {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1.1rem;
+  margin-bottom: 1.25rem; color: var(--ink);
+}
+.next-lesson-bar:hover { border-color: var(--accent); text-decoration: none; }
+.sidebar-layout { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
+input[type=time], input[type=datetime-local], input[type=number], input[type=url] {
+  width: 100%; font: inherit; font-size: .96rem; color: var(--ink);
+  padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 9px; background: #fff;
+}
+@media (max-width: 719px) {
+  /* Header: logo and account on one row, the menu as a swipeable row underneath. */
+  .topbar { position: static; }
+  .topbar-inner { flex-wrap: wrap; gap: .4rem .75rem; padding: .6rem .9rem .4rem; }
+  .brand, .userbox { white-space: nowrap; }
+  .userbox { margin-left: auto; }
+  .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.4rem; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; padding: .35rem .6rem; }
+  .doc-toolbar { top: 0; }
+  main { padding: 1.25rem .9rem 3rem; }
+  h1 { font-size: 1.55rem; }
+  .sidebar-layout, .grid-2 { grid-template-columns: 1fr; }
+  .calendar-panel.panel { padding: .4rem; }
+  .lesson-actions { width: 100%; }
+  .lesson-actions .btn { flex: 1 1 auto; }
+  .page-head > .row, .page-head > .btn { width: 100%; }
+  .page-head > .row .btn { flex: 1 1 auto; }
+  table { display: block; overflow-x: auto; }
+}

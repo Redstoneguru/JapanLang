@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}My lessons{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>My lessons</h1><p class="muted">Times are shown in your time zone (<span data-tz-name></span>).</p></div>
+  <a class="btn primary" href="{% url 'book_lesson' %}">+ Book a lesson</a>
+</div>
+
+{% for lesson in upcoming %}
+  <div class="lesson-card{% if forloop.first %} is-next{% endif %}">
+    <div class="lesson-when">
+      {% if forloop.first %}<span class="tag accent">Next lesson</span>{% endif %}
+      <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+    </div>
+    <div class="lesson-actions">
+      {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join</a>{% endif %}
+      {% if lesson.changeable %}
+        <a class="btn" href="{% url 'change_lesson' lesson.pk %}">Change</a>
+        <form method="post" action="{% url 'cancel_lesson' lesson.pk %}">{% csrf_token %}<button class="btn ghost" type="submit">Cancel</button></form>
+      {% else %}
+        <span class="faint">Less than {{ config.notice_hours }} hours away: message your tutor to change it.</span>
+      {% endif %}
+    </div>
+  </div>
+{% empty %}
+  <div class="panel empty-state">
+    <p>You don't have any lessons booked.</p>
+    <a class="btn primary" href="{% url 'book_lesson' %}">Book a lesson</a>
+  </div>
+{% endfor %}
+
+{% if past %}
+  <h2 style="margin-top:2rem">Recent lessons</h2>
+  <ul class="plain-list">{% for lesson in past %}<li>{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

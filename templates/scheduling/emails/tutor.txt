@@ -1,0 +1,10 @@
+{% load tz %}{% autoescape off %}{% localtime off %}{{ lesson.get_kind_display }} {{ event }}: {{ lesson.attendee_name }}{% if lesson.attendee_email %} <{{ lesson.attendee_email }}>{% endif %}
+
+When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz }})
+{% if their_start %}Their time: {{ their_start|date:"l H:i" }} ({{ their_tz }})
+{% endif %}{% if lesson.prospect_id and lesson.prospect.message %}
+Their message:
+{{ lesson.prospect.message }}
+{% endif %}
+Calendar: {{ calendar_url }}
+{% endlocaltime %}{% endautoescape %}

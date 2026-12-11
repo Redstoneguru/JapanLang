@@ -1,0 +1,14 @@
+{% load tz %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+
+{% if event == "booked" %}Your {{ lesson.get_kind_display|lower }} is booked.{% elif event == "changed" %}Your {{ lesson.get_kind_display|lower }} has moved to a new time.{% elif event == "cancelled" %}Your {{ lesson.get_kind_display|lower }} has been cancelled.{% else %}This is a reminder about your {{ lesson.get_kind_display|lower }} tomorrow.{% endif %}
+
+When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz }})
+{% if event != "cancelled" and lesson.meeting_link %}Join: {{ lesson.meeting_link }}
+{% endif %}
+{% if event != "cancelled" %}The attached calendar file adds it to your calendar in your own time zone.
+
+To see, change or cancel this booking: {{ manage_url }}
+Changes are possible up to the notice period before the lesson.{% else %}To book another time: {{ manage_url }}{% endif %}
+
+See you soon!
+{% endlocaltime %}{% endautoescape %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static tz %}
+{% block title %}Calendar{% endblock %}
+{% block head %}{% include "scheduling/_calendar_assets.html" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Calendar</h1>
+    <p class="muted">Drag a lesson to move it. {% if has_hours %}Shaded blocks are your open hours.{% endif %} Times in <span data-tz-name></span>.</p>
+  </div>
+  <div class="row">
+    <a class="btn" href="{% url 'schedule_settings' %}">Open hours &amp; settings</a>
+    <a class="btn primary" href="{% url 'tutor_lesson_new' %}">+ Lesson</a>
+  </div>
+</div>
+{% if not has_hours %}
+  <div class="notice">Nobody can book yet: add your open hours in <a href="{% url 'schedule_settings' %}">Open hours &amp; settings</a>.</div>
+{% endif %}
+<div class="calendar-shell" id="tutor-calendar"
+     data-events-url="{% url 'api_tutor_events' %}" data-new-url="{% url 'tutor_lesson_new' %}"
+     data-move-url="{% url 'api_tutor_move' 0 %}" data-slot-min="{{ slot_min }}" data-slot-max="{{ slot_max }}"
+     data-time-zone="{% get_current_timezone as TZ %}{{ TZ }}">
+  <p class="calendar-status" data-calendar-status hidden></p>
+  <div class="panel calendar-panel"><div data-calendar></div></div>
+  <div class="legend faint">
+    <span><i class="swatch lesson"></i> Lesson</span>
+    <span><i class="swatch trial"></i> Free trial</span>
+    <span><i class="swatch open"></i> Open hours</span>
+    <span><i class="swatch off"></i> Time off</span>
+  </div>
+</div>
+<details class="panel feed-box">
+  <summary>Show lessons in Google or Apple Calendar</summary>
+  <p class="faint">Subscribe to this private address in your calendar app ("Add calendar → From URL"). It updates on its own. Keep it secret: anyone with it can see your lessons.</p>
+  <input type="text" readonly value="{{ feed_url }}" onclick="this.select()">
+</details>
+{% endblock %}
+{% block scripts %}
+<script type="module">
+  import { mountCalendar } from "{% static 'dist/calendar.js' %}";
+  import { initTutorCalendar } from "{% static 'js/tutor_calendar.js' %}";
+  initTutorCalendar(mountCalendar, document.getElementById("tutor-calendar"));
+</script>
+{% endblock %}

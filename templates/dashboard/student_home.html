@@ -9,6 +9,15 @@
   <a class="btn" href="{% url 'my_progress' %}">My progress</a>
 </div>
 
+{% if next_lesson %}
+  <a class="next-lesson-bar" href="{% url 'my_lessons' %}">
+    <span><b>Next lesson:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>
+    <span class="faint">View or change →</span>
+  </a>
+{% else %}
+  <a class="next-lesson-bar" href="{% url 'book_lesson' %}"><span>No lesson booked yet.</span><span class="faint">Book one →</span></a>
+{% endif %}
+
 <section class="study-hero">
   {% if summary.due %}
     <a class="hero-btn review" href="{% url 'study' %}?mode=review">

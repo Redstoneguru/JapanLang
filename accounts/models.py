@@ -28,6 +28,10 @@ class User(AbstractUser):
         help_text="Most new flashcards learned per day, across all decks. 0 pauses new cards.",
     )
 
+    time_zone = models.CharField(
+        max_length=64, blank=True, db_default="", help_text="From their browser when they last logged in or booked."
+    )
+
     @property
     def is_tutor(self):
         return self.role == self.Role.TUTOR or self.is_superuser

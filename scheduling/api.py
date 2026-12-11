@@ -1,0 +1,68 @@
+"""JSON for the calendars: free start times (pickers) and the tutor's events."""
+
+from django.shortcuts import get_object_or_404
+from django.utils.dateparse import parse_datetime
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import NotAuthenticated, ValidationError
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from accounts.permissions import IsTutor
+
+from .availability import SlotFinder
+from .booking import BookingError, BookingService
+from .calendar_events import TutorCalendarEvents
+from .emails import LessonMailer
+from .models import BookingSettings, Lesson
+from .series import SeriesExtender
+
+
+def _parse(value: str | None, name: str):
+    parsed = parse_datetime(value or "")
+    if parsed is None or parsed.tzinfo is None:
+        raise ValidationError({name: "Expected an ISO 8601 date-time with a time zone."})
+    return parsed
+
+
+def _lesson_being_changed(request):
+    """When changing a booking, its current time should count as free."""
+    if request.GET.get("token"):
+        return Lesson.objects.filter(manage_token=request.GET["token"]).first()
+    if request.GET.get("lesson") and request.user.is_authenticated:
+        return Lesson.objects.filter(pk=request.GET["lesson"], student=request.user).first()
+    return None
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def slots(request):
+    """Free start times. kind=trial is public (prospects); kind=lesson needs a login."""
+    kind = Lesson.Kind.LESSON if request.GET.get("kind") == "lesson" else Lesson.Kind.TRIAL
+    if kind == Lesson.Kind.LESSON and not request.user.is_authenticated:
+        raise NotAuthenticated
+    config = BookingSettings.load()
+    minutes = config.minutes_for(kind)
+    starts = SlotFinder(config).slots(minutes, exclude=_lesson_being_changed(request))
+    return Response({"minutes": minutes, "slots": [s.isoformat() for s in starts]})
+
+
+@api_view(["GET"])
+@permission_classes([IsTutor])
+def tutor_events(request):
+    start, end = _parse(request.GET.get("start"), "start"), _parse(request.GET.get("end"), "end")
+    SeriesExtender(BookingSettings.load()).extend_all()
+    return Response(TutorCalendarEvents(start, end).all())
+
+
+@api_view(["POST"])
+@permission_classes([IsTutor])
+def tutor_move(request, pk):
+    """Dragging a lesson in the tutor's calendar."""
+    lesson = get_object_or_404(Lesson.objects.scheduled(), pk=pk)
+    try:
+        BookingService().tutor_move(lesson, _parse(request.data.get("start"), "start"))
+    except BookingError as e:
+        return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
+    LessonMailer(lesson).send("changed", notify_tutor=False)
+    return Response({"ok": True})

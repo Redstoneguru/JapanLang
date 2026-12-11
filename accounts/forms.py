@@ -7,8 +7,7 @@ from .models import User
 class StudentCreateForm(UserCreationForm):
     class Meta:
         model = User
-        fields = ("username", "display_name", "email")
-        labels = {"display_name": "Name shown on the site"}
+        fields = ("username", "email")
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -21,7 +20,7 @@ class StudentCreateForm(UserCreationForm):
 class StudentNotesForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("display_name", "email", "new_cards_per_day", "notes", "is_active")
+        fields = ("email", "new_cards_per_day", "notes", "is_active")
         labels = {"is_active": "Active (can log in)", "notes": "Private notes", "new_cards_per_day": "New cards per day"}
         widgets = {"notes": forms.Textarea(attrs={"rows": 5})}
 
@@ -29,8 +28,8 @@ class StudentNotesForm(forms.ModelForm):
 class SettingsForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("display_name", "new_cards_per_day")
-        labels = {"display_name": "Your name", "new_cards_per_day": "New cards per day"}
+        fields = ("new_cards_per_day",)
+        labels = {"new_cards_per_day": "New cards per day"}
         help_texts = {
             "new_cards_per_day": "The most new cards you'll learn in a day, shared across all your decks. "
             "Each new card adds a few reviews over the following weeks, so 10–20 is a good pace. 0 pauses new cards.",

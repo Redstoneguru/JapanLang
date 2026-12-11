@@ -235,14 +235,14 @@ def test_daily_new_limit_is_shared_and_configurable(student, library):
     answer(c, data["cards"][0]["id"], data["session"], 3)
     assert study_summary(student)["new"] == 4
 
-    r = c.post("/settings/", {"display_name": "Aiko", "new_cards_per_day": 30})
+    r = c.post("/settings/", {"new_cards_per_day": 30})
     assert r.status_code == 302
     student.refresh_from_db()
     assert student.new_cards_per_day == 30 and study_summary(student)["new"] == 24
-    c.post("/settings/", {"display_name": "Aiko", "new_cards_per_day": 0})
+    c.post("/settings/", {"new_cards_per_day": 0})
     assert study(c, "new").json()["cards"] == []  # 0 pauses new cards
     assert "new cards are paused" in c.get("/").content.decode()
-    assert c.post("/settings/", {"display_name": "Aiko", "new_cards_per_day": 500}).status_code == 200  # rejected
+    assert c.post("/settings/", {"new_cards_per_day": 500}).status_code == 200  # rejected
 
 
 def test_review_mixes_all_decks(student, library):
@@ -595,3 +595,22 @@ def test_ydoc_to_text():
     h = frag.children.append(XmlElement("heading"))
     h.children.append(XmlText("Homework & review"))
     assert ydoc_to_text(d) == "食べる = to eat\nHomework & review"
+
+
+# ---------- names ----------
+def test_students_cannot_change_their_name(student):
+    c = client_for(student)
+    assert 'name="display_name"' not in c.get("/settings/").content.decode()
+    c.post("/settings/", {"display_name": "Someone else", "new_cards_per_day": 12})
+    student.refresh_from_db()
+    assert student.display_name == "Aiko" and student.new_cards_per_day == 12
+
+
+def test_new_students_have_no_name_field(tutor, student):
+    c = client_for(tutor)
+    assert 'name="display_name"' not in c.get("/students/").content.decode()
+    assert 'name="display_name"' not in c.get(f"/students/{student.pk}/").content.decode()
+    c.post("/students/", {"username": "kenji", "email": "", "display_name": "Ignored",
+                          "password1": "a-Long-pass-123", "password2": "a-Long-pass-123"})
+    kenji = User.objects.get(username="kenji")
+    assert kenji.display_name == "" and kenji.name == "kenji"  # shown by username

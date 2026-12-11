@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load tz %}
+{% block title %}New lesson{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'tutor_calendar' %}">← Calendar</a></p>
+<div class="narrow">
+  <h1>New lesson</h1>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    <p class="faint">Times are in {% get_current_timezone as TZ %}{{ TZ }} (change it in <a href="{% url 'schedule_settings' %}">settings</a>).</p>
+    {% include "scheduling/_form_fields.html" %}
+    <button class="btn primary" type="submit">Add lesson</button>
+    <p class="faint" style="margin-top:.75rem">The student gets an email with the time and meeting link (if they have an email address).</p>
+  </form>
+</div>
+{% endblock %}

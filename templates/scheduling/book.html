@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if lesson %}Change lesson{% else %}Book a lesson{% endif %}{% endblock %}
+{% block head %}{% include "scheduling/_calendar_assets.html" %}{% endblock %}
+{% block content %}
+{% if trial %}
+  <p class="faint"><a href="{% url 'trial_manage' lesson.manage_token %}">← Your booking</a></p>
+{% else %}
+  <p class="faint"><a href="{% url 'my_lessons' %}">← My lessons</a></p>
+{% endif %}
+<div class="page-head">
+  <div>
+    <h1>{% if lesson %}Pick a new time{% else %}Book a lesson{% endif %}</h1>
+    {% if lesson %}<p class="muted">Currently: {% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</p>{% endif %}
+  </div>
+</div>
+{% if lesson %}
+  {% include "scheduling/_picker.html" with button_label="Move to this time" %}
+{% else %}
+  {% include "scheduling/_picker.html" with button_label="Book this lesson" %}
+{% endif %}
+<p class="faint">Lessons can be changed or cancelled up to {{ config.notice_hours }} hours before they start.</p>
+{% endblock %}
+{% block scripts %}{% include "scheduling/_picker_script.html" %}{% endblock %}

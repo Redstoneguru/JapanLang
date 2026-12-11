@@ -8,6 +8,7 @@ from dashboard import views as dashboard
 from documents import views as documents
 from flashcards import api as flashcards_api
 from flashcards import views as flashcards
+from scheduling import urls as scheduling_urls
 
 router = DefaultRouter()
 router.register("decks", flashcards_api.DeckViewSet, basename="deck")
@@ -20,6 +21,7 @@ api_patterns = [
     path("cards/<int:pk>/note/", flashcards_api.card_note, name="api_card_note"),
     path("sessions/<int:pk>/end/", flashcards_api.end_session, name="api_session_end"),
     path("me/stats/", dashboard.stats_api, name="api_my_stats"),
+    *scheduling_urls.api_patterns,
     path("students/<int:pk>/stats/", dashboard.stats_api, name="api_student_stats"),
 ]
 
@@ -57,6 +59,8 @@ urlpatterns = [
     path("impersonate/stop/", accounts.impersonate_stop, name="impersonate_stop"),
     path("students/<int:pk>/reviews.csv", dashboard.export_reviews_csv, name="student_reviews_csv"),
     path("students/reviews.csv", dashboard.export_reviews_csv, name="all_reviews_csv"),
+    # Lessons & booking
+    path("", include(scheduling_urls.urlpatterns)),
     # API (Django REST Framework)
     path("api/", include(api_patterns)),
     path("admin/", admin.site.urls),

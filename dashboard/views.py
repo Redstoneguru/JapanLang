@@ -13,6 +13,7 @@ from accounts.permissions import tutor_required
 from documents.models import Document
 from flashcards.models import Deck, Review
 from flashcards.services import deck_progress, enrolled_decks, study_summary
+from scheduling.summary import next_lesson, todays_lessons
 
 from .stats import student_stats, students_overview
 
@@ -23,14 +24,16 @@ def home(request):
     if user.is_tutor:
         students = User.objects.filter(role=User.Role.STUDENT, is_active=True).order_by("display_name", "username")
         recent_docs = Document.objects.filter(archived=False).select_related("student").order_by("-updated_at")[:6]
-        return render(request, "dashboard/tutor_home.html", {"rows": students_overview(students), "recent_docs": recent_docs})
+        return render(request, "dashboard/tutor_home.html", {
+            "rows": students_overview(students), "recent_docs": recent_docs, "today_lessons": todays_lessons(),
+        })
 
     decks = [{"deck": d, "enrolled": True, **deck_progress(d, user)} for d in enrolled_decks(user).order_by("enrollments__added_at")]
     docs = Document.objects.visible_to(user).filter(archived=False)[:5]
     stats = student_stats(user, days=30)["summary"]
     return render(
         request, "dashboard/student_home.html",
-        {"decks": decks, "docs": docs, "stats": stats, "summary": study_summary(user)},
+        {"decks": decks, "docs": docs, "stats": stats, "summary": study_summary(user), "next_lesson": next_lesson(user)},
     )
 
 

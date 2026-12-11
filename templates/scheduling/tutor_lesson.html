@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load tz %}
+{% block title %}{{ lesson.attendee_name }}{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'tutor_calendar' %}">← Calendar</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ lesson.attendee_name }} {% if lesson.kind == "trial" %}<span class="tag accent">Free trial</span>{% endif %}{% if not lesson.is_scheduled %}<span class="tag">Cancelled</span>{% endif %}</h1>
+    <p class="muted">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}{% if lesson.series %} · every {{ lesson.series.get_weekday_display }}{% endif %}</p>
+    {% if their_start %}<p class="faint">Their time: {% localtime off %}{{ their_start|date:"D j M, H:i" }}{% endlocaltime %} ({{ lesson.attendee_time_zone }})</p>{% endif %}
+  </div>
+  <div class="row">
+    {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>{% endif %}
+    {% if lesson.student %}
+      <a class="btn" href="{% url 'student_detail' lesson.student.pk %}">Student page</a>
+      <a class="btn" href="{% url 'document_new' %}?student={{ lesson.student.pk }}">+ Lesson note</a>
+    {% endif %}
+  </div>
+</div>
+<section class="grid grid-2" style="align-items:start">
+  <form method="post" class="panel">
+    {% csrf_token %}
+    <h2>Details</h2>
+    <p class="faint">Times are in {% get_current_timezone as TZ %}{{ TZ }} (change it in <a href="{% url 'schedule_settings' %}">settings</a>).</p>
+    {% include "scheduling/_form_fields.html" %}
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+  <div class="stack">
+    {% if lesson.prospect %}
+      <div class="panel">
+        <h2>Booked by a new prospect</h2>
+        <p><a href="mailto:{{ lesson.prospect.email }}">{{ lesson.prospect.email }}</a></p>
+        {% if lesson.prospect.message %}<p class="muted" style="white-space:pre-wrap">{{ lesson.prospect.message }}</p>{% endif %}
+        {% if lesson.prospect.student %}
+          <p class="faint">Now a student: <a href="{% url 'student_detail' lesson.prospect.student.pk %}">{{ lesson.prospect.student.name }}</a></p>
+        {% else %}
+          <a class="btn" href="{% url 'student_list' %}?prospect={{ lesson.prospect.pk }}">Create a student account for them</a>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if lesson.is_scheduled %}
+      <form method="post" action="{% url 'tutor_cancel' lesson.pk %}" class="panel">
+        {% csrf_token %}
+        <h2>Cancel lesson</h2>
+        <p class="faint">{{ lesson.attendee_name }} will get an email. You can cancel at any time.</p>
+        <button class="btn danger" type="submit">Cancel this lesson</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

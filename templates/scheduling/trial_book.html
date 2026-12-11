@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Book a free trial lesson{% endblock %}
+{% block head %}{% include "scheduling/_calendar_assets.html" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Book a free {{ minutes }}-minute trial lesson</h1>
+    <p class="muted">Meet your tutor online, talk about your goals and try a short lesson. No account needed.</p>
+  </div>
+</div>
+{% include "scheduling/_picker.html" with button_label="Book my free trial" %}
+<p class="faint">You'll get an email with the meeting link and a link to change or cancel (up to {{ config.notice_hours }} hours before).</p>
+{% endblock %}
+{% block scripts %}{% include "scheduling/_picker_script.html" %}{% endblock %}

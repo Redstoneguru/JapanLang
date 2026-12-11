@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Your trial lesson{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>{% if lesson.is_scheduled %}Your free trial lesson{% else %}Trial cancelled{% endif %}</h1>
+  <div class="lesson-card is-next">
+    <div class="lesson-when">
+      <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+      <span class="faint">Shown in your time zone (<span data-tz-name></span>)</span>
+    </div>
+    {% if lesson.is_scheduled %}
+    <div class="lesson-actions">
+      {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>{% endif %}
+      {% if changeable %}
+        <a class="btn" href="{% url 'trial_change' lesson.manage_token %}">Change time</a>
+        <form method="post" action="{% url 'trial_cancel' lesson.manage_token %}">{% csrf_token %}<button class="btn ghost" type="submit">Cancel</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% if lesson.is_scheduled %}
+    {% if lesson.meeting_link %}<p class="faint">Meeting link: <a href="{{ lesson.meeting_link }}">{{ lesson.meeting_link }}</a></p>{% endif %}
+    {% if not changeable %}<p class="faint">It's less than {{ config.notice_hours }} hours away, so it can't be changed online any more.</p>{% endif %}
+    <p class="faint">Bookmark this page: it's how you change or cancel your trial. The link is also in your confirmation email.</p>
+  {% else %}
+    <p><a class="btn primary" href="{% url 'trial_book' %}">Book another time</a></p>
+  {% endif %}
+</div>
+{% endblock %}

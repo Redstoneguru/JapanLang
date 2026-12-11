@@ -46,9 +46,10 @@ flashcards/      decks, cards, spaced-repetition scheduler (srs.py), study logic
   seed/          premade deck content (edit decks.json to change or add library decks)
 documents/       shared documents + the live-editing WebSocket consumer (consumers.py)
 dashboard/       per-student statistics (stats.py), home pages, CSV export
+scheduling/      lesson calendar and booking: free times (availability.py), booking rules (booking.py), emails, ICS feed
 templates/       HTML pages
 static/          CSS, page JS, and the built editor/chart bundles (static/dist)
-frontend/        source for the editor + chart bundles (only needed to change them)
+frontend/        source for the editor, chart and calendar bundles (only needed to change them)
 tests/           pytest suite, including a two-user live sync test
 ```
 
@@ -74,7 +75,20 @@ For every student and card, FSRS keeps a *stability* (days until the chance of r
 
 The logic is in `flashcards/srs.py` (a thin wrapper around the library) and `flashcards/services.py`. After changing `FSRS_DESIRED_RETENTION` or `FSRS_PARAMETERS`, run `python manage.py rebuild_schedules`. It replays the whole review log so every card follows the new settings. The log itself is never changed.
 
-## Changing the editor or charts
+## Lessons and booking
+
+The calendar pictures come from [FullCalendar](https://fullcalendar.io) (MIT). The booking rules live in `scheduling/`.
+
+- **You (Calendar):** a month, week or list view of every lesson, with your open hours shaded. Drag a lesson to move it, or select an empty time to book one. **Open hours & settings** sets your weekly hours, time off, weekly repeating lessons, the default meeting link and the rules: 60-minute lessons, 15-minute trials, 24 hours' notice, 28 days ahead, and an optional break between lessons. You can book outside your open hours or at short notice. Students can't. Students and prospects can only start on the hour.
+- **Students (Lessons):** a simple list of upcoming lessons with **Join**, **Change** and **Cancel**. Change and cancel close 24 hours before the lesson. **Book a lesson** shows a calendar of free times only.
+- **Prospects (`/book/`, linked from the login page):** pick a free 15-minute trial and enter their name and email. No account needed and no approval. They get an email with a private link to change or cancel. One upcoming trial per email, 5 bookings an hour per IP, plus a hidden spam trap. To make a prospect a student, open their trial lesson and click **Create a student account for them**.
+- **Emails** go to the attendee (with an `.ics` file) and to you when a lesson is booked, moved or cancelled. Set `EMAIL_*` and `SITE_URL` in `.env`. Without `EMAIL_HOST`, emails are printed to the console.
+- **Your phone's calendar:** subscribe to the private feed link under **Show lessons in Google or Apple Calendar**.
+- **Reminders:** run `python manage.py send_lesson_reminders` hourly from cron. It emails anyone whose lesson is within 24 hours, once per lesson.
+
+**Time zones.** Your time zone is a setting under **Open hours & settings** (it starts as `DJANGO_TIME_ZONE`). Your calendar, forms and emails use it, and your open hours are clock times in it. Students and prospects see times in their browser's zone. Their zone is saved when they log in or book, shown on their student page and lesson pages ("Their time"), and used in their emails. Changing your zone never moves a lesson: booked lessons are fixed moments, and each weekly lesson stays in the zone it was set up in. Only your open hours follow the new zone, for example 4–8pm becomes 4–8pm in the new zone.
+
+## Changing the editor, charts or calendar
 
 The built bundles in `static/dist/` are already included, so you only need Node to change them:
 

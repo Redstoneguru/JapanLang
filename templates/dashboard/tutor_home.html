@@ -13,6 +13,18 @@
 </div>
 
 <section>
+  <div class="row"><h2 style="margin:0">Today's lessons</h2><span class="spacer"></span><a href="{% url 'tutor_calendar' %}">Calendar →</a></div>
+  <div class="doc-list" style="margin-top:.75rem">
+    {% for lesson in today_lessons %}
+      <a class="doc-item" href="{% url 'tutor_lesson' lesson.pk %}">
+        <span class="title">{{ lesson.attendee_name }}{% if lesson.kind == "trial" %} <span class="tag accent">Free trial</span>{% endif %}</span>
+        <span class="date">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+      </a>
+    {% empty %}<div class="empty faint">No lessons today.</div>{% endfor %}
+  </div>
+</section>
+
+<section>
   <h2>Students</h2>
   {% include "dashboard/_students_table.html" %}
 </section>

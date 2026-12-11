@@ -7,10 +7,13 @@ from django.views.decorators.http import require_POST
 
 from dashboard.stats import students_overview
 from flashcards.services import enrolled_decks
+from scheduling.models import Prospect
+from scheduling.summary import convert_prospect, student_schedule
 
 from .forms import SettingsForm, StudentCreateForm, StudentNotesForm
 from .impersonation import Impersonation
 from .models import User
+from .usernames import suggest_username
 from .permissions import tutor_required
 
 
@@ -18,12 +21,34 @@ from .permissions import tutor_required
 @tutor_required
 def student_list(request):
     students = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "display_name", "username")
-    form = StudentCreateForm(request.POST or None)
+    prospect = _prospect_from(request)
+    form = StudentCreateForm(request.POST or None, initial=_prospect_initial(prospect))
     if request.method == "POST" and form.is_valid():
-        student = form.save()
+        student = _create_student(form, prospect)
         messages.success(request, f"Created an account for {student.name}. Share their username and password with them.")
         return redirect("student_detail", pk=student.pk)
-    return render(request, "accounts/student_list.html", {"rows": students_overview(students), "form": form})
+    context = {"rows": students_overview(students), "form": form, "prospect": prospect}
+    return render(request, "accounts/student_list.html", context)
+
+
+def _create_student(form, prospect):
+    student = form.save()
+    if prospect:
+        convert_prospect(prospect, student)
+    return student
+
+
+def _prospect_from(request):
+    """A prospect being turned into a student (from their trial lesson's page)."""
+    pk = request.GET.get("prospect") or request.POST.get("prospect")
+    return Prospect.objects.filter(pk=pk, student__isnull=True).first() if pk else None
+
+
+def _prospect_initial(prospect):
+    """Prefill the new-student form: a username made from the name they booked with (editable)."""
+    if not prospect:
+        return None
+    return {"username": suggest_username(prospect.name, prospect.email), "email": prospect.email}
 
 
 @login_required
@@ -35,20 +60,18 @@ def student_detail(request, pk):
         form.save()
         messages.success(request, "Saved.")
         return redirect("student_detail", pk=pk)
-    documents = student.documents.filter(archived=False)[:8]
-    decks = enrolled_decks(student)
-    return render(
-        request,
-        "accounts/student_detail.html",
-        {
-            "student": student,
-            "form": form,
-            "documents": documents,
-            "decks": decks,
-            "stats_api_url": reverse("api_student_stats", args=[student.pk]),
-        },
-    )
+    return render(request, "accounts/student_detail.html", _student_context(student, form))
 
+
+def _student_context(student, form) -> dict:
+    return {
+        "student": student,
+        "form": form,
+        "documents": student.documents.filter(archived=False)[:8],
+        "decks": enrolled_decks(student),
+        "stats_api_url": reverse("api_student_stats", args=[student.pk]),
+        **student_schedule(student),
+    }
 
 
 @require_POST
@@ -73,6 +96,7 @@ def impersonate_stop(request):
         return redirect("login")
     messages.success(request, f"Switched back from {student.name}.")
     return redirect("student_detail", pk=student.pk)
+
 
 @login_required
 def settings_view(request):

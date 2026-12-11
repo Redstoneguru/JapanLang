@@ -1,0 +1,17 @@
+{% comment %}Calendar picker + confirm form. Needs: slots_url, minutes, button_label.{% endcomment %}
+<div class="picker" id="picker" data-slots-url="{{ slots_url }}">
+  <p class="faint">Times are shown in your time zone (<span data-tz-name></span>). Choose a time, then confirm below.</p>
+  <p class="picker-status" data-picker-status>Loading available times…</p>
+  <div class="panel calendar-panel"><div data-picker-calendar></div></div>
+  <form method="post" class="panel picker-confirm">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {{ form.start.errors }}
+    <p data-confirm hidden>You chose: <b data-chosen></b> ({{ minutes }} minutes)</p>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}
+      <div class="field field-{{ field.name }}"{% if field.name == "website" %} aria-hidden="true"{% endif %}>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+    <button class="btn primary" type="submit" disabled>{{ button_label }}</button>
+  </form>
+</div>
