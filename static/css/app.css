@@ -402,6 +402,21 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
 .plain-list form { margin: 0; }
 .inline-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
 .inline-form .field { margin: 0; flex: 1 1 140px; }
+/* Calendar settings: the schedule on the left, booking rules alongside on wide screens. */
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.settings-layout .panel { margin: 0; }
+.settings-layout > .stack { display: grid; gap: 1rem; }
+.settings-layout > .stack > * + * { margin-top: 0; }
+.settings-layout .inline-form .field:has(select) { flex-basis: 170px; }
+.settings-layout .plain-list:has(+ form) { margin-bottom: .75rem; }
+.settings-rules { position: sticky; top: 5rem; }
+.rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.rules-grid .field:has(#id_time_zone), .rules-grid .field:has(#id_default_meeting_link), .rules-grid .errorlist { grid-column: 1 / -1; }
+.rules-grid select, .rules-grid input { width: 100%; }
+@media (max-width: 959px) {
+  .settings-layout { grid-template-columns: 1fr; }
+  .settings-rules { position: static; }
+}
 .lesson-card {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: .75rem;

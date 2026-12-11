@@ -6,7 +6,7 @@ from django.utils.dateparse import parse_datetime
 from accounts.models import User
 
 from .models import BookingSettings, Lesson, LessonSeries, TimeOff, WeeklyAvailability
-from .zones import clean_zone, zone_choices
+from .zones import canonical, clean_zone, zone_choices
 
 TIME = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -55,7 +55,12 @@ class BookingSettingsForm(forms.ModelForm):
             "time_zone", "default_meeting_link", "lesson_minutes", "trial_minutes", "notice_hours",
             "days_ahead", "buffer_minutes",
         ]
-        widgets = {"time_zone": forms.Select(choices=zone_choices)}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        current = canonical(self.instance.time_zone)
+        self.initial["time_zone"] = current
+        self.fields["time_zone"].widget = forms.Select(choices=zone_choices(current))
 
 
 class WeeklyAvailabilityForm(forms.ModelForm):

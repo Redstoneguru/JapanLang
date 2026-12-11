@@ -14,14 +14,59 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from .zone_list import ALIASES, CURATED_ZONES
+
 
 @lru_cache(maxsize=1)
 def all_zones() -> frozenset[str]:
     return frozenset(available_timezones())
 
 
-def zone_choices() -> list[tuple[str, str]]:
-    return [(name, name.replace("_", " ")) for name in sorted(all_zones())]
+@lru_cache(maxsize=1)
+def _names_by_zone() -> dict[str, list[str]]:
+    """Each curated zone with all its friendly names, e.g. Asia/Tokyo: Osaka, Sapporo, Tokyo."""
+    names = {}
+    for name, iana in CURATED_ZONES:
+        names.setdefault(iana, []).append(name)
+    return names
+
+
+def canonical(name: str | None) -> str:
+    """The zone as the curated list names it (UTC -> Etc/UTC, Asia/Calcutta -> Asia/Kolkata)."""
+    name = clean_zone(name)
+    return ALIASES.get(name, name)
+
+
+def zone_name(name: str | None) -> str:
+    """A zone's short name for pages and emails: its friendly name if it has just one
+    ('Pacific Time (US & Canada)'), otherwise its city ('Tokyo' for Asia/Tokyo)."""
+    name = canonical(name)
+    names = _names_by_zone().get(name, [])
+    return names[0] if len(names) == 1 else name.split("/", 1)[-1].replace("_", " ")
+
+
+def _choice_name(name: str) -> str:
+    """For the picker: every friendly name ('Osaka, Sapporo, Tokyo'), so people find their city."""
+    return ", ".join(_names_by_zone().get(name, [])) or name.replace("_", " ")
+
+
+def utc_offset(name: str | None, when: datetime | None = None) -> str:
+    """The zone's offset at `when` (default now), e.g. 'UTC+09:00'."""
+    minutes = int(in_zone(when or timezone.now(), name).utcoffset().total_seconds() // 60)
+    sign = "+" if minutes >= 0 else "-"
+    return f"UTC{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
+
+
+def zone_choices(current: str | None = None) -> list[tuple[str, str]]:
+    """The curated zones, west to east by today's offset, each once. A current setting that
+    isn't in the list is kept as an option so saving the form doesn't change it."""
+    zones = list(_names_by_zone())
+    current = canonical(current)
+    if current and current not in zones:
+        zones.append(current)
+    now = timezone.now()
+    zones.sort(key=lambda z: (in_zone(now, z).utcoffset(), _choice_name(z)))
+    return [(z, f"({utc_offset(z, now)}) {_choice_name(z)}") for z in zones]
 
 
 def clean_zone(name: str | None) -> str:

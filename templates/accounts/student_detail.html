@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load zone_names %}
 {% block title %}{{ student.name }}{% endblock %}
 {% block content %}
 <p class="faint"><a href="{% url 'student_list' %}">← Students</a></p>
 <div class="page-head">
   <div>
     <h1>{{ student.name }}</h1>
-    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}{% if student.time_zone %} · {{ student.time_zone }}{% endif %}</p>
+    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}{% if student.time_zone %} · {{ student.time_zone|zone_name }} time{% endif %}</p>
   </div>
   <div class="row">
     {% if student.is_active %}

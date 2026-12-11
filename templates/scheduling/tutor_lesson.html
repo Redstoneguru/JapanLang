@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load tz %}
+{% extends "base.html" %}{% load tz zone_names %}
 {% block title %}{{ lesson.attendee_name }}{% endblock %}
 {% block content %}
 <p class="faint"><a href="{% url 'tutor_calendar' %}">← Calendar</a></p>
@@ -6,7 +6,7 @@
   <div>
     <h1>{{ lesson.attendee_name }} {% if lesson.kind == "trial" %}<span class="tag accent">Free trial</span>{% endif %}{% if not lesson.is_scheduled %}<span class="tag">Cancelled</span>{% endif %}</h1>
     <p class="muted">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}{% if lesson.series %} · every {{ lesson.series.get_weekday_display }}{% endif %}</p>
-    {% if their_start %}<p class="faint">Their time: {% localtime off %}{{ their_start|date:"D j M, H:i" }}{% endlocaltime %} ({{ lesson.attendee_time_zone }})</p>{% endif %}
+    {% if their_start %}<p class="faint">Their time: {% localtime off %}{{ their_start|date:"D j M, H:i" }}{% endlocaltime %} ({{ lesson.attendee_time_zone|zone_name }})</p>{% endif %}
   </div>
   <div class="row">
     {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>{% endif %}
@@ -20,7 +20,7 @@
   <form method="post" class="panel">
     {% csrf_token %}
     <h2>Details</h2>
-    <p class="faint">Times are in {% get_current_timezone as TZ %}{{ TZ }} (change it in <a href="{% url 'schedule_settings' %}">settings</a>).</p>
+    <p class="faint">Times are in {% get_current_timezone as TZ %}{{ TZ|zone_name }} time (change it in <a href="{% url 'schedule_settings' %}">settings</a>).</p>
     {% include "scheduling/_form_fields.html" %}
     <button class="btn primary" type="submit">Save</button>
   </form>

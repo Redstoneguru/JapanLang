@@ -583,15 +583,15 @@ def test_emails_use_each_readers_zone(hours, tutor, student, mailoutbox):
     client_for(student).post("/lessons/book/", {"start": at(2, 16).isoformat()})
     to_student = next(m for m in mailoutbox if m.to == ["aiko@example.com"])
     to_tutor = next(m for m in mailoutbox if m.to == ["sensei@example.com"])
-    assert "Wednesday 3 March 2027, 09:00" in to_student.body and "Asia/Tokyo" in to_student.body
-    assert "Tuesday 2 March 2027, 16:00" in to_tutor.body and "Their time: Wednesday 09:00 (Asia/Tokyo)" in to_tutor.body
+    assert "Wednesday 3 March 2027, 09:00" in to_student.body and "(Tokyo)" in to_student.body
+    assert "Tuesday 2 March 2027, 16:00" in to_tutor.body and "Their time: Wednesday 09:00 (Tokyo)" in to_tutor.body
 
 
 def test_tutor_lesson_page_shows_their_time(tutor, student):
     student.time_zone = "Asia/Tokyo"
     student.save()
     lesson = lesson_for(student, at(2, 16))
-    assert "Their time: Wed 3 Mar, 09:00 (Asia/Tokyo)" in client_for(tutor).get(f"/calendar/lessons/{lesson.pk}/").content.decode()
+    assert "Their time: Wed 3 Mar, 09:00 (Tokyo)" in client_for(tutor).get(f"/calendar/lessons/{lesson.pk}/").content.decode()
 
 
 def test_same_clock_zone_is_not_repeated(tutor, student):
