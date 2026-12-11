@@ -1,0 +1,27 @@
+<div class="tile deck-tile">
+  <a class="tile-link" href="{% url 'deck_detail' item.deck.pk %}">
+    <div class="row" style="gap:.4rem">
+      {% if item.deck.category %}<span class="tag">{{ item.deck.category }}</span>{% endif %}
+      {% if not item.deck.is_library and item.deck.owner == user %}<span class="tag">Made by you</span>{% endif %}
+      {% if show_owner and item.deck.owner %}<span class="tag accent">{{ item.deck.owner.name }}</span>{% endif %}
+    </div>
+    <div class="title">{{ item.deck.title }}</div>
+    <div class="meta">{{ item.total }} card{{ item.total|pluralize }}{% if item.deck.description and not item.enrolled %} · {{ item.deck.description|truncatechars:70 }}{% endif %}</div>
+    {% if item.enrolled or item.seen %}
+      <div class="counts">
+        <span class="due"><b>{{ item.due }}</b> due</span>
+        <span class="learned"><b>{{ item.learned }}</b>/{{ item.total }} learned</span>
+      </div>
+    {% endif %}
+  </a>
+  {% if not show_owner %}
+    <form method="post" action="{% if item.enrolled %}{% url 'deck_remove' item.deck.pk %}{% else %}{% url 'deck_add' item.deck.pk %}{% endif %}" class="tile-action">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% if item.enrolled %}
+        <button class="link-btn small-text" type="submit" title="Remove from My decks (progress is kept)">Remove</button>
+      {% else %}
+        <button class="btn small" type="submit">+ Add{% if item.seen %} back{% endif %}</button>
+      {% endif %}
+    </form>
+  {% endif %}
+</div>

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>こんにちは、{{ user.name }}</h1>
+    <p class="muted">{% if stats.streak %}🔥 {{ stats.streak }}-day streak{% else %}Ready when you are{% endif %}</p>
+  </div>
+  <a class="btn" href="{% url 'my_progress' %}">My progress</a>
+</div>
+
+<section class="study-hero">
+  {% if summary.due %}
+    <a class="hero-btn review" href="{% url 'study' %}?mode=review">
+      <span class="hero-label">Review</span>
+      <span class="hero-count">{{ summary.due }}</span>
+      <span class="hero-hint">card{{ summary.due|pluralize }} due from all your decks</span>
+    </a>
+  {% else %}
+    <span class="hero-btn review is-disabled" aria-disabled="true">
+      <span class="hero-label">Review</span>
+      <span class="hero-count">0</span>
+      <span class="hero-hint">all caught up 🎉</span>
+    </span>
+  {% endif %}
+
+  {% if summary.new %}
+    <a class="hero-btn new" href="{% url 'study' %}?mode=new">
+      <span class="hero-label">New</span>
+      <span class="hero-count">{{ summary.new }}</span>
+      <span class="hero-hint">new card{{ summary.new|pluralize }} mixed from {{ summary.deck_count }} deck{{ summary.deck_count|pluralize }}</span>
+    </a>
+  {% else %}
+    <span class="hero-btn new is-disabled" aria-disabled="true">
+      <span class="hero-label">New</span>
+      <span class="hero-count">0</span>
+      <span class="hero-hint">
+        {% if not summary.deck_count %}add a deck to get started
+        {% elif summary.daily_limit == 0 %}new cards are paused
+        {% elif summary.limit_reached %}today's {{ summary.daily_limit }} done, more tomorrow
+        {% else %}you've seen every card in your decks{% endif %}
+      </span>
+    </span>
+  {% endif %}
+</section>
+<p class="faint" style="text-align:center;margin-top:.6rem">
+  {{ summary.new_learned_today }} of {{ summary.daily_limit }} new cards learned today ·
+  <a href="{% url 'settings' %}">change daily limit</a>
+</p>
+
+<section>
+  <div class="row"><h2 style="margin:0">My decks</h2><span class="spacer"></span><a href="{% url 'deck_list' %}">Add or remove decks →</a></div>
+  <div class="grid grid-3" style="margin-top:.75rem">
+    {% for item in decks %}{% include "flashcards/_deck_tile.html" %}{% endfor %}
+    <a class="tile add-tile" href="{% url 'deck_list' %}">
+      <span class="plus">+</span>
+      <span>Add a deck</span>
+    </a>
+  </div>
+</section>
+
+<section>
+  <div class="row"><h2 style="margin:0">Lesson notes</h2><span class="spacer"></span><a href="{% url 'document_list' %}">All notes →</a></div>
+  <div class="doc-list" style="margin-top:.75rem">
+    {% for d in docs %}{% include "documents/_doc_item.html" %}{% empty %}<div class="empty">Your tutor will share lesson notes here.</div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

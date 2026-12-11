@@ -1,0 +1,46 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}JapanLang{% endblock %} · JapanLang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=5">
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% with name=request.resolver_match.url_name|default:"" %}
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="{% url 'home' %}"><span class="mark">日本語</span> JapanLang</a>
+    <nav class="nav">
+      <a href="{% url 'home' %}" class="{% if name == 'home' %}active{% endif %}">Home</a>
+      <a href="{% url 'deck_list' %}" class="{% if name|slice:':4' == 'deck' %}active{% endif %}">Decks</a>
+      <a href="{% url 'document_list' %}" class="{% if name|slice:':8' == 'document' %}active{% endif %}">Notes</a>
+      {% if user.is_tutor %}
+        <a href="{% url 'student_list' %}" class="{% if name|slice:':7' == 'student' %}active{% endif %}">Students</a>
+        <a href="{% url 'admin:index' %}">Admin</a>
+      {% else %}
+        <a href="{% url 'my_progress' %}" class="{% if name == 'my_progress' %}active{% endif %}">My progress</a>
+      {% endif %}
+    </nav>
+    <div class="userbox">
+      <a href="{% url 'settings' %}" class="muted" title="Settings">{{ user.name }} ⚙</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Log out</button></form>
+    </div>
+  </div>
+</header>
+{% endwith %}
+<main>
+  {% if messages %}
+    <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{% static 'js/api.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

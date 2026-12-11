@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.title }}{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'deck_list' %}">← Decks</a></p>
+<div class="page-head">
+  <div>
+    <div class="row" style="gap:.4rem;margin-bottom:.4rem">
+      {% if deck.is_library %}<span class="tag accent">Library</span>{% endif %}
+      {% if deck.category %}<span class="tag">{{ deck.category }}</span>{% endif %}
+      {% if not deck.is_library and deck.owner and deck.owner != user %}<span class="tag">by {{ deck.owner.name }}</span>{% endif %}
+    </div>
+    <h1>{{ deck.title }}</h1>
+    {% if deck.description %}<p class="muted">{{ deck.description }}</p>{% endif %}
+  </div>
+  <div class="row">
+    {% if can_edit %}<a class="btn" href="{% url 'deck_edit' deck.pk %}">Edit cards</a>{% endif %}
+    {% if deck.is_library and not user.is_tutor %}
+      <form class="inline" method="post" action="{% url 'deck_copy' deck.pk %}">{% csrf_token %}<button class="btn" type="submit">Copy to my decks</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <h2>Study</h2>
+    <div class="counts" style="margin-bottom:1rem;font-size:1rem">
+      <span class="learned"><b>{{ progress.learned }}</b> / {{ progress.total }} cards learned</span>
+    </div>
+    {% if enrolled %}
+      <p class="muted" style="margin-bottom:1rem">This deck is in <b>My decks</b>. Its new and due cards are mixed into the <a href="{% url 'home' %}">New and Review</a> sessions on your home page.</p>
+      <div class="row">
+        {% if due_everywhere %}
+          <span class="btn" aria-disabled="true" style="opacity:.55;cursor:not-allowed" title="Finish your reviews first">🔒 Extra practice</span>
+          <span class="faint">Finish your {{ due_everywhere }} due review{{ due_everywhere|pluralize }} first.</span>
+        {% elif progress.learned %}
+          <a class="btn primary" href="{% url 'deck_practice' deck.pk %}">Extra practice ({{ progress.learned }} learned)</a>
+        {% else %}
+          <span class="btn" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Extra practice</span>
+          <span class="faint">No learned cards in this deck yet.</span>
+        {% endif %}
+        <span class="spacer"></span>
+        <form class="inline" method="post" action="{% url 'deck_remove' deck.pk %}">{% csrf_token %}
+          <button class="btn ghost small" type="submit" title="Your progress is kept if you add it back">Remove from My decks</button>
+        </form>
+      </div>
+      <p class="faint" style="margin-top:.75rem"><b>Extra practice</b> runs through cards you've already learned. It's recorded for your tutor but doesn't change when cards are next due.</p>
+    {% else %}
+      <p class="muted" style="margin-bottom:1rem">Add this deck to start learning it. Its cards will be mixed into your daily New and Review sessions{% if progress.seen %}, picking up where you left off{% endif %}.</p>
+      <form method="post" action="{% url 'deck_add' deck.pk %}">{% csrf_token %}
+        <button class="btn primary" type="submit">+ Add to My decks</button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="panel">
+    <h2>Cards ({{ cards|length }})</h2>
+    {% if cards %}
+      <div style="max-height:360px;overflow:auto">
+        <table>
+          {% for c in cards %}
+            <tr><td class="jp" style="font-size:1.15rem">{{ c.front }}</td><td class="muted">{{ c.reading }}</td><td>{{ c.back }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">No cards yet.{% if can_edit %} <a href="{% url 'deck_edit' deck.pk %}">Add some</a>.{% endif %}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

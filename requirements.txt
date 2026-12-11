@@ -1,0 +1,18 @@
+# Web framework + API
+Django>=6.1,<6.2
+djangorestframework==3.18.3
+
+# Spaced-repetition scheduler (FSRS, MIT)
+fsrs==6.3.4
+
+# Live collaborative documents (WebSockets + Yjs CRDT)
+channels==4.3.2
+channels-redis==4.3.0
+daphne==4.2.3
+pycrdt==0.14.13
+pycrdt-websocket==0.16.9
+
+# Deployment
+dj-database-url==3.1.2
+psycopg[binary]==3.3.10
+whitenoise==6.12.0

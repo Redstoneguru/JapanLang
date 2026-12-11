@@ -1,0 +1,25 @@
+{
+  "name": "japanlang-frontend",
+  "private": true,
+  "description": "Bundles the collaborative editor (Tiptap + Yjs) and charts into ../static/dist. The built files are committed, so you only need Node to change them.",
+  "scripts": {
+    "build": "esbuild src/editor.js src/charts.js --bundle --minify --format=esm --target=es2020 --outdir=../static/dist",
+    "watch": "npm run build -- --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-collaboration": "^3.35.2",
+    "@tiptap/extension-collaboration-caret": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/y-tiptap": "^3.3.2",
+    "chart.js": "^4.6.3",
+    "y-protocols": "^1.0.7",
+    "y-websocket": "^3.1.0",
+    "yjs": "^13.6.33"
+  }
+}

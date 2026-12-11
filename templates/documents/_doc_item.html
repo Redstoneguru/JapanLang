@@ -1,0 +1,5 @@
+<a class="doc-item" href="{% url 'document_detail' d.pk %}">
+  <span class="title">{% if d.pinned %}📌 {% endif %}{{ d.title }}{% if user.is_tutor %} <span class="tag" style="margin-left:.3rem">{{ d.student.name }}</span>{% endif %}</span>
+  <span class="date">{% if d.lesson_date %}{{ d.lesson_date|date:"D, M j" }}{% else %}{{ d.created_at|date:"M j" }}{% endif %}</span>
+  {% if d.preview %}<span class="preview">{{ d.preview }}</span>{% endif %}
+</a>

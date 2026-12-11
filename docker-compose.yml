@@ -1,0 +1,34 @@
+# Production-like stack: the app + PostgreSQL + Redis.
+#   docker compose up --build
+# then create your login:  docker compose exec web python manage.py createtutor
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: japanlang
+      POSTGRES_USER: japanlang
+      POSTGRES_PASSWORD: japanlang
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: "change-me-to-a-long-random-string"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+      DJANGO_SECURE_SSL_REDIRECT: "false"   # set true once you're behind HTTPS
+      DATABASE_URL: "postgres://japanlang:japanlang@db:5432/japanlang"
+      REDIS_URL: "redis://redis:6379/0"
+      DJANGO_TIME_ZONE: "America/Los_Angeles"
+    depends_on:
+      - db
+      - redis
+
+volumes:
+  pgdata:

@@ -1,0 +1,143 @@
+from django.db import transaction
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework import status, viewsets
+from rest_framework.decorators import action, api_view
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
+
+from . import services
+from .models import Card, Deck, DeckEnrollment, Review, StudySession
+
+REQUEUE_WITHIN_SECONDS = 20 * 60
+from .serializers import CardSerializer, DeckSerializer, ReviewInSerializer, StudyCardSerializer
+
+
+class DeckViewSet(viewsets.ModelViewSet):
+    serializer_class = DeckSerializer
+
+    def get_queryset(self):
+        return (
+            Deck.objects.visible_to(self.request.user)
+            .select_related("owner")
+            .annotate(card_count=Count("cards", filter=Q(cards__is_active=True)))
+        )
+
+    def perform_create(self, serializer):
+        deck = serializer.save(owner=self.request.user)
+        DeckEnrollment.enroll(self.request.user, deck)  # your own decks go straight into My decks
+
+    def _require_edit(self, deck):
+        if not deck.can_edit(self.request.user):
+            raise PermissionDenied("You can't edit this deck.")
+
+    def perform_update(self, serializer):
+        self._require_edit(serializer.instance)
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        self._require_edit(instance)
+        instance.delete()
+
+    @action(detail=True, methods=["get", "put"])
+    def cards(self, request, pk=None):
+        """GET: the deck's cards. PUT: save the whole card list from the editor
+        (existing ids are updated, new rows created, missing ones deactivated)."""
+        deck = self.get_object()
+        if request.method == "GET":
+            return Response(CardSerializer(deck.cards.filter(is_active=True), many=True).data)
+
+        self._require_edit(deck)
+        serializer = CardSerializer(data=request.data, many=True)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            existing = {c.id: c for c in deck.cards.all()}
+            keep_ids = set()
+            for position, row in enumerate(serializer.validated_data):
+                card_id = row.pop("id", None)
+                row["position"] = position
+                if card_id and card_id in existing:
+                    card = existing[card_id]
+                    for field, value in row.items():
+                        setattr(card, field, value)
+                    card.is_active = True
+                    card.save()
+                else:
+                    card = Card.objects.create(deck=deck, **row)
+                keep_ids.add(card.id)
+            deck.cards.exclude(id__in=keep_ids).update(is_active=False)
+            deck.save(update_fields=["updated_at"])
+        return Response(CardSerializer(deck.cards.filter(is_active=True), many=True).data)
+
+    @action(detail=True, methods=["get"])
+    def progress(self, request, pk=None):
+        return Response(services.deck_progress(self.get_object(), request.user))
+
+    @action(detail=True, methods=["post", "delete"])
+    def enroll(self, request, pk=None):
+        """POST: add the deck to My decks. DELETE: remove it (progress is kept)."""
+        deck = self.get_object()
+        if request.method == "POST":
+            DeckEnrollment.enroll(request.user, deck)
+        else:
+            DeckEnrollment.objects.filter(student=request.user, deck=deck).update(active=False)
+        return Response({"enrolled": request.method == "POST"})
+
+
+@api_view(["GET"])
+def study_summary(request):
+    """Counts for the home screen's Review and New buttons."""
+    return Response(services.study_summary(request.user))
+
+
+@api_view(["POST"])
+def start_study(request):
+    """Start a session. mode: 'review' or 'new' (all of My decks), or 'practice' with a deck id."""
+    mode = request.data.get("mode", StudySession.Mode.REVIEW)
+    deck = None
+    if request.data.get("deck"):
+        deck = get_object_or_404(Deck.objects.visible_to(request.user), pk=request.data["deck"])
+    try:
+        session, cards = services.build_queue(request.user, mode, deck)
+    except services.StudyModeUnavailable as e:
+        return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+    return Response({"session": session.id, "mode": mode, "cards": StudyCardSerializer(cards, many=True).data})
+
+
+@api_view(["POST"])
+def create_review(request):
+    data = ReviewInSerializer(data=request.data)
+    data.is_valid(raise_exception=True)
+    v = data.validated_data
+    card = get_object_or_404(Card.objects.select_related("deck"), pk=v["card"])
+    if not Deck.objects.visible_to(request.user).filter(pk=card.deck_id).exists():
+        raise PermissionDenied
+    session = None
+    if v.get("session"):
+        session = StudySession.objects.filter(pk=v["session"], student=request.user).first()
+    if session and session.mode == StudySession.Mode.PRACTICE:
+        review = services.record_practice(request.user, card, v["rating"], v.get("response_ms"), session)
+        requeue = review.rating == Review.Rating.AGAIN  # missed practice cards come back until they're right
+    else:
+        review = services.record_review(request.user, card, v["rating"], v.get("response_ms"), session)
+        # FSRS scheduled it within minutes (forgotten, or still in its learning steps).
+        requeue = review.interval_after * 86400 <= REQUEUE_WITHIN_SECONDS
+    return Response(
+        {
+            "id": review.id,
+            "correct": review.correct,
+            "interval_days": review.interval_after,
+            "requeue": requeue,  # bring this card back later in the same session
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["POST"])
+def end_session(request, pk):
+    session = get_object_or_404(StudySession, pk=pk, student=request.user)
+    if not session.ended_at:
+        session.ended_at = timezone.now()
+        session.save(update_fields=["ended_at"])
+    return Response({"ok": True, "duration_seconds": round(session.duration_seconds)})

@@ -1,0 +1,33 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment / secrets (keep the template)
+.env
+.env.*
+!.env.example
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+*.log
+
+# Tests / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend (built bundles in static/dist/ ARE committed on purpose)
+frontend/node_modules/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

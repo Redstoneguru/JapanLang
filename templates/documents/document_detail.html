@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'document_list' %}">← Notes</a></p>
+<div class="page-head" style="align-items:center">
+  <div>
+    <h1 style="font-size:1.6rem">{{ doc.title }}</h1>
+    <p class="faint">
+      {% if user.is_tutor %}With <a href="{% url 'student_detail' doc.student.pk %}">{{ doc.student.name }}</a> · {% endif %}
+      {% if doc.lesson_date %}Lesson {{ doc.lesson_date|date:"M j, Y" }}{% else %}Created {{ doc.created_at|date:"M j, Y" }}{% endif %}
+      {% if doc.archived %} · <span class="tag">Archived</span>{% endif %}
+    </p>
+  </div>
+  <div class="row">
+    <div class="people" id="people"></div>
+    <span class="doc-status" id="status">Connecting…</span>
+    <a class="btn small" href="{% url 'document_settings' doc.pk %}">Settings</a>
+  </div>
+</div>
+
+<div class="doc-shell">
+  <div class="doc-toolbar" id="toolbar">
+    <button data-cmd="h1" title="Heading 1">H1</button>
+    <button data-cmd="h2" title="Heading 2">H2</button>
+    <button data-cmd="h3" title="Heading 3">H3</button>
+    <span class="sep"></span>
+    <button data-cmd="bold" title="Bold (⌘B)"><b>B</b></button>
+    <button data-cmd="italic" title="Italic (⌘I)"><i>I</i></button>
+    <button data-cmd="underline" title="Underline (⌘U)"><u>U</u></button>
+    <button data-cmd="strike" title="Strikethrough"><s>S</s></button>
+    <button data-cmd="code" title="Inline code">&lt;/&gt;</button>
+    <span class="sep"></span>
+    <button data-cmd="bullet" title="Bullet list">• List</button>
+    <button data-cmd="ordered" title="Numbered list">1. List</button>
+    <button data-cmd="quote" title="Quote">❝</button>
+    <button data-cmd="hr" title="Divider">―</button>
+    <span class="sep"></span>
+    <button data-cmd="undo" title="Undo (⌘Z)">↶</button>
+    <button data-cmd="redo" title="Redo (⇧⌘Z)">↷</button>
+  </div>
+  <div id="editor"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module">
+  import { mountEditor } from "{% static 'dist/editor.js' %}";
+  mountEditor({
+    element: document.getElementById("editor"),
+    toolbar: document.getElementById("toolbar"),
+    statusEl: document.getElementById("status"),
+    peopleEl: document.getElementById("people"),
+    docId: {{ doc.pk }},
+    user: { id: {{ user.pk }}, name: "{{ user.name|escapejs }}" },
+  });
+</script>
+{% endblock %}

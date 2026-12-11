@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div style="max-width:520px">
+  <h1>Settings</h1>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</div>
+    {% endfor %}
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+  <p class="faint" style="margin-top:1rem"><a href="{% url 'password_change' %}">Change password</a></p>
+</div>
+{% endblock %}

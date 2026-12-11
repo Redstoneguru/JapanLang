@@ -1,0 +1,106 @@
+# JapanLang: Japanese tutoring site
+
+A website for running a Japanese tutoring business:
+
+- **Flashcards.** Premade library decks (Hiragana, Katakana, JLPT N5 vocab, everyday phrases, numbers). Students start with Hiragana and add or remove decks from **My decks**, and can make their own decks or copy and edit library ones. The home screen has one **Review** button (every due card from all their decks, mixed) and one **New** button (new cards spread evenly across their decks, up to their own daily limit). Scheduling uses **FSRS** with two buttons (Forgot / Got it).
+- **Study tracking.** Every flashcard rep is logged per student: rating, time to answer, and scheduler state. The tutor dashboard shows reviews, accuracy, study minutes, days studied, streaks, the cards each student struggles with most, and a per-deck breakdown. You can export everything as CSV.
+- **Shared lesson notes** (called "documents" in the code). Rich-text notes that you and a student edit at the same time, with live cursors. Each document belongs to one student, is saved automatically, and is listed by month with search, pinning and archiving.
+
+## Stack
+
+| Part | Choice | Why |
+|---|---|---|
+| Backend | **Django 6.1** | Mature, batteries-included (auth, admin, ORM, migrations), and Python, so ML models can run right next to the data. |
+| API | **Django REST Framework** | JSON endpoints for the interactive parts (study sessions, deck editor, stats). The same API can later feed ML jobs or a mobile app. |
+| Flashcard scheduling | **FSRS** (`fsrs` Python library, MIT) | The modern, ML-based scheduler Anki uses. It predicts when each student will forget each card. |
+| Pages | Django templates + small vanilla JS | Simple and long-lived, with no separate SPA to maintain. |
+| Live docs | **Tiptap** editor + **Yjs** CRDT, synced by **pycrdt-websocket** on **Django Channels** | All MIT-licensed open source. CRDTs merge simultaneous edits without conflicts. |
+| Database | SQLite locally, **PostgreSQL** in production | Set by `DATABASE_URL`. |
+| Realtime layer | In-memory locally, **Redis** in production | Set by `REDIS_URL`. |
+
+## Run it locally
+
+```bash
+cd ~/JapanLang
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env              # set your time zone
+python manage.py migrate
+python manage.py seed_decks       # premade library decks (safe to re-run)
+python manage.py createtutor      # your login
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000, log in, go to **Students**, and add a student. Give them their username and password.
+
+To try live editing, open a document in two browsers (or one normal and one private window), logged in as you and as the student.
+
+Run the tests with `pytest`.
+
+## Where things live
+
+```
+config/          settings, URLs, ASGI (HTTP + WebSocket routing)
+accounts/        custom User model (tutor/student roles), student management
+flashcards/      decks, cards, spaced-repetition scheduler (srs.py), study logic (services.py), API (api.py)
+  seed/          premade deck content (edit decks.json to change or add library decks)
+documents/       shared documents + the live-editing WebSocket consumer (consumers.py)
+dashboard/       per-student statistics (stats.py), home pages, CSV export
+templates/       HTML pages
+static/          CSS, page JS, and the built editor/chart bundles (static/dist)
+frontend/        source for the editor + chart bundles (only needed to change them)
+tests/           pytest suite, including a two-user live sync test
+```
+
+## How flashcard scheduling works
+
+**My decks.** Every new student starts with the default deck(s): Hiragana, or any library deck you tick *is default* in the admin. Students add or remove decks from the Decks page. Removing a deck only hides it from their sessions; their progress is kept if they add it back. Decks a student makes, or copies, are added automatically (a copy replaces the original so the same cards don't appear twice).
+
+**Home screen sessions:**
+
+- **Review:** every card that's due, from all of My decks, shuffled together.
+- **New:** new cards taken evenly from each deck in turn (round-robin, each deck in its own order), then shuffled. The total is capped by the student's **new cards per day**, shared across all decks. Students change it under Settings (the ⚙ next to their name), and you can set it on their student page. The starting value for new students is `FLASHCARDS_NEW_PER_DAY` (10). 0 pauses new cards.
+- **Extra practice** (on each deck's page): that deck's learned cards only. It's locked until no reviews are due anywhere. Answers are logged (they appear in your stats, marked `is_practice` in the review log and CSV), but they don't change the FSRS schedule, so cramming can't distort when cards next come due. A missed practice card comes back later in the session until they get it right.
+
+Students answer each card with **Forgot** or **Got it** (keys `1`/`2` or `←`/`→`). Those are stored as FSRS ratings Again (1) and Good (3). The API also accepts Hard (2) and Easy (4) if you want finer grading later.
+
+For every student and card, FSRS keeps a *stability* (days until the chance of recall falls to about 90%) and a *difficulty* (1–10). It schedules the next review for when recall is predicted to drop to `FSRS_DESIRED_RETENTION` (90% by default).
+
+- **New card, Got it:** comes back about 10 minutes later in the same session, then graduates to multi-day reviews.
+- **Forgot:** comes back within the session (about 1 minute for a new card, 10 minutes for a learned one). The card's stability drops.
+- **Got it on a learned card:** the gap grows, by more each time the card proves stable. Difficulty can come back down, so a card that was hard early on doesn't stay on a short cycle forever.
+
+The logic is in `flashcards/srs.py` (a thin wrapper around the library) and `flashcards/services.py`. After changing `FSRS_DESIRED_RETENTION` or `FSRS_PARAMETERS`, run `python manage.py rebuild_schedules`. It replays the whole review log so every card follows the new settings. The log itself is never changed.
+
+## Changing the editor or charts
+
+The built bundles in `static/dist/` are already included, so you only need Node to change them:
+
+```bash
+cd frontend && npm install && npm run build
+```
+
+## Data for ML later
+
+- `flashcards.Review` is an append-only log of every rep: student, card, rating, response time, whether it was new, interval and FSRS stability/difficulty before and after, and FSRS's *predicted* recall at that moment. Comparing predicted recall with the actual answer tells you how well the scheduler fits your students.
+- `documents.Document.text_snapshot` holds a plain-text copy of every lesson doc.
+- **Personalised FSRS:** once you have a few thousand reviews, FSRS's optimizer (`pip install "fsrs[optimizer]"`, which pulls in PyTorch) can fit its 21 weights to your students' history. Put the result in `FSRS_PARAMETERS` and run `rebuild_schedules`.
+- Download everything from **Students → Export all reviews (CSV)**, or query the database directly.
+- For heavier models, run them in background jobs (Django 6's tasks framework or Celery), or in a separate FastAPI service that reads the same database.
+
+## Deploying
+
+The app needs a host that supports WebSockets and runs a long-lived process (Railway, Render, Fly.io, a VPS, etc.). Serverless platforms that only handle short HTTP requests won't work for live docs.
+
+1. Provision PostgreSQL and Redis.
+2. Set the environment variables listed in `.env.example` (production section).
+3. Build with the included `Dockerfile`, which runs migrations, seeds the decks and starts Daphne on port 8000.
+4. Run `python manage.py createtutor` once on the server.
+
+`docker compose up --build` runs the full production-style stack (app + Postgres + Redis) on your machine.
+
+To scale beyond one process, run several Daphne workers behind a load balancer. Redis keeps live-edit rooms in sync between them, and document saves merge safely.
+
+## Admin
+
+`/admin/` (tutor only) lets you edit anything directly: students, decks, cards, reviews and documents. It's also where you reset a student's password.

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>おかえりなさい、{{ user.name }}</h1>
+    <p class="muted">Here's how your students are doing this week.</p>
+  </div>
+  <div class="row">
+    <a class="btn" href="{% url 'student_list' %}">+ Add student</a>
+    <a class="btn primary" href="{% url 'document_new' %}">+ New note</a>
+  </div>
+</div>
+
+<section>
+  <h2>Students</h2>
+  {% include "dashboard/_students_table.html" %}
+</section>
+
+<section>
+  <div class="row"><h2 style="margin:0">Recently edited notes</h2><span class="spacer"></span><a href="{% url 'document_list' %}">All notes →</a></div>
+  <div class="doc-list" style="margin-top:.75rem">
+    {% for d in recent_docs %}{% include "documents/_doc_item.html" %}{% empty %}<div class="empty">No notes yet.</div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

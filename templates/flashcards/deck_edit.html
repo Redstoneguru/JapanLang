@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Edit {{ deck.title }}{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'deck_detail' deck.pk %}">← Back to deck</a></p>
+<div class="page-head">
+  <div style="flex:1;min-width:280px">
+    <input type="text" id="deck-title" value="{{ deck.title }}" style="font-family:var(--serif);font-size:1.6rem;font-weight:600;border:none;background:transparent;padding:0">
+    <input type="text" id="deck-description" value="{{ deck.description }}" placeholder="Add a description…" style="border:none;background:transparent;padding:0;color:var(--ink-soft)">
+  </div>
+  <form class="inline" method="post" action="{% url 'deck_delete' deck.pk %}" onsubmit="return confirm('Delete this deck and its study history? This cannot be undone.')">
+    {% csrf_token %}<button class="btn ghost danger small" type="submit">Delete deck</button>
+  </form>
+</div>
+
+<div class="panel" style="margin-bottom:1rem">
+  <details>
+    <summary style="cursor:pointer;font-weight:600">Bulk import (paste from a spreadsheet or Quizlet export)</summary>
+    <p class="faint" style="margin:.5rem 0">One card per line: <code>front, reading, meaning</code> or <code>front, meaning</code>. Tabs or commas both work.</p>
+    <textarea id="bulk" rows="5" placeholder="食べる	たべる	to eat&#10;猫, cat"></textarea>
+    <button class="btn small" id="bulk-add" type="button" style="margin-top:.5rem">Add these cards</button>
+  </details>
+</div>
+
+<div class="row faint" style="padding:0 .7rem .4rem 3.2rem;gap:.6rem">
+  <span style="flex:1.2">Front (Japanese)</span><span style="flex:1">Reading</span><span style="flex:1.4">Meaning</span>
+</div>
+<div class="card-rows" id="rows"></div>
+<button class="btn" id="add-row" type="button">+ Add card</button>
+
+<div class="save-bar">
+  <button class="btn primary" id="save" type="button">Save deck</button>
+  <a class="btn ghost" href="{% url 'deck_detail' deck.pk %}">Done</a>
+  <span class="faint" id="save-status"></span>
+</div>
+
+<template id="row-tpl">
+  <div class="card-row">
+    <input type="text" class="front" placeholder="日本語" lang="ja">
+    <input type="text" class="reading" placeholder="にほんご" lang="ja">
+    <input type="text" class="back" placeholder="Japanese language">
+    <button type="button" class="remove" title="Remove card">×</button>
+    <input type="text" class="notes" placeholder="Notes / example sentence (optional)">
+  </div>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>window.DECK_ID = {{ deck.pk }};</script>
+<script src="{% static 'js/deck_editor.js' %}"></script>
+{% endblock %}

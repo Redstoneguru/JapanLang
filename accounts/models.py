@@ -1,0 +1,44 @@
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator
+from django.db import models
+
+
+def default_new_cards_per_day():
+    return settings.FLASHCARDS_NEW_PER_DAY
+
+
+class User(AbstractUser):
+    """A login for either the tutor or a student.
+
+    A custom user model from day one makes it easy to add fields later
+    (JLPT goal, time zone, lesson schedule...) without painful migrations.
+    """
+
+    class Role(models.TextChoices):
+        TUTOR = "tutor", "Tutor"
+        STUDENT = "student", "Student"
+
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
+    display_name = models.CharField(max_length=100, blank=True)
+    notes = models.TextField(blank=True, help_text="Private tutor notes about this student.")
+    new_cards_per_day = models.PositiveSmallIntegerField(
+        default=default_new_cards_per_day,
+        validators=[MaxValueValidator(200)],
+        help_text="Most new flashcards learned per day, across all decks. 0 pauses new cards.",
+    )
+
+    @property
+    def is_tutor(self):
+        return self.role == self.Role.TUTOR or self.is_superuser
+
+    @property
+    def is_student(self):
+        return not self.is_tutor
+
+    @property
+    def name(self):
+        return self.display_name or self.get_full_name() or self.username
+
+    def __str__(self):
+        return self.name

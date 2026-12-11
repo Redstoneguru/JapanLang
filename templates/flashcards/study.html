@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ mode_label }}{% if deck %} · {{ deck.title }}{% endif %}{% endblock %}
+{% block content %}
+<div class="study-wrap">
+  <div class="study-top">
+    <a class="btn ghost small" href="{% if deck %}{% url 'deck_detail' deck.pk %}{% else %}{% url 'home' %}{% endif %}" id="quit">✕ End</a>
+    <div class="progress"><span id="bar"></span></div>
+    <span class="faint" id="counter">…</span>
+  </div>
+  <div class="row faint" style="justify-content:space-between;margin-bottom:.6rem">
+    <span>{% if deck %}{{ deck.title }}{% else %}All my decks{% endif %} · {{ mode_label }}</span>
+    <label class="checkbox" style="font-size:.85rem;margin:0"><input type="checkbox" id="reverse"> Show meaning first</label>
+  </div>
+
+  <div id="study">
+    <div class="flashcard" id="card" tabindex="0">
+      <span class="badge" id="badge"></span>
+      <span class="deck-label" id="deck-label"></span>
+      <div class="front" id="front"></div>
+      <div class="answer">
+        <div class="reading" id="reading"></div>
+        <div class="back" id="back"></div>
+        <div class="notes" id="notes"></div>
+      </div>
+      <div class="hint">Click or press <span class="kbd">Space</span> to flip</div>
+    </div>
+    <div class="ratings two" id="ratings">
+      <button class="btn again" data-rating="1">Forgot<small><span class="kbd">1</span> or <span class="kbd">←</span></small></button>
+      <button class="btn good" data-rating="3">Got it<small><span class="kbd">2</span> or <span class="kbd">→</span></small></button>
+    </div>
+  </div>
+
+  <div class="panel done-box" id="done" hidden>
+    <div class="big">お疲れ様！</div>
+    <p class="muted" style="margin-top:.5rem">Nice work — session complete.</p>
+    <div class="stats" style="margin:1.5rem 0" id="summary"></div>
+    <div class="row" style="justify-content:center">
+      <a class="btn primary" href="{% url 'home' %}">Back to home</a>
+      {% if deck %}<a class="btn" href="{% url 'deck_detail' deck.pk %}">Back to deck</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.STUDY = { deckId: {% if deck %}{{ deck.pk }}{% else %}null{% endif %}, mode: "{{ mode }}" };</script>
+<script src="{% static 'js/study.js' %}"></script>
+{% endblock %}

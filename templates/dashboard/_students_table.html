@@ -1,0 +1,20 @@
+{% if rows %}
+<div class="panel" style="padding:.5rem 1rem;overflow-x:auto">
+  <table>
+    <tr><th>Student</th><th class="num">Reviews (7d)</th><th class="num">Correct (7d)</th><th class="num">Due now</th><th>Last studied</th><th class="num">Notes</th><th></th></tr>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{% url 'student_detail' r.student.pk %}"><b>{{ r.student.name }}</b></a>{% if not r.student.is_active %} <span class="tag">inactive</span>{% endif %}</td>
+        <td class="num">{{ r.reviews_7d }}</td>
+        <td class="num">{% if r.accuracy_7d is not None %}{{ r.accuracy_7d }}%{% else %}–{% endif %}</td>
+        <td class="num">{{ r.due_now }}</td>
+        <td class="muted">{% if r.last_studied %}{{ r.last_studied|timesince }} ago{% else %}never{% endif %}</td>
+        <td class="num">{{ r.doc_count }}</td>
+        <td style="text-align:right"><a class="btn small" href="{% url 'document_new' %}?student={{ r.student.pk }}">New note</a></td>
+      </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<div class="empty">No students yet. <a href="{% url 'student_list' %}">Add your first student</a>.</div>
+{% endif %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if show_archived %}Archived notes{% else %}Notes{% endif %}</h1>
+    <p class="muted">Shared lesson notes. {% if user.is_tutor %}You and each student{% else %}You and your tutor{% endif %} can edit them at the same time.</p>
+  </div>
+  <a class="btn primary" href="{% url 'document_new' %}{% if student_id %}?student={{ student_id }}{% endif %}">+ New note</a>
+</div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search titles and contents…">
+  {% if user.is_tutor %}
+    <select name="student" onchange="this.form.submit()">
+      <option value="">All students</option>
+      {% for s in students %}<option value="{{ s.pk }}" {% if student_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  {% endif %}
+  {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
+  <button class="btn" type="submit">Search</button>
+  {% if q %}<a class="btn ghost" href="?{% if student_id %}student={{ student_id }}{% endif %}">Clear</a>{% endif %}
+  <span class="spacer"></span>
+  {% if show_archived %}<a class="btn ghost" href="{% url 'document_list' %}">← Current notes</a>{% else %}<a class="btn ghost" href="?archived=1">Archived</a>{% endif %}
+</form>
+
+{% if pinned %}
+  <div class="month">Pinned</div>
+  <div class="doc-list">{% for d in pinned %}{% include "documents/_doc_item.html" %}{% endfor %}</div>
+{% endif %}
+{% for month, docs in groups %}
+  <div class="month">{{ month }}</div>
+  <div class="doc-list">{% for d in docs %}{% include "documents/_doc_item.html" %}{% endfor %}</div>
+{% empty %}
+  {% if not pinned %}
+    <div class="empty">{% if q %}No notes match “{{ q }}”.{% else %}No notes yet — create one for your next lesson.{% endif %}</div>
+  {% endif %}
+{% endfor %}
+{% endblock %}

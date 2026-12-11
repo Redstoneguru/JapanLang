@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Decks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Decks</h1>
+    <p class="muted">Cards from every deck in <b>My decks</b> are mixed into your daily New and Review sessions on the home page.</p>
+  </div>
+  <a class="btn primary" href="{% url 'deck_new' %}">+ Make a deck</a>
+</div>
+
+<section>
+  <h2>My decks</h2>
+  {% if mine %}
+    <div class="grid grid-3">{% for item in mine %}{% include "flashcards/_deck_tile.html" %}{% endfor %}</div>
+  {% else %}
+    <div class="empty">No decks yet. Add one from below to start studying.</div>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Add a deck</h2>
+  {% if available %}
+    <div class="grid grid-3">{% for item in available %}{% include "flashcards/_deck_tile.html" %}{% endfor %}</div>
+  {% else %}
+    <div class="empty">You've added every deck. 🎉</div>
+  {% endif %}
+</section>
+
+{% if user.is_tutor and students %}
+<section>
+  <h2>Decks made by students</h2>
+  <div class="grid grid-3">{% for item in students %}{% include "flashcards/_deck_tile.html" with show_owner=True %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

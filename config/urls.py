@@ -1,0 +1,61 @@
+from django.contrib import admin
+from django.contrib.auth import views as auth_views
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from accounts import views as accounts
+from dashboard import views as dashboard
+from documents import views as documents
+from flashcards import api as flashcards_api
+from flashcards import views as flashcards
+
+router = DefaultRouter()
+router.register("decks", flashcards_api.DeckViewSet, basename="deck")
+
+api_patterns = [
+    path("", include(router.urls)),
+    path("study/", flashcards_api.start_study, name="api_study"),
+    path("study/summary/", flashcards_api.study_summary, name="api_study_summary"),
+    path("reviews/", flashcards_api.create_review, name="api_review"),
+    path("sessions/<int:pk>/end/", flashcards_api.end_session, name="api_session_end"),
+    path("me/stats/", dashboard.stats_api, name="api_my_stats"),
+    path("students/<int:pk>/stats/", dashboard.stats_api, name="api_student_stats"),
+]
+
+urlpatterns = [
+    path("", dashboard.home, name="home"),
+    path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html"), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path(
+        "password/",
+        auth_views.PasswordChangeView.as_view(template_name="accounts/password_change.html", success_url="/"),
+        name="password_change",
+    ),
+    # Flashcards
+    path("decks/", flashcards.deck_list, name="deck_list"),
+    path("decks/new/", flashcards.deck_new, name="deck_new"),
+    path("decks/<int:pk>/", flashcards.deck_detail, name="deck_detail"),
+    path("decks/<int:pk>/edit/", flashcards.deck_edit, name="deck_edit"),
+    path("decks/<int:pk>/delete/", flashcards.deck_delete, name="deck_delete"),
+    path("decks/<int:pk>/copy/", flashcards.deck_copy, name="deck_copy"),
+    path("decks/<int:pk>/add/", flashcards.deck_add, name="deck_add"),
+    path("decks/<int:pk>/remove/", flashcards.deck_remove, name="deck_remove"),
+    path("decks/<int:pk>/practice/", flashcards.deck_practice, name="deck_practice"),
+    path("study/", flashcards.study, name="study"),
+    path("settings/", accounts.settings_view, name="settings"),
+    # Documents
+    path("docs/", documents.document_list, name="document_list"),
+    path("docs/new/", documents.document_new, name="document_new"),
+    path("docs/<int:pk>/", documents.document_detail, name="document_detail"),
+    path("docs/<int:pk>/settings/", documents.document_settings, name="document_settings"),
+    path("docs/<int:pk>/archive/", documents.document_archive, name="document_archive"),
+    # Progress / tutor tools
+    path("progress/", dashboard.my_progress, name="my_progress"),
+    path("students/", accounts.student_list, name="student_list"),
+    path("students/<int:pk>/", accounts.student_detail, name="student_detail"),
+    path("students/<int:pk>/reviews.csv", dashboard.export_reviews_csv, name="student_reviews_csv"),
+    path("students/reviews.csv", dashboard.export_reviews_csv, name="all_reviews_csv"),
+    # API (Django REST Framework)
+    path("api/", include(api_patterns)),
+    path("admin/", admin.site.urls),
+]

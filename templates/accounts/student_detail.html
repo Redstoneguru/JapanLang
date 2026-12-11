@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'student_list' %}">← Students</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ student.name }}</h1>
+    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}</p>
+  </div>
+  <div class="row">
+    <a class="btn" href="{% url 'student_reviews_csv' student.pk %}">Export reviews (CSV)</a>
+    <a class="btn primary" href="{% url 'document_new' %}?student={{ student.pk }}">+ New note</a>
+  </div>
+</div>
+
+{% include "dashboard/_stats_panel.html" with api_url=stats_api_url %}
+
+<section class="grid grid-2" style="margin-top:2rem;align-items:start">
+  <div class="panel">
+    <div class="row"><h2 style="margin:0">Notes</h2><span class="spacer"></span><a href="{% url 'document_list' %}?student={{ student.pk }}">All →</a></div>
+    <div class="doc-list" style="margin-top:.75rem">
+      {% for d in documents %}{% include "documents/_doc_item.html" %}{% empty %}<div class="empty">No notes yet.</div>{% endfor %}
+    </div>
+    {% if decks %}
+      <h2 style="margin-top:1.5rem">Their decks <span class="faint" style="font-weight:400">· {{ student.new_cards_per_day }} new cards/day</span></h2>
+      <ul>{% for deck in decks %}<li><a href="{% url 'deck_detail' deck.pk %}">{{ deck.title }}</a></li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    <h2>Profile &amp; notes</h2>
+    {% for field in form %}
+      {% if field.field.widget.input_type == "checkbox" %}
+        <div class="field"><label class="checkbox">{{ field }} {{ field.label }}</label></div>
+      {% else %}
+        <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+      {% endif %}
+    {% endfor %}
+    <button class="btn primary" type="submit">Save</button>
+    <p class="faint" style="margin-top:.75rem">To reset their password, use the <a href="{% url 'admin:accounts_user_change' student.pk %}">admin page</a>.</p>
+  </form>
+</section>
+{% endblock %}

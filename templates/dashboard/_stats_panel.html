@@ -1,0 +1,78 @@
+{% load static %}
+<div class="stack" id="stats-root" data-api="{{ api_url }}">
+  <div class="row">
+    <h2 style="margin:0">Study activity</h2>
+    <span class="spacer"></span>
+    <select id="stats-days" style="width:auto">
+      <option value="7">Last 7 days</option>
+      <option value="30" selected>Last 30 days</option>
+      <option value="90">Last 90 days</option>
+    </select>
+  </div>
+  <div class="stats" id="stats-tiles"></div>
+  <div class="panel"><div class="chart-box"><canvas id="stats-chart"></canvas></div></div>
+  <div class="grid grid-2">
+    <div class="panel">
+      <h2>Struggling with</h2>
+      <p class="faint">Cards most often answered “Again” (at least 3 reviews).</p>
+      <div id="stats-hardest"></div>
+    </div>
+    <div class="panel">
+      <h2>By deck</h2>
+      <div id="stats-decks"></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { dailyChart } from "{% static 'dist/charts.js' %}";
+  const root = document.getElementById("stats-root");
+  const $ = (id) => document.getElementById(id);
+  let chart;
+  const pct = (x) => (x === null || x === undefined ? "–" : Math.round(x * 100) + "%");
+  const ago = (iso) => {
+    if (!iso) return "never";
+    const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+    return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  };
+
+  async function load() {
+    const days = $("stats-days").value;
+    const data = await api.get(`${root.dataset.api}?days=${days}`);
+    const s = data.summary;
+    const tiles = [
+      [s.reviews_window, `reviews (${days}d)`],
+      [pct(s.accuracy_window), "answered correctly"],
+      [s.study_minutes_window + " min", "time studying"],
+      [`${s.days_studied_window}/${days}`, "days studied"],
+      [s.streak + (s.streak === 1 ? " day" : " days"), "current streak"],
+      [s.cards_learned, "cards learned"],
+      [pct(s.estimated_recall), "est. recall of learned cards"],
+      [s.cards_due_now, "cards due now"],
+      [ago(s.last_studied), "last studied"],
+    ];
+    $("stats-tiles").innerHTML = tiles
+      .map(([v, l]) => `<div class="stat"><div class="value">${escapeHtml(v)}</div><div class="label">${escapeHtml(l)}</div></div>`)
+      .join("");
+
+    if (chart) chart.destroy();
+    chart = dailyChart($("stats-chart"), data.daily);
+
+    $("stats-hardest").innerHTML = data.hardest_cards.length
+      ? `<table><tr><th>Card</th><th>Meaning</th><th class="num">Missed</th><th>Rate</th></tr>${data.hardest_cards
+          .map((c) => `<tr title="${escapeHtml(c.deck)} · avg ${c.avg_seconds}s to answer · ${c.lapses} lapses">
+              <td><span class="jp" style="font-size:1.1rem">${escapeHtml(c.front)}</span> <span class="faint">${escapeHtml(c.reading)}</span></td>
+              <td>${escapeHtml(c.back)}</td>
+              <td class="num">${c.again}/${c.reviews}</td>
+              <td><div class="bar"><span style="width:${Math.round(c.again_rate * 100)}%"></span></div></td></tr>`)
+          .join("")}</table>`
+      : `<div class="empty">Nothing stands out yet. This fills in as they study.</div>`;
+
+    $("stats-decks").innerHTML = data.decks.length
+      ? `<table><tr><th>Deck</th><th class="num">Reviews</th><th class="num">Correct</th><th>Last</th></tr>${data.decks
+          .map((d) => `<tr><td>${escapeHtml(d.deck)}</td><td class="num">${d.reviews}</td><td class="num">${pct(d.accuracy)}</td><td class="faint">${ago(d.last)}</td></tr>`)
+          .join("")}</table>`
+      : `<div class="empty">No reviews yet.</div>`;
+  }
+  $("stats-days").addEventListener("change", load);
+  load();
+</script>
