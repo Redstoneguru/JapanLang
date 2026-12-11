@@ -151,6 +151,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft
 .checkbox input { width: auto; }
 form.inline { display: inline; margin: 0; }
 
+.impersonation-bar {
+  display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap;
+  background: var(--accent); color: #fff; padding: .5rem 1rem; font-size: .9rem;
+}
+.impersonation-bar form { margin: 0; }
 .messages { list-style: none; padding: 0; margin: 0 0 1.25rem; }
 .messages li { background: var(--good-soft); color: var(--good); padding: .7rem 1rem; border-radius: 9px; font-weight: 500; }
 .messages li.error { background: #fde8e7; color: #b42318; }

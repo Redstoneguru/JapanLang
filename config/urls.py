@@ -53,6 +53,8 @@ urlpatterns = [
     path("progress/", dashboard.my_progress, name="my_progress"),
     path("students/", accounts.student_list, name="student_list"),
     path("students/<int:pk>/", accounts.student_detail, name="student_detail"),
+    path("students/<int:pk>/impersonate/", accounts.impersonate_start, name="impersonate_start"),
+    path("impersonate/stop/", accounts.impersonate_stop, name="impersonate_stop"),
     path("students/<int:pk>/reviews.csv", dashboard.export_reviews_csv, name="student_reviews_csv"),
     path("students/reviews.csv", dashboard.export_reviews_csv, name="all_reviews_csv"),
     # API (Django REST Framework)

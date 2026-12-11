@@ -8,6 +8,11 @@
     <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}</p>
   </div>
   <div class="row">
+    {% if student.is_active %}
+      <form method="post" action="{% url 'impersonate_start' student.pk %}">{% csrf_token %}
+        <button class="btn" type="submit" title="Sign in as {{ student.name }} to see the site as they do">View as student</button>
+      </form>
+    {% endif %}
     <a class="btn" href="{% url 'student_reviews_csv' student.pk %}">Export reviews (CSV)</a>
     <a class="btn primary" href="{% url 'document_new' %}?student={{ student.pk }}">+ New note</a>
   </div>
