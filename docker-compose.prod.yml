@@ -1,12 +1,23 @@
 # Production stack for a server where Apache handles HTTPS and forwards to the app.
-#   docker compose -f docker-compose.prod.yml up -d --build
+#   scripts/deploy.sh          (pull, build, migrate, restart one app copy at a time)
 #   docker compose -f docker-compose.prod.yml exec web python manage.py createtutor
 #
 # Secrets come from .env on the server (never committed). It must set:
 #   DJANGO_DEBUG, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS, DJANGO_CSRF_TRUSTED_ORIGINS,
 #   DATABASE_URL (host "db"), REDIS_URL (host "redis"), POSTGRES_PASSWORD
 #
-# Apache proxies https://yourdomain -> http://127.0.0.1:8091 (and /ws/ -> ws://127.0.0.1:8091/ws/).
+# Two identical app copies (web on 8091, web2 on 8092) sit behind an Apache
+# balancer, so one keeps serving while the other restarts during a deploy.
+# Redis keeps live-edit rooms in sync between them.
+
+x-app: &app
+  image: japanlang-web:latest
+  restart: unless-stopped
+  env_file: .env
+  depends_on:
+    - db
+    - redis
+
 services:
   db:
     image: postgres:17
@@ -22,16 +33,18 @@ services:
     image: redis:7
     restart: unless-stopped
 
+  # Bound to localhost only: Docker bypasses ufw, so a bare "8091:8091" would be public.
   web:
+    <<: *app
     build: .
-    restart: unless-stopped
-    env_file: .env
-    depends_on:
-      - db
-      - redis
-    # Bound to localhost only: Docker bypasses ufw, so a bare "8091:8091" would be public.
     ports:
       - "127.0.0.1:8091:8091"
+
+  web2:
+    <<: *app
+    pull_policy: never   # same image as web, built locally
+    ports:
+      - "127.0.0.1:8092:8091"
 
 volumes:
   pgdata:
