@@ -2,7 +2,7 @@
 
 A website for running a Japanese tutoring business:
 
-- **Flashcards.** Premade library decks (Hiragana, Katakana, JLPT N5 vocab, everyday phrases, numbers). Students start with Hiragana and add or remove decks from **My decks**, and can make their own decks or copy and edit library ones. The home screen has one **Review** button (every due card from all their decks, mixed) and one **New** button (new cards spread evenly across their decks, up to their own daily limit). Scheduling uses **FSRS** with two buttons (Forgot / Got it).
+- **Flashcards.** Premade library decks (Hiragana, Katakana, JLPT N5 vocab, everyday phrases, numbers). Students start with Hiragana and add or remove decks from **My decks**, and can make their own decks. Library decks can only be changed by the tutor, but students can add their own private note to any card. The home screen has one **Review** button (every due card from all their decks, mixed) and one **New** button (new cards spread evenly across their decks, up to their own daily limit). Scheduling uses **FSRS** with two buttons (Forgot / Got it).
 - **Study tracking.** Every flashcard rep is logged per student: rating, time to answer, and scheduler state. The tutor dashboard shows reviews, accuracy, study minutes, days studied, streaks, the cards each student struggles with most, and a per-deck breakdown. You can export everything as CSV.
 - **Shared lesson notes** (called "documents" in the code). Rich-text notes that you and a student edit at the same time, with live cursors. Each document belongs to one student, is saved automatically, and is listed by month with search, pinning and archiving.
 
@@ -54,7 +54,9 @@ tests/           pytest suite, including a two-user live sync test
 
 ## How flashcard scheduling works
 
-**My decks.** Every new student starts with the default deck(s): Hiragana, or any library deck you tick *is default* in the admin. Students add or remove decks from the Decks page. Removing a deck only hides it from their sessions; their progress is kept if they add it back. Decks a student makes, or copies, are added automatically (a copy replaces the original so the same cards don't appear twice).
+**My decks.** Every new student starts with the default deck(s): Hiragana, or any library deck you tick *is default* in the admin. Students add or remove decks from the Decks page. Removing a deck only hides it from their sessions; their progress is kept if they add it back. Decks a student makes are added automatically.
+
+**Card notes.** Students (and you) can add a private note to any card, in any deck: from the deck's page, or under the card after flipping it while studying. Notes never change the deck itself, and only their author sees them. You can read them in the Django admin (Flashcards → Card notes).
 
 **Home screen sessions:**
 

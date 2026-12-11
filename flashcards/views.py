@@ -6,7 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import services
-from .models import Deck, DeckEnrollment, StudySession
+from .models import CardNote, Deck, DeckEnrollment, StudySession
 from .services import deck_progress
 
 
@@ -54,20 +54,27 @@ def _get_visible(request, pk):
 @login_required
 def deck_detail(request, pk):
     deck = _get_visible(request, pk)
-    cards = deck.cards.filter(is_active=True)
-    summary = services.study_summary(request.user)
-    return render(
-        request,
-        "flashcards/deck_detail.html",
-        {
-            "deck": deck,
-            "cards": cards,
-            "progress": deck_progress(deck, request.user),
-            "enrolled": services.is_enrolled(request.user, deck),
-            "due_everywhere": summary["due"],
-            "can_edit": deck.can_edit(request.user),
-        },
-    )
+    return render(request, "flashcards/deck_detail.html", _deck_context(request.user, deck))
+
+
+def _deck_context(user, deck) -> dict:
+    return {
+        "deck": deck,
+        "cards": _with_my_notes(user, deck.cards.filter(is_active=True)),
+        "progress": deck_progress(deck, user),
+        "enrolled": services.is_enrolled(user, deck),
+        "due_everywhere": services.study_summary(user)["due"],
+        "can_edit": deck.can_edit(user),
+    }
+
+
+def _with_my_notes(user, cards):
+    """The cards as a list, each with `my_note`: the user's own note on it."""
+    cards = list(cards)
+    notes = CardNote.lookup(user, cards)
+    for card in cards:
+        card.my_note = notes.get(card.id, "")
+    return cards
 
 
 @login_required
@@ -86,26 +93,6 @@ def deck_delete(request, pk):
         raise PermissionDenied
     deck.delete()
     return redirect("deck_list")
-
-
-@login_required
-@require_POST
-def deck_copy(request, pk):
-    """Copy a library deck into a personal deck the student can edit."""
-    source = _get_visible(request, pk)
-    copy = Deck.objects.create(
-        title=f"{source.title} (my copy)", description=source.description,
-        category=source.category, owner=request.user, is_library=False,
-    )
-    copy.cards.bulk_create(
-        [copy.cards.model(deck=copy, front=c.front, reading=c.reading, back=c.back, notes=c.notes, position=c.position)
-         for c in source.cards.filter(is_active=True)]
-    )
-    DeckEnrollment.enroll(request.user, copy)
-    # The copy replaces the original in My decks, so the same cards don't show up twice.
-    if DeckEnrollment.objects.filter(student=request.user, deck=source, active=True).update(active=False):
-        messages.info(request, f"“{source.title}” was swapped for your copy in My decks.")
-    return redirect("deck_edit", pk=copy.pk)
 
 
 @login_required

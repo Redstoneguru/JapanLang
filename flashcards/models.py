@@ -199,3 +199,37 @@ class Review(models.Model):
     @property
     def correct(self):
         return self.rating >= self.Rating.HARD  # "Hard" = recalled with effort, counts as correct
+
+
+class CardNote(models.Model):
+    """A student's own note on a card, in any deck they can see (library decks too, which
+    only the tutor can edit). Shown only to that student, on the back of the card."""
+
+    MAX_LENGTH = 2000
+
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="card_notes")
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="student_notes")
+    text = models.TextField(max_length=MAX_LENGTH)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["student", "card"], name="unique_card_note")]
+
+    def __str__(self):
+        return f"{self.student} on {self.card}"
+
+    @classmethod
+    def save_for(cls, student, card, text: str) -> str:
+        """Save (or with empty text, delete) the student's note. Returns the saved text."""
+        text = text.strip()
+        if not text:
+            cls.objects.filter(student=student, card=card).delete()
+            return ""
+        cls.objects.update_or_create(student=student, card=card, defaults={"text": text})
+        return text
+
+    @classmethod
+    def lookup(cls, student, cards) -> dict[int, str]:
+        """{card id: note text} for the given cards."""
+        notes = cls.objects.filter(student=student, card__in=[c.pk for c in cards])
+        return dict(notes.values_list("card_id", "text"))

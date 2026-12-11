@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ deck.title }}{% endblock %}
 {% block content %}
 <p class="faint"><a href="{% url 'deck_list' %}">← Decks</a></p>
@@ -14,9 +15,6 @@
   </div>
   <div class="row">
     {% if can_edit %}<a class="btn" href="{% url 'deck_edit' deck.pk %}">Edit cards</a>{% endif %}
-    {% if deck.is_library and not user.is_tutor %}
-      <form class="inline" method="post" action="{% url 'deck_copy' deck.pk %}">{% csrf_token %}<button class="btn" type="submit">Copy to my decks</button></form>
-    {% endif %}
   </div>
 </div>
 
@@ -54,10 +52,12 @@
   <div class="panel">
     <h2>Cards ({{ cards|length }})</h2>
     {% if cards %}
-      <div style="max-height:360px;overflow:auto">
+      <p class="faint">{% if not can_edit %}This deck can't be changed, but you{% else %}You{% endif %} can add your own note to any card. Only you see it, on the back of the card when you study.</p>
+      <div class="card-list">
         <table>
           {% for c in cards %}
-            <tr><td class="jp" style="font-size:1.15rem">{{ c.front }}</td><td class="muted">{{ c.reading }}</td><td>{{ c.back }}</td></tr>
+            <tr><td class="jp" style="font-size:1.15rem">{{ c.front }}</td><td class="muted">{{ c.reading }}</td>
+              <td>{{ c.back }}<div data-card-note="{{ c.id }}" data-text="{{ c.my_note }}"></div></td></tr>
           {% endfor %}
         </table>
       </div>
@@ -66,4 +66,10 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/card_notes.js' %}"></script>
+<script>
+  document.querySelectorAll("[data-card-note]").forEach((el) => cardNotes.mount(el, el.dataset.cardNote, el.dataset.text));
+</script>
 {% endblock %}

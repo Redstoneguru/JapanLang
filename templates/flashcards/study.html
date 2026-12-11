@@ -28,6 +28,7 @@
       </div>
       <div class="hint">Click or press <span class="kbd">Space</span> to flip</div>
     </div>
+    <div class="study-note" id="my-note" hidden></div>
     <div class="ratings two" id="ratings">
       <button class="btn again" data-rating="1">Forgot<small><span class="kbd">1</span> or <span class="kbd">←</span></small></button>
       <button class="btn good" data-rating="3">Got it<small><span class="kbd">2</span> or <span class="kbd">→</span></small></button>
@@ -47,5 +48,6 @@
 {% endblock %}
 {% block scripts %}
 <script>window.STUDY = { deckId: {% if deck %}{{ deck.pk }}{% else %}null{% endif %}, mode: "{{ mode }}" };</script>
+<script src="{% static 'js/card_notes.js' %}"></script>
 <script src="{% static 'js/study.js' %}"></script>
 {% endblock %}

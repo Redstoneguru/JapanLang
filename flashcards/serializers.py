@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Card, Deck, Review
+from .models import Card, CardNote, Deck, Review
 
 
 class CardSerializer(serializers.ModelSerializer):
@@ -42,12 +42,22 @@ class DeckSerializer(serializers.ModelSerializer):
 
 
 class StudyCardSerializer(serializers.ModelSerializer):
+    """Pass context={"notes": CardNote.lookup(...)} to include the student's own notes."""
+
     is_new = serializers.BooleanField(read_only=True)
     deck_title = serializers.CharField(source="deck.title", read_only=True)
+    my_note = serializers.SerializerMethodField()
 
     class Meta:
         model = Card
-        fields = ["id", "front", "reading", "back", "notes", "is_new", "deck_title"]
+        fields = ["id", "front", "reading", "back", "notes", "my_note", "is_new", "deck_title"]
+
+    def get_my_note(self, card):
+        return self.context.get("notes", {}).get(card.id, "")
+
+
+class CardNoteSerializer(serializers.Serializer):
+    text = serializers.CharField(allow_blank=True, max_length=CardNote.MAX_LENGTH)
 
 
 class ReviewInSerializer(serializers.Serializer):

@@ -8,10 +8,10 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from . import services
-from .models import Card, Deck, DeckEnrollment, Review, StudySession
+from .models import Card, CardNote, Deck, DeckEnrollment, Review, StudySession
 
 REQUEUE_WITHIN_SECONDS = 20 * 60
-from .serializers import CardSerializer, DeckSerializer, ReviewInSerializer, StudyCardSerializer
+from .serializers import CardNoteSerializer, CardSerializer, DeckSerializer, ReviewInSerializer, StudyCardSerializer
 
 
 class DeckViewSet(viewsets.ModelViewSet):
@@ -102,7 +102,21 @@ def start_study(request):
         session, cards = services.build_queue(request.user, mode, deck)
     except services.StudyModeUnavailable as e:
         return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-    return Response({"session": session.id, "mode": mode, "cards": StudyCardSerializer(cards, many=True).data})
+    return Response({"session": session.id, "mode": mode, "cards": _study_cards(request.user, cards)})
+
+
+def _study_cards(user, cards) -> list:
+    """The cards to study, each with the student's own note on it."""
+    return StudyCardSerializer(cards, many=True, context={"notes": CardNote.lookup(user, cards)}).data
+
+
+@api_view(["PUT"])
+def card_note(request, pk):
+    """Save the student's own note on a card (empty text deletes it)."""
+    card = get_object_or_404(Card, pk=pk, is_active=True, deck__in=Deck.objects.visible_to(request.user))
+    data = CardNoteSerializer(data=request.data)
+    data.is_valid(raise_exception=True)
+    return Response({"text": CardNote.save_for(request.user, card, data.validated_data["text"])})
 
 
 @api_view(["POST"])

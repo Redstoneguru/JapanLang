@@ -13,7 +13,7 @@ from pycrdt import Doc, Text, create_sync_message, create_update_message, handle
 from documents.consumers import ydoc_to_text
 from documents.models import Document
 from flashcards import services
-from flashcards.models import CardState, Deck, Review
+from flashcards.models import CardNote, CardState, Deck, Review
 from flashcards.services import enrolled_decks, study_summary
 
 User = get_user_model()
@@ -198,13 +198,11 @@ def test_add_and_remove_decks_keeps_progress(student, library):
     assert c.get(f"/api/decks/{kata.pk}/").json()["enrolled"] is False
 
 
-def test_own_decks_and_copies_are_added_automatically(student, library):
+def test_own_decks_are_added_automatically(student, library):
     c = client_for(student)
     deck = c.post("/api/decks/", {"title": "My verbs"}, content_type="application/json").json()
-    assert enrolled_decks(student).filter(pk=deck["id"]).exists()
-    c.post(f"/decks/{library.pk}/copy/")  # copy of Hiragana replaces the original in My decks
     titles = set(enrolled_decks(student).values_list("title", flat=True))
-    assert titles == {"My verbs", "Hiragana (my copy)"}
+    assert deck["id"] and titles == {"My verbs", "Hiragana"}
 
 
 # ---------- combined New / Review ----------
@@ -406,13 +404,67 @@ def test_student_deck_crud_and_permissions(student, other_student, library):
     assert client_for(other_student).get(f"/api/decks/{deck['id']}/").status_code == 404
 
 
-def test_copy_library_deck(student, library):
+def test_library_decks_cannot_be_copied_or_changed_by_students(student, library):
     c = client_for(student)
-    r = c.post(f"/decks/{library.pk}/copy/")
-    assert r.status_code == 302
-    copy = Deck.objects.get(owner=student)
-    assert copy.cards.count() == 71 and not copy.is_library
-    assert not enrolled_decks(student).filter(pk=library.pk).exists()
+    assert c.post(f"/decks/{library.pk}/copy/").status_code == 404  # copying was removed
+    page = c.get(f"/decks/{library.pk}/").content.decode()
+    assert "Copy to my decks" not in page and "Edit cards" not in page and "can't be changed" in page
+    assert c.get(f"/decks/{library.pk}/edit/").status_code == 403
+    assert c.patch(f"/api/decks/{library.pk}/", {"title": "x"}, content_type="application/json").status_code == 403
+    assert c.delete(f"/api/decks/{library.pk}/").status_code == 403
+    assert not Deck.objects.filter(owner=student).exists()
+
+
+def test_tutor_can_still_edit_library_decks(tutor, library):
+    c = client_for(tutor)
+    assert "Edit cards" in c.get(f"/decks/{library.pk}/").content.decode()
+    assert c.patch(f"/api/decks/{library.pk}/", {"description": "Updated"},
+                   content_type="application/json").status_code == 200
+
+
+# ---------- personal card notes ----------
+def save_note(c, card_id, text):
+    return c.put(f"/api/cards/{card_id}/note/", {"text": text}, content_type="application/json")
+
+
+def test_student_notes_on_library_cards(student, other_student, library):
+    card = library.cards.filter(is_active=True).first()
+    c = client_for(student)
+    assert save_note(c, card.pk, "  Looks like a person  ").json() == {"text": "Looks like a person"}
+    assert save_note(c, card.pk, "Edited").json() == {"text": "Edited"}
+    assert CardNote.objects.get(student=student, card=card).text == "Edited"
+    card.refresh_from_db()
+    assert card.notes == ""  # the deck's own card is untouched
+    assert "Edited" in c.get(f"/decks/{library.pk}/").content.decode()
+    assert "Edited" not in client_for(other_student).get(f"/decks/{library.pk}/").content.decode()
+
+
+def test_empty_note_deletes_it(student, library):
+    card = library.cards.first()
+    c = client_for(student)
+    save_note(c, card.pk, "Something")
+    assert save_note(c, card.pk, "   ").json() == {"text": ""}
+    assert not CardNote.objects.exists()
+
+
+def test_notes_come_with_study_cards(student, library):
+    c = client_for(student)
+    first = study(c, "new").json()["cards"][0]
+    save_note(c, first["id"], "Mnemonic")
+    cards = {x["id"]: x["my_note"] for x in study(c, "new").json()["cards"]}
+    assert cards[first["id"]] == "Mnemonic" and list(cards.values()).count("") == len(cards) - 1
+
+
+def test_notes_only_on_cards_you_can_see(student, other_student):
+    private = Deck.objects.create(title="Secret", owner=other_student)
+    card = private.cards.create(front="秘", back="secret")
+    assert save_note(client_for(student), card.pk, "hi").status_code == 404
+    assert Client().put(f"/api/cards/{card.pk}/note/", {"text": "x"},
+                                content_type="application/json").status_code in (401, 403)
+
+
+def test_note_length_is_limited(student, library):
+    assert save_note(client_for(student), library.cards.first().pk, "x" * 2001).status_code == 400
 
 
 # ---------- stats ----------

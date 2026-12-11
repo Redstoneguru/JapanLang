@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Card, CardState, Deck, Review, StudySession
+from .models import Card, CardNote, CardState, Deck, Review, StudySession
 
 
 class CardInline(admin.TabularInline):
@@ -43,3 +43,11 @@ class CardStateAdmin(admin.ModelAdmin):
 class StudySessionAdmin(admin.ModelAdmin):
     list_display = ("started_at", "student", "deck", "mode", "ended_at")
     list_filter = ("student",)
+
+
+@admin.register(CardNote)
+class CardNoteAdmin(admin.ModelAdmin):
+    list_display = ("student", "card", "updated_at")
+    list_filter = ("student",)
+    search_fields = ("text", "card__front")
+    raw_id_fields = ("card",)

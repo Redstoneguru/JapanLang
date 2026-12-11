@@ -4,6 +4,7 @@
   const cardEl = $("card"), ratingsEl = $("ratings");
   const autoReadingBox = $("auto-reading");
   const frontReadingEl = $("front-reading");
+  const noteEl = $("my-note");
 
   let session = null;
   let queue = [];
@@ -59,8 +60,19 @@
     $("deck-label").textContent = deckId ? "" : c.deck_title || "";
   }
 
+  // The student's own note: editable once the card is flipped.
+  function rememberNote(cardId, text) {
+    queue.filter((c) => c.id === cardId).forEach((c) => { c.my_note = text; });
+  }
+
+  function mountNote(c) {
+    noteEl.hidden = true;
+    cardNotes.mount(noteEl, c.id, c.my_note, (text) => { c.my_note = text; rememberNote(c.id, text); });
+  }
+
   function render() {
     fillCard(current);
+    mountNote(current);
     cardEl.classList.remove("flipped");
     ratingsEl.classList.remove("show");
     flipped = false;
@@ -88,6 +100,7 @@
   function flip() {
     if (!current || flipped) return;
     flipped = true;
+    noteEl.hidden = false;
     cardEl.classList.add("flipped");
     ratingsEl.classList.add("show");
   }
@@ -154,7 +167,7 @@
     if (b) rate(Number(b.dataset.rating));
   });
   document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT") return;
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
     // 1 / ← = Forgot, 2 / → = Got it
     else if (e.key === "1" || e.key === "ArrowLeft") rate(1);

@@ -186,6 +186,15 @@ form.inline { display: inline; margin: 0; }
 .flashcard .reading { font-family: var(--serif); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); }
 .flashcard .back { font-size: 1.5rem; font-weight: 600; margin-top: .25rem; }
 .flashcard .notes { margin-top: .8rem; color: var(--ink-soft); font-size: .95rem; white-space: pre-wrap; }
+/* A student's own note on a card (study page, under the card; deck page, under each meaning). */
+.my-note { font-size: .92rem; }
+.my-note-label { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-faint); margin-right: .5rem; }
+.my-note-text { margin: .2rem 0 .3rem; white-space: pre-wrap; color: var(--ink-soft); }
+.my-note-form textarea { width: 100%; margin-bottom: .4rem; }
+.my-note-form .row { gap: .6rem; }
+.study-note { margin-top: .9rem; padding: .7rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.card-list { max-height: 420px; overflow: auto; }
+.card-list .my-note { margin-top: .25rem; }
 .flashcard .hint { position: absolute; bottom: .9rem; color: var(--ink-faint); font-size: .82rem; }
 .flashcard.flipped .hint { display: none; }
 /* Reading revealed on the front before flipping; the answer shows it once flipped. */
