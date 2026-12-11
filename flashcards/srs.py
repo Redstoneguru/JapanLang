@@ -18,19 +18,25 @@ inferring them from answer speed) can be added later without changing data.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from functools import lru_cache
 
 from django.conf import settings
+from django.utils import timezone
 from fsrs import Card as FSRSCard
 from fsrs import Rating, Scheduler, State
 
-# New cards: "Got it" brings the card back once more ~10 minutes later (usually
-# in the same session) before it graduates to multi-day intervals; "Forgot"
-# brings it back in ~1 minute. A forgotten review card is re-checked after
-# ~10 minutes. These are FSRS's (and Anki's) defaults.
+# New cards: "Got it" makes the card due once more ~10 minutes later and
+# "Forgot" ~1 minute later; the New session shows those again straight away
+# (see flashcards/api.py). Two "Got it"s in a row graduate the card, and it's
+# due the next day (see first_day_cap). A forgotten learned card is due for a
+# re-check ~10 minutes later, i.e. in the student's next Review session.
 LEARNING_STEPS = (timedelta(minutes=1), timedelta(minutes=10))
 RELEARNING_STEPS = (timedelta(minutes=10),)
+
+# A study day starts at 4am (server time zone), so late-night study counts as
+# the evening before.
+DAY_STARTS_AT = time(4)
 
 
 @lru_cache(maxsize=4)
@@ -77,8 +83,34 @@ def review(card: FSRSCard, rating: int, when: datetime, response_ms=None, schedu
     if card.stability is not None and card.last_review is not None:
         retrievability = round(scheduler.get_card_retrievability(card, when), 4)
     before_s, before_d = card.stability, card.difficulty
+    was_learning = card.state == State.Learning
     new_card, _log = scheduler.review_card(card, Rating(rating), when, response_ms)
-    return ReviewResult(new_card, retrievability, before_s, before_d)
+    return ReviewResult(first_day_cap(was_learning, new_card, when), retrievability, before_s, before_d)
+
+
+def _study_day_start(when: datetime, days_later: int) -> datetime:
+    local = timezone.localtime(when)
+    starts = timedelta(hours=DAY_STARTS_AT.hour, minutes=DAY_STARTS_AT.minute)
+    day = (local - starts).date() + timedelta(days=days_later)
+    return datetime.combine(day, DAY_STARTS_AT, tzinfo=local.tzinfo).astimezone(UTC)
+
+
+def study_day_start(when: datetime) -> datetime:
+    """The start (4am local, in UTC) of the study day `when` falls in."""
+    return _study_day_start(when, 0)
+
+
+def next_study_day(when: datetime) -> datetime:
+    """The start (4am local) of the study day after the one `when` falls in, in UTC (as FSRS needs)."""
+    return _study_day_start(when, 1)
+
+
+def first_day_cap(was_learning: bool, card: FSRSCard, when: datetime) -> FSRSCard:
+    """A new card that just finished learning is due the next study day, not after
+    FSRS's first gap (usually 2 days). Its stability and difficulty are unchanged."""
+    if was_learning and card.state == State.Review:
+        card.due = min(card.due, next_study_day(when))
+    return card
 
 
 def retrievability_now(state, when: datetime) -> float | None:

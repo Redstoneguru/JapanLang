@@ -61,15 +61,16 @@ tests/           pytest suite, including a two-user live sync test
 **Home screen sessions:**
 
 - **Review:** every card that's due, from all of My decks, shuffled together.
-- **New:** new cards taken evenly from each deck in turn (round-robin, each deck in its own order), then shuffled. The total is capped by the student's **new cards per day**, shared across all decks. Students change it under Settings (the ⚙ next to their name), and you can set it on their student page. The starting value for new students is `FLASHCARDS_NEW_PER_DAY` (10). 0 pauses new cards.
+- **New:** new cards taken evenly from each deck in turn (round-robin, each deck in its own order), then shuffled. The total is capped by the student's **new cards per day**, shared across all decks. A card that isn't learned by the end of a New session stays in the New pile with its progress (it never goes to Review); on a later day it takes one of that day's places before any fresh card. Students change it under Settings (the ⚙ next to their name), and you can set it on their student page. The starting value for new students is `FLASHCARDS_NEW_PER_DAY` (10). 0 pauses new cards. The count resets at 4am, the same study day the scheduler uses.
 - **Extra practice** (on each deck's page): that deck's learned cards only. It's locked until no reviews are due anywhere. Answers are logged (they appear in your stats, marked `is_practice` in the review log and CSV), but they don't change the FSRS schedule, so cramming can't distort when cards next come due. A missed practice card comes back later in the session until they get it right.
 
 Students answer each card with **Forgot** or **Got it** (keys `1`/`2` or `←`/`→`). Those are stored as FSRS ratings Again (1) and Good (3). The API also accepts Hard (2) and Easy (4) if you want finer grading later.
 
 For every student and card, FSRS keeps a *stability* (days until the chance of recall falls to about 90%) and a *difficulty* (1–10). It schedules the next review for when recall is predicted to drop to `FSRS_DESIRED_RETENTION` (90% by default).
 
-- **New card, Got it:** comes back about 10 minutes later in the same session, then graduates to multi-day reviews.
-- **Forgot:** comes back within the session (about 1 minute for a new card, 10 minutes for a learned one). The card's stability drops.
+- **New card (New session):** it comes back later in the same session until it's had two **Got it**s in a row (a **Forgot** starts the count again). If the session ends first, it waits in the New pile and carries on from where it was. Then it's learned and due the **next study day**: from 4am in `DJANGO_TIME_ZONE` (studying after midnight counts as the evening before). After that, FSRS decides every gap.
+- **Review session:** no card comes back within the session. FSRS's due date decides when it's seen next.
+- **Forgot on a learned card:** the card's stability drops and it's due for a re-check about 10 minutes later, i.e. in the student's next Review session.
 - **Got it on a learned card:** the gap grows, by more each time the card proves stable. Difficulty can come back down, so a card that was hard early on doesn't stay on a short cycle forever.
 
 The logic is in `flashcards/srs.py` (a thin wrapper around the library) and `flashcards/services.py`. After changing `FSRS_DESIRED_RETENTION` or `FSRS_PARAMETERS`, run `python manage.py rebuild_schedules`. It replays the whole review log so every card follows the new settings. The log itself is never changed.

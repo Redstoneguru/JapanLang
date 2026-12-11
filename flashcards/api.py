@@ -133,20 +133,32 @@ def create_review(request):
     answer = (request.user, card, v["rating"], v.get("response_ms"), session, v["reading_shown"])
     if session and session.mode == StudySession.Mode.PRACTICE:
         review = services.record_practice(*answer)
-        requeue = review.rating == Review.Rating.AGAIN  # missed practice cards come back until they're right
     else:
         review = services.record_review(*answer)
-        # FSRS scheduled it within minutes (forgotten, or still in its learning steps).
-        requeue = review.interval_after * 86400 <= REQUEUE_WITHIN_SECONDS
     return Response(
         {
             "id": review.id,
             "correct": review.correct,
             "interval_days": review.interval_after,
-            "requeue": requeue,  # bring this card back later in the same session
+            "requeue": comes_back_this_session(session, review),
         },
         status=status.HTTP_201_CREATED,
     )
+
+
+def comes_back_this_session(session, review) -> bool:
+    """Should the study page show this card again later in the same session?
+
+    New:      yes while the card is still being learned (due within minutes), so a
+              new card is seen until it's had two "Got it"s in a row.
+    Review:   never: FSRS's schedule decides when it's seen next.
+    Practice: yes after a "Forgot" (practice never changes the schedule).
+    """
+    if session is None:
+        return False
+    if session.mode == StudySession.Mode.PRACTICE:
+        return review.rating == Review.Rating.AGAIN
+    return session.mode == StudySession.Mode.NEW and review.interval_after * 86400 <= REQUEUE_WITHIN_SECONDS
 
 
 @api_view(["POST"])

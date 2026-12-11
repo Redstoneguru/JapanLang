@@ -1,5 +1,7 @@
 import asyncio
-from datetime import timedelta
+from copy import deepcopy
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 import pytest
@@ -12,8 +14,8 @@ from pycrdt import Doc, Text, create_sync_message, create_update_message, handle
 
 from documents.consumers import ydoc_to_text
 from documents.models import Document
-from flashcards import services
-from flashcards.models import CardNote, CardState, Deck, Review
+from flashcards import services, srs
+from flashcards.models import CardNote, CardState, Deck, Review, StudySession
 from flashcards.services import enrolled_decks, study_summary
 
 User = get_user_model()
@@ -72,10 +74,10 @@ def test_fsrs_two_button_progression(student, library):
     assert r.interval_after * 86400 == pytest.approx(600, abs=1)
 
     t = state.due_at
-    review_at(student, card, 3, t)  # Got it again -> graduates to multi-day reviews
+    review_at(student, card, 3, t)  # Got it again -> graduates; due the next study day (from 4am)
     state.refresh_from_db()
     assert state.fsrs_state == CardState.FSRSState.REVIEW
-    assert state.interval_days >= 1
+    assert state.due_at == srs.next_study_day(t)
     gaps = [state.interval_days]
     for _ in range(3):  # keep getting it right -> gaps grow
         t = state.due_at
@@ -131,11 +133,137 @@ def test_replay_rebuilds_same_schedule(student, library):
         assert rebuilt[cid][2:] == live[cid][2:]
 
 
-def test_review_api_reports_requeue(student, library):
+def answer_in(c, card_id, session, rating):
+    data = {"card": card_id, "session": session, "rating": rating}
+    return c.post("/api/reviews/", data, content_type="application/json").json()["requeue"]
+
+
+def test_new_cards_come_back_until_two_got_its(student, library):
     c = client_for(student)
+    session = study(c, "new").json()
+    first, second = session["cards"][0]["id"], session["cards"][1]["id"]
+    assert answer_in(c, first, session["session"], 3) is True  # 1st Got it: shown again
+    assert answer_in(c, first, session["session"], 3) is False  # 2nd Got it: done until tomorrow
+    assert answer_in(c, second, session["session"], 1) is True  # Forgot: shown again
+    assert answer_in(c, second, session["session"], 3) is True  # then needs two Got its in a row
+    assert answer_in(c, second, session["session"], 3) is False
+
+
+def test_review_sessions_never_repeat_a_card(student, library):
     card = library.cards.first()
-    res = c.post("/api/reviews/", {"card": card.id, "rating": 1}, content_type="application/json").json()
-    assert res["requeue"] is True  # study page brings it back this session
+    learn_in_past(student, [card])
+    c = client_for(student)
+    session = study(c, "review").json()
+    assert answer_in(c, card.id, session["session"], 1) is False  # Forgot: FSRS re-checks it next time
+    state = CardState.objects.get(student=student, card=card)
+    assert state.fsrs_state == CardState.FSRSState.RELEARNING and state.due_at > timezone.now()
+
+
+def test_answers_outside_a_session_are_not_repeated(student, library):
+    assert answer_in(client_for(student), library.cards.first().id, None, 1) is False
+
+
+# ---------- the next study day ----------
+@pytest.mark.parametrize("local_time, expected", [
+    ("2027-01-04 21:00", "2027-01-05 04:00"),  # evening -> tomorrow morning
+    ("2027-01-05 01:00", "2027-01-05 04:00"),  # after midnight still counts as the evening before
+    ("2027-01-05 04:30", "2027-01-06 04:00"),  # after 4am is a new day
+])
+def test_next_study_day(settings, local_time, expected):
+    settings.TIME_ZONE = "America/Los_Angeles"
+    zone = ZoneInfo("America/Los_Angeles")
+    when = datetime.fromisoformat(local_time).replace(tzinfo=zone).astimezone(UTC)
+    result = srs.next_study_day(when)
+    assert result == datetime.fromisoformat(expected).replace(tzinfo=zone) and result.tzinfo == UTC
+
+
+def test_daily_new_limit_resets_at_4am(settings, student, library):
+    settings.TIME_ZONE = "America/Los_Angeles"
+    student.new_cards_per_day = 2
+    student.save()
+    zone = ZoneInfo("America/Los_Angeles")
+    cards = list(library.cards.all()[:3])
+    with at(datetime(2027, 1, 4, 23, 30, tzinfo=zone).astimezone(UTC)):  # Monday evening
+        services.record_review(student, cards[0], 3)
+        services.record_review(student, cards[1], 3)
+    with at(datetime(2027, 1, 5, 1, 0, tzinfo=zone).astimezone(UTC)):  # 1am still counts as Monday
+        assert services.new_allowance_today(student) == 0
+    with at(datetime(2027, 1, 5, 4, 0, tzinfo=zone).astimezone(UTC)):  # a new study day
+        assert services.new_allowance_today(student) == 2
+
+
+# ---------- unfinished new cards stay in the New pile ----------
+def start_cards(student, cards, when):
+    """Show cards once in a New session on `when` and press Got it (not yet learned)."""
+    with at(when):
+        session = StudySession.objects.create(student=student, mode=StudySession.Mode.NEW)
+        for card in cards:
+            services.record_review(student, card, 3, session=session)
+
+
+def test_unfinished_cards_never_go_to_review(student, library):
+    cards = list(library.cards.all()[:2])
+    start_cards(student, cards, timezone.now() - timedelta(days=2))
+    c = client_for(student)
+    assert study_summary(student)["due"] == 0 and study(c, "review").json()["cards"] == []
+    assert services.deck_progress(library, student)["due"] == 0
+    step_before = CardState.objects.get(student=student, card=cards[0]).step
+    new_ids = {x["id"] for x in study(c, "new").json()["cards"]}
+    assert {cards[0].id, cards[1].id} <= new_ids  # back in the New pile
+    assert CardState.objects.get(student=student, card=cards[0]).step == step_before  # progress kept
+
+
+def test_leftovers_count_towards_todays_limit(student, library):
+    student.new_cards_per_day = 5
+    student.save()
+    leftovers = list(library.cards.all()[:2])
+    start_cards(student, leftovers, timezone.now() - timedelta(days=1))
+    c = client_for(student)
+    assert study_summary(student)["new"] == 5
+    session = study(c, "new").json()
+    ids = [x["id"] for x in session["cards"]]
+    assert len(ids) == 5 and {x.id for x in leftovers} <= set(ids)  # 2 leftovers + 3 fresh
+    for card_id in ids:
+        answer(c, card_id, session["session"], 3)
+        answer(c, card_id, session["session"], 3)
+    assert study_summary(student)["new"] == 0 and services.new_learned_today(student) == 5
+
+
+def test_leftovers_beyond_the_limit_wait(student, library):
+    student.new_cards_per_day = 2
+    student.save()
+    leftovers = list(library.cards.all()[:3])
+    start_cards(student, leftovers, timezone.now() - timedelta(days=1))
+    ids = [x["id"] for x in study(client_for(student), "new").json()["cards"]]
+    assert len(ids) == 2 and set(ids) <= {x.id for x in leftovers}  # oldest first, no fresh ones
+    assert study_summary(student)["limit_reached"] is False  # 2 places, 2 taken by leftovers
+
+
+def test_finishing_a_card_later_the_same_day_counts_once(student, library):
+    student.new_cards_per_day = 3
+    student.save()
+    c = client_for(student)
+    session = study(c, "new").json()
+    first = session["cards"][0]["id"]
+    answer(c, first, session["session"], 3)  # then they leave
+    again = study(c, "new").json()
+    assert first in [x["id"] for x in again["cards"]] and len(again["cards"]) == 3
+    answer(c, first, again["session"], 3)
+    assert services.new_learned_today(student) == 1
+
+
+def test_next_day_rule_only_for_new_cards(settings):
+    """Graduating a new card -> next study day. Every other review -> FSRS's own date."""
+    settings.TIME_ZONE = "America/Los_Angeles"
+    scheduler = srs.get_scheduler(fuzz=False)
+    card, when = srs.FSRSCard(), datetime(2027, 1, 5, 5, tzinfo=UTC)  # 9pm in Los Angeles
+    for rating in (3, 3, 3, 1, 3):  # learn, review, forget, relearn
+        fsrs_only, _ = scheduler.review_card(deepcopy(card), srs.Rating(rating), when)
+        graduating = card.state == srs.State.Learning and fsrs_only.state == srs.State.Review
+        card = srs.review(card, rating, when, scheduler=scheduler).card
+        expected = srs.next_study_day(when) if graduating else fsrs_only.due
+        assert card.due == expected, (rating, card.state)
+        when = card.due
 
 
 # ---------- seeding ----------
@@ -228,6 +356,7 @@ def test_daily_new_limit_is_shared_and_configurable(student, library):
     data = study(c, "new").json()
     for x in data["cards"][:6]:
         answer(c, x["id"], data["session"], 3)
+        answer(c, x["id"], data["session"], 3)  # two Got its: learned
     assert study_summary(student)["new"] == 4  # 10 - 6, regardless of which deck they came from
     assert len(study(c, "new").json()["cards"]) == 4
 
