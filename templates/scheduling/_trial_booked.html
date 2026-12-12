@@ -1,0 +1,42 @@
+{# The rest of a confirmed trial's page: changing the time, what happens next, getting ready. #}
+<section class="panel trial-section">
+  <h2>Need a different time?</h2>
+  {% if changeable %}
+    <p class="muted">No problem. You can move your trial up to {{ config.notice_hours }} hours before it starts.</p>
+    <a class="btn" href="{% url 'trial_change' lesson.manage_token %}">Pick another time</a>
+  {% else %}
+    <p class="muted">It's less than {{ config.notice_hours }} hours away, so it can't be changed online any more. Just reply to any of our emails and we'll sort it out.</p>
+  {% endif %}
+</section>
+
+<section class="panel trial-section">
+  <h2>What happens next</h2>
+  <ol class="steps">
+    <li><b>Reminders.</b> We'll email you the day before and again an hour before, with the link to join.</li>
+    <li><b>Your trial.</b> {{ config.trial_minutes }} minutes on video: we'll talk about your goals, find your level and try a few phrases together.</li>
+    <li><b>Afterwards.</b> We'll follow up by email with how lessons could work for you. There's no obligation.</li>
+  </ol>
+</section>
+
+<section class="panel trial-section">
+  <h2>Getting ready</h2>
+  <ul class="ready-list">
+    <li>No preparation needed, even if you're a complete beginner.</li>
+    <li>Find a quiet spot, and check your microphone and camera beforehand.</li>
+    <li>{% if lesson.meeting_link %}Open the meeting link a minute or two early.{% else %}We'll send the meeting link before your trial.{% endif %}</li>
+    <li>Questions before then? Just reply to any of our emails.</li>
+  </ul>
+</section>
+
+{% with p=lesson.prospect %}{% if p.level or p.goals or p.preferred_times %}
+<section class="panel trial-section">
+  <h2>What you told us</h2>
+  <dl class="details">
+    {% if p.level %}<dt>Japanese so far</dt><dd>{{ p.get_level_display }}</dd>{% endif %}
+    {% if p.goals %}<dt>Your goals</dt><dd>{{ p.goals|linebreaksbr }}</dd>{% endif %}
+    {% if p.preferred_times %}<dt>Good times for lessons</dt><dd>{{ p.preferred_times }}</dd>{% endif %}
+  </dl>
+</section>
+{% endif %}{% endwith %}
+
+<p class="faint">Bookmark this page: it's how you change or cancel your trial. The link is also in your emails.</p>

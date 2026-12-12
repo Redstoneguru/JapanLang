@@ -474,3 +474,17 @@ input[type=time], input[type=datetime-local], input[type=number], input[type=url
 label.check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 500; cursor: pointer; }
 label.check input { width: auto; margin-top: .2rem; }
 .prospect-table { table-layout: fixed; }
+
+/* Trial booked page */
+.booked-hero { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.25rem; }
+.booked-hero h1 { margin: 0; }
+.booked-hero p { margin: .25rem 0 0; }
+.booked-tick {
+  flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+  background: var(--good-soft); color: var(--good); font-size: 1.5rem; font-weight: 700;
+}
+.trial-section { margin-top: 1rem; }
+.trial-section h2 { margin-top: 0; }
+.trial-section p:last-child { margin-bottom: 0; }
+.steps, .ready-list { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; }
+.steps li::marker { color: var(--accent); font-weight: 700; }

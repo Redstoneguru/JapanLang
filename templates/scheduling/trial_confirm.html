@@ -1,27 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Confirm your trial lesson{% endblock %}
+{% load static %}
+{% block title %}Confirming your trial lesson{% endblock %}
 {% block content %}
 <div class="narrow">
   {% if lesson is None %}
     <h1>This link doesn't work</h1>
     <p class="muted">It may be mistyped or more than two days old.</p>
     <p><a class="btn primary" href="{% url 'trial_book' %}">Book a free trial</a></p>
-  {% elif lesson.is_scheduled %}
-    <h1>Already confirmed</h1>
-    <p class="muted">Your free trial is booked.</p>
-    <p><a class="btn primary" href="{% url 'trial_manage' lesson.manage_token %}">See your trial</a></p>
   {% elif lesson.is_pending %}
-    <h1>Confirm your free trial</h1>
+    <h1>Confirming your free trial…</h1>
     <div class="lesson-card is-next">
       <div class="lesson-when">
         <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
         <span class="faint">Shown in your time zone (<span data-tz-name></span>)</span>
       </div>
     </div>
-    <form method="post">{% csrf_token %}<button class="btn primary" type="submit">Confirm my trial</button></form>
+    <form method="post" data-auto-submit>{% csrf_token %}
+      <p class="muted">This only takes a moment. If nothing happens, press the button.</p>
+      <button class="btn primary" type="submit">Confirm my trial</button>
+    </form>
   {% else %}
     <h1>This booking was cancelled</h1>
+    <p class="muted">It's no longer on the calendar, but you're welcome to pick a new time.</p>
     <p><a class="btn primary" href="{% url 'trial_book' %}">Book a new time</a></p>
   {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}{% if lesson.is_pending %}<script src="{% static 'js/auto_submit.js' %}"></script>{% endif %}{% endblock %}

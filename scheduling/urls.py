@@ -33,6 +33,7 @@ urlpatterns = [
     path("book/", views_public.trial_book, name="trial_book"),
     path("book/confirm/<str:code>/", views_public.trial_confirm, name="trial_confirm"),
     path("book/<uuid:token>/", views_public.trial_manage, name="trial_manage"),
+    path("book/<uuid:token>/lesson.ics", views_public.trial_calendar_file, name="trial_calendar_file"),
     path("book/<uuid:token>/change/", views_public.trial_change, name="trial_change"),
     path("book/<uuid:token>/cancel/", views_public.trial_cancel, name="trial_cancel"),
 ]

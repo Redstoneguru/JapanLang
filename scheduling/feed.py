@@ -26,11 +26,15 @@ def lesson_event(lesson: Lesson, for_tutor: bool) -> Event:
     event.add("dtstart", lesson.start)
     event.add("dtend", lesson.end)
     event.add("dtstamp", timezone.now())
-    event.add("summary", f"{lesson.get_kind_display()}: {lesson.attendee_name}" if for_tutor else "Japanese lesson")
+    event.add("summary", f"{lesson.get_kind_display()}: {lesson.attendee_name}" if for_tutor else _their_title(lesson))
     event.add("description", lesson.meeting_link or "")
     if lesson.meeting_link:
         event.add("location", lesson.meeting_link)
     return event
+
+
+def _their_title(lesson: Lesson) -> str:
+    return "Free trial Japanese lesson" if lesson.kind == Lesson.Kind.TRIAL else "Japanese lesson"
 
 
 def tutor_feed(now=None) -> bytes:

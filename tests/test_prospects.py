@@ -24,6 +24,7 @@ from scheduling.emails import LessonMailer
 from scheduling.models import BookingSettings, Lesson, Prospect, WeeklyAvailability
 from scheduling.prospects import discard_unconfirmed
 from scheduling.reminders import send_due
+from scheduling.trials import confirm_url
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
@@ -108,13 +109,42 @@ def test_late_confirmation_fails_if_someone_else_took_the_time(hours):
         BookingService(now=later).confirm_trial(lesson)
 
 
-def test_opening_the_link_does_not_confirm_only_the_button_does(hours, mailoutbox):
+def test_the_link_page_confirms_itself_but_a_plain_fetch_does_not(hours, mailoutbox):
+    """The page submits its own form with a script; link checkers don't run scripts."""
     client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
     path = link_path(mailoutbox[0], "/book/confirm/")
-    assert "Confirm my trial" in client_for().get(path).content.decode()
+    page = client_for().get(path).content.decode()
+    assert "data-auto-submit" in page and "auto_submit.js" in page and "Confirm my trial" in page
     assert Lesson.objects.get().is_pending
     client_for().post(path)
     assert Lesson.objects.get().is_scheduled
+
+
+def test_confirming_shows_the_booked_page(hours, tutor, mailoutbox):
+    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com",
+                                 "level": "kana", "goals": "Travel to Kyoto"})
+    c = client_for()
+    res = c.post(link_path(mailoutbox[0], "/book/confirm/"))
+    lesson = Lesson.objects.get()
+    assert res.url == f"/book/{lesson.manage_token}/?confirmed=1"
+    page = c.get(res.url).content.decode()
+    for text in ("You're booked!", "Add to my calendar", "Pick another time", "What happens next", "Travel to Kyoto"):
+        assert text in page
+    assert "You're booked!" not in c.get(f"/book/{lesson.manage_token}/").content.decode()
+
+
+def test_opening_the_link_again_goes_to_the_trial_page(hours):
+    lesson = confirmed(at(2, 16))
+    res = client_for().get(urlsplit(confirm_url(lesson)).path)
+    assert res.status_code == 302 and res.url == f"/book/{lesson.manage_token}/"
+
+
+def test_a_confirmed_trial_can_be_added_to_a_calendar(hours):
+    pending = book(at(2, 17))
+    assert client_for().get(f"/book/{pending.manage_token}/lesson.ics").status_code == 404
+    lesson = confirmed(at(2, 16), email="ben@example.com")
+    res = client_for().get(f"/book/{lesson.manage_token}/lesson.ics")
+    assert res["Content-Type"] == "text/calendar" and b"Free trial Japanese lesson" in res.content
 
 
 def test_a_wrong_confirmation_link_is_refused(hours):

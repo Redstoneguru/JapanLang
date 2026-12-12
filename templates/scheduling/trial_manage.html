@@ -5,30 +5,36 @@
   {% if lesson.is_pending %}
     <h1>Almost done: check your email</h1>
     <p class="muted">We've sent a confirmation link to <b>{{ lesson.prospect.email }}</b>. Click it within {{ hold_minutes }} minutes to keep this time. Can't find it? Check your spam folder.</p>
+  {% elif just_confirmed %}
+    <div class="booked-hero">
+      <span class="booked-tick" aria-hidden="true">✓</span>
+      <div>
+        <h1>You're booked!</h1>
+        <p class="muted">Thanks, {{ lesson.prospect.name }}. We've emailed the details to <b>{{ lesson.prospect.email }}</b>.</p>
+      </div>
+    </div>
   {% else %}
-  <h1>{% if lesson.is_scheduled %}Your free trial lesson{% else %}Trial cancelled{% endif %}</h1>
+    <h1>{% if lesson.is_scheduled %}Your free trial lesson{% else %}Trial cancelled{% endif %}</h1>
   {% endif %}
+
   <div class="lesson-card is-next">
     <div class="lesson-when">
       <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
-      <span class="faint">Shown in your time zone (<span data-tz-name></span>)</span>
+      <span class="faint">{{ config.trial_minutes }}-minute free trial{% if tutor_name %} with {{ tutor_name }}{% endif %} · shown in your time zone (<span data-tz-name></span>)</span>
     </div>
     {% if lesson.is_scheduled %}
     <div class="lesson-actions">
       {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>{% endif %}
-      {% if changeable %}
-        <a class="btn" href="{% url 'trial_change' lesson.manage_token %}">Change time</a>
-        <a class="btn ghost" href="{% url 'trial_cancel' lesson.manage_token %}">Cancel</a>
-      {% endif %}
+      <a class="btn" href="{% url 'trial_calendar_file' lesson.manage_token %}">Add to my calendar</a>
+      {% if changeable %}<a class="btn ghost" href="{% url 'trial_cancel' lesson.manage_token %}">Cancel</a>{% endif %}
     </div>
     {% elif lesson.is_pending %}
     <div class="lesson-actions"><a class="btn ghost" href="{% url 'trial_cancel' lesson.manage_token %}">Cancel this booking</a></div>
     {% endif %}
   </div>
+
   {% if lesson.is_scheduled %}
-    {% if lesson.meeting_link %}<p class="faint">Meeting link: <a href="{{ lesson.meeting_link }}">{{ lesson.meeting_link }}</a></p>{% endif %}
-    {% if not changeable %}<p class="faint">It's less than {{ config.notice_hours }} hours away, so it can't be changed online any more.</p>{% endif %}
-    <p class="faint">Bookmark this page: it's how you change or cancel your trial. The link is also in your confirmation email.</p>
+    {% include "scheduling/_trial_booked.html" %}
   {% elif not lesson.is_pending %}
     <p><a class="btn primary" href="{% url 'trial_book' %}">Book another time</a></p>
   {% endif %}

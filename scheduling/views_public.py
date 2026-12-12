@@ -3,10 +3,13 @@ see, change or cancel it from the link in their confirmation email."""
 
 from django.contrib import messages
 from django.core.cache import cache
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from .booking import BookingError, BookingService
-from .emails import LessonMailer
+from .emails import LessonMailer, tutor_name
+from .feed import single_lesson
 from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
@@ -63,13 +66,16 @@ def _book_trial(request, form):
 
 
 def trial_confirm(request, code):
-    """The link in the confirmation email. Confirming takes a click, so link checkers that
-    open every link in an email can't confirm a booking by themselves."""
+    """The link in the confirmation email. The page confirms by itself as it loads (a
+    script presses the button), so people only have to click the link. Link checkers that
+    open every link in an email don't run scripts, so they can't confirm a booking."""
     lesson = lesson_for_code(code)
     if lesson is None:
         return render(request, "scheduling/trial_confirm.html", {"lesson": None}, status=404)
     if request.method == "POST":
         return _confirm(request, lesson)
+    if lesson.is_scheduled:
+        return redirect("trial_manage", token=lesson.manage_token)
     return render(request, "scheduling/trial_confirm.html", {"lesson": lesson})
 
 
@@ -80,18 +86,33 @@ def _confirm(request, lesson):
     except BookingError as e:
         messages.error(request, str(e))
         return redirect("trial_book")
-    if was_pending:
-        return finish(request, lesson, "booked", "You're booked! We've emailed you the meeting link.",
-                      "trial_manage", token=lesson.manage_token)
-    return redirect("trial_manage", token=lesson.manage_token)
+    return _booked(lesson) if was_pending else redirect("trial_manage", token=lesson.manage_token)
+
+
+def _booked(lesson):
+    """Just confirmed: tell everyone, then show the "You're booked!" page."""
+    LessonMailer(lesson).send("booked")
+    return redirect(reverse("trial_manage", args=[lesson.manage_token]) + "?confirmed=1")
 
 
 def trial_manage(request, token):
     lesson = _trial(token)
+    config = BookingSettings.load()
     return render(request, "scheduling/trial_manage.html", {
-        "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": BookingSettings.load(),
-        "hold_minutes": int(HOLD.total_seconds() // 60),
+        "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": config,
+        "hold_minutes": int(HOLD.total_seconds() // 60), "tutor_name": tutor_name(),
+        "just_confirmed": lesson.is_scheduled and request.GET.get("confirmed") == "1",
     })
+
+
+def trial_calendar_file(request, token):
+    """The trial as a calendar file, for the "Add to my calendar" button."""
+    lesson = _trial(token)
+    if not lesson.is_scheduled:
+        raise Http404
+    response = HttpResponse(single_lesson(lesson), content_type="text/calendar")
+    response["Content-Disposition"] = 'attachment; filename="japanese-trial-lesson.ics"'
+    return response
 
 
 def trial_change(request, token):
