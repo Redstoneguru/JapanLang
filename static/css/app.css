@@ -380,7 +380,12 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
 .time-off { --fc-classic-background-event: #9b9186; --fc-classic-background-event-opacity: 30%; }
 .slot-event { --fc-classic-event: var(--good); cursor: pointer; }
 .slot-event.is-chosen { --fc-classic-event: var(--accent); }
-.calendar-status { padding: .6rem .9rem; border-radius: 9px; background: var(--good-soft); color: var(--good); margin: 0 0 .75rem; }
+/* Shown at the bottom of the screen, so it's seen wherever the calendar is scrolled to. */
+.calendar-status {
+  position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 50;
+  width: max-content; max-width: calc(100vw - 2rem); padding: .7rem 1rem; border-radius: 10px;
+  background: var(--good-soft); color: var(--good); font-weight: 500; box-shadow: 0 8px 28px rgba(43, 38, 32, .18);
+}
 .calendar-status.is-error { background: #fde8e7; color: #b42318; }
 .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin-top: .6rem; }
 .swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -1px; margin-right: .2rem; }
@@ -393,7 +398,6 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
 .feed-box input { margin-top: .5rem; font-size: .85rem; }
 .notice { background: var(--accent-soft); color: var(--accent); padding: .7rem 1rem; border-radius: 9px; margin-bottom: 1rem; font-weight: 500; }
 .picker-status:empty { display: none; }
-.picker-confirm { margin-top: 1rem; max-width: 560px; }
 .field-website { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .narrow { max-width: 620px; }
 .plain-list { list-style: none; padding: 0; margin: .5rem 0 1rem; }
@@ -514,3 +518,21 @@ label.check input { width: auto; margin-top: .2rem; }
 /* Form fields switched off by a tick box (static/js/toggle_fields.js) */
 .field.is-disabled { opacity: .45; }
 .field.is-disabled input { background: var(--paper); cursor: not-allowed; }
+
+/* Pop-up window (<dialog>), e.g. the booking form after clicking a free time */
+dialog.modal {
+  border: 0; padding: 0; border-radius: 16px; width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem); overflow: auto; background: var(--card); color: var(--ink);
+  box-shadow: 0 24px 64px rgba(43, 38, 32, .28);
+}
+dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
+.modal-body { padding: 1.25rem 1.4rem 1.4rem; margin: 0; }
+.modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.modal-head h2 { margin: 0; font-size: 1.25rem; }
+.modal-close { border: 0; background: transparent; color: var(--ink-soft); font-size: 1.6rem; line-height: 1; cursor: pointer; padding: 0 .25rem; }
+.modal-when { display: flex; flex-direction: column; gap: .15rem; background: var(--accent-soft); border-radius: 9px; padding: .65rem .85rem; margin: 1rem 0; }
+.modal-actions {  /* stays in view at the bottom of a long form */
+  position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: .5rem;
+  margin: .5rem -1.4rem -1.4rem; padding: .85rem 1.4rem 1.1rem; background: var(--card); border-top: 1px solid var(--line);
+}
+@media (max-width: 560px) { .modal-actions .btn { flex: 1 1 auto; } }

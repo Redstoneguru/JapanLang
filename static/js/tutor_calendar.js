@@ -10,10 +10,14 @@ const LAYOUTS = {
   },
 };
 
+// A notice at the bottom of the screen; it fades after a while (errors stay longer).
+let hideTimer = null;
 function notify(el, text, isError) {
   el.textContent = text;
   el.className = "calendar-status" + (isError ? " is-error" : "");
   el.hidden = !text;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => { el.hidden = true; }, isError ? 10000 : 5000);
 }
 
 export function initTutorCalendar(mountCalendar, root) {

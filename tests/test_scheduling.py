@@ -431,6 +431,13 @@ def test_trial_booking_page_is_public(hours):
     assert "free 15-minute trial" in page and "kind=trial" in page and "Student log in" in page
 
 
+def test_booking_form_is_in_a_window_that_reopens_after_errors(hours):
+    page = client_for().get("/book/").content.decode()
+    assert "<dialog" in page and "data-picker-dialog" in page and "data-reopen" not in page
+    page = trial_post(client_for(), at(2, 16), email="not-an-email").content.decode()
+    assert "data-reopen" in page and "Enter a valid email address" in page
+
+
 def confirm_link(message) -> str:
     """The path of the confirmation link in an email."""
     url = next(line for line in message.body.splitlines() if "/book/confirm/" in line).strip()

@@ -1,7 +1,9 @@
-// Calendar picker for booking or changing a lesson. Fetches free start times,
-// shows them as events, and puts the chosen one into the form's hidden `start`.
+// Calendar picker for booking or changing a lesson. Fetches free start times and shows
+// them as events. Clicking one opens a window (<dialog>) with the chosen time and the
+// booking form, right where the person is looking.
 const DAY = { weekday: "long", day: "numeric", month: "long" };
 const TIME = { hour: "numeric", minute: "2-digit" };
+const MINUTE = 60000;
 
 const LAYOUTS = {
   phone: { initialView: "listWeek", headerToolbar: { left: "prev,next", center: "title", right: "" } },
@@ -11,7 +13,7 @@ const LAYOUTS = {
 function toEvents(slots, minutes) {
   return slots.map((iso, i) => {
     const start = new Date(iso);
-    return { id: String(i), start, end: new Date(start.getTime() + minutes * 60000), title: "Available", className: "slot-event" };
+    return { id: String(i), start, end: new Date(start.getTime() + minutes * MINUTE), title: "Available", className: "slot-event" };
   });
 }
 
@@ -22,40 +24,57 @@ function hourRange(events) {
   return { slotMinTime: pad(Math.min(...hours)), slotMaxTime: pad(Math.max(...hours)) };
 }
 
-function describe(event) {
-  const day = event.start.toLocaleDateString(undefined, DAY);
-  return `${day}, ${event.start.toLocaleTimeString(undefined, TIME)}–${event.end.toLocaleTimeString(undefined, TIME)}`;
+function describe(start, end) {
+  const day = start.toLocaleDateString(undefined, DAY);
+  return `${day}, ${start.toLocaleTimeString(undefined, TIME)}–${end.toLocaleTimeString(undefined, TIME)}`;
+}
+
+// The booking window: shows a chosen time with the form, closes on × / "Pick a different
+// time" / Esc / a click outside it.
+function bookingDialog(root) {
+  const dialog = root.querySelector("[data-picker-dialog]");
+  const form = dialog.querySelector("form");
+  const minutes = Number(root.dataset.minutes);
+  dialog.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dialog.close()));
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  function open(start, { keepErrors = false } = {}) {
+    form.elements.start.value = start.toISOString();
+    dialog.querySelector("[data-chosen]").textContent = describe(start, new Date(start.getTime() + minutes * MINUTE));
+    if (!keepErrors) dialog.querySelector("[data-booking-errors]").replaceChildren();
+    dialog.showModal();
+  }
+  return { form, open };
+}
+
+// After a refused booking the page comes back with errors: reopen the window on the same time.
+function reopenAfterErrors(root, booking) {
+  const start = booking.form.elements.start.value;
+  if (root.hasAttribute("data-reopen") && start) booking.open(new Date(start), { keepErrors: true });
 }
 
 export function initPicker(mountCalendar, root) {
-  const form = root.querySelector("form");
-  if (form.elements.time_zone) form.elements.time_zone.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  const booking = bookingDialog(root);
+  if (booking.form.elements.time_zone) booking.form.elements.time_zone.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
   const status = root.querySelector("[data-picker-status]");
-  let calendar = null, chosen = null;
+  reopenAfterErrors(root, booking);
+  api.get(root.dataset.slotsUrl)
+    .then((data) => showSlots(mountCalendar, root, booking, status, toEvents(data.slots, data.minutes)))
+    .catch(() => { status.textContent = "Couldn't load the available times. Please reload the page."; });
+}
 
-  function choose(event) {
+function showSlots(mountCalendar, root, booking, status, events) {
+  status.textContent = events.length ? "" : "There are no free times right now. Please check back soon.";
+  if (!events.length) return;
+  let chosen = null;
+  const choose = (event) => {
     if (chosen) chosen.setProp("className", "slot-event");
     event.setProp("className", "slot-event is-chosen");
     chosen = event;
-    form.elements.start.value = event.start.toISOString();
-    root.querySelector("[data-chosen]").textContent = describe(event);
-    root.querySelector("[data-confirm]").hidden = false;
-    form.querySelector("button[type=submit]").disabled = false;
-  }
-
-  function show(events) {
-    calendar = mountCalendar(root.querySelector("[data-picker-calendar]"), {
-      events, initialDate: events[0].start, ...hourRange(events),
-      noEventsText: "No free times this week. Try the next week.",
-      eventClick: (info) => { info.jsEvent.preventDefault(); choose(info.event); },
-    }, LAYOUTS);
-  }
-
-  api.get(root.dataset.slotsUrl)
-    .then((data) => {
-      const events = toEvents(data.slots, data.minutes);
-      status.textContent = events.length ? "" : "There are no free times right now. Please check back soon.";
-      if (events.length) show(events);
-    })
-    .catch(() => { status.textContent = "Couldn't load the available times. Please reload the page."; });
+    booking.open(event.start);
+  };
+  mountCalendar(root.querySelector("[data-picker-calendar]"), {
+    events, initialDate: events[0].start, ...hourRange(events),
+    noEventsText: "No free times this week. Try the next week.",
+    eventClick: (info) => { info.jsEvent.preventDefault(); choose(info.event); },
+  }, LAYOUTS);
 }

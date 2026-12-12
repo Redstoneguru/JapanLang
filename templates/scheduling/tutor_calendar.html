@@ -20,7 +20,7 @@
      data-events-url="{% url 'api_tutor_events' %}" data-new-url="{% url 'tutor_lesson_new' %}"
      data-move-url="{% url 'api_tutor_move' 0 %}" data-slot-min="{{ slot_min }}" data-slot-max="{{ slot_max }}"
      data-time-zone="{% get_current_timezone as TZ %}{{ TZ }}">
-  <p class="calendar-status" data-calendar-status hidden></p>
+  <p class="calendar-status" data-calendar-status role="status" aria-live="polite" hidden></p>
   <div class="panel calendar-panel"><div data-calendar></div></div>
   <div class="legend faint">
     <span><i class="swatch lesson"></i> Lesson</span>
@@ -38,7 +38,7 @@
 {% block scripts %}
 <script type="module">
   import { mountCalendar } from "{% static 'dist/calendar.js' %}";
-  import { initTutorCalendar } from "{% static 'js/tutor_calendar.js' %}";
+  import { initTutorCalendar } from "{% static 'js/tutor_calendar.js' %}?v=2";
   initTutorCalendar(mountCalendar, document.getElementById("tutor-calendar"));
 </script>
 {% endblock %}
