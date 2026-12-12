@@ -94,8 +94,11 @@
     render();
   }
 
+  // Cards answered but not yet heard back from the server still count as left: the
+  // server may send them back into the pile, and counting them down early made the
+  // number flicker (9 left, then 10 again).
   function updateProgress() {
-    const left = queue.length + (current ? 1 : 0);
+    const left = queue.length + (current ? 1 : 0) + pending.size;
     $("bar").style.width = `${Math.max(0, ((initialCount - left) / Math.max(1, initialCount)) * 100)}%`;
     $("counter").textContent = `${left} left`;
   }
@@ -128,11 +131,13 @@
           const at = Math.min(queue.length, 3 + Math.floor(Math.random() * 3));
           queue.splice(at, 0, { ...card, is_new: false });
           initialCount++;
-          updateProgress();
         }
       })
       .catch((e) => console.error("Review not saved", e))
-      .finally(() => pending.delete(req));
+      .finally(() => {
+        pending.delete(req);
+        if (current) updateProgress();
+      });
     pending.add(req);
     busy = false;
     next();
