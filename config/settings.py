@@ -44,6 +44,8 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+# A friendly page when a form was opened before a login change (accounts/csrf.py).
+CSRF_FAILURE_VIEW = "accounts.csrf.csrf_failure"
 
 INSTALLED_APPS = [
     "daphne",  # ASGI server; must come before staticfiles so `runserver` supports WebSockets

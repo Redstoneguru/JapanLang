@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}This page was out of date{% endblock %}
+{% block content %}
+<div class="narrow">
+  {% if logging_out and user.is_authenticated %}
+    <h1>Log out?</h1>
+    <p class="muted">That page was opened before your login changed, so it couldn't log you out. Press the button to log out now.</p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn primary" type="submit">Log out</button></form>
+  {% elif logging_out %}
+    <h1>You're already logged out</h1>
+    <p><a class="btn primary" href="{% url 'login' %}">Log in</a></p>
+  {% else %}
+    <h1>This page was out of date</h1>
+    <p class="muted">It was opened before you logged in or out, possibly in another tab, so we couldn't accept the form. Go back, reload the page and try again.</p>
+    <p><a class="btn" href="{% url 'home' %}">Go to the home page</a></p>
+  {% endif %}
+</div>
+{% endblock %}
