@@ -1,0 +1,17 @@
+{% comment %}Needs: people (prospects with next_trial / last_trial), empty (text).{% endcomment %}
+{% if people %}
+<div style="overflow-x:auto"><table class="prospect-table">
+  <colgroup><col style="width:32%"><col style="width:26%"><col style="width:27%"><col style="width:15%"></colgroup>
+  <thead><tr><th>Name</th><th>Trial</th><th>Level</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for p in people %}
+    <tr>
+      <td><a href="{% url 'prospect_detail' p.pk %}">{{ p.name }}</a><div class="faint">{{ p.email }}</div></td>
+      <td>{% if p.next_trial %}{% include "scheduling/_time.html" with start=p.next_trial end=None %}{% elif p.last_trial %}{% include "scheduling/_time.html" with start=p.last_trial end=None %}{% else %}<span class="faint">Cancelled</span>{% endif %}</td>
+      <td>{{ p.get_level_display|default:"—" }}</td>
+      <td><span class="tag{% if p.status == 'new' %} accent{% endif %}">{{ p.get_status_display }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="faint">{{ empty }}</p>{% endif %}

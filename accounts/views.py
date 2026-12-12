@@ -8,10 +8,12 @@ from django.views.decorators.http import require_POST
 from dashboard.stats import students_overview
 from flashcards.services import enrolled_decks
 from scheduling.models import Prospect
-from scheduling.summary import convert_prospect, student_schedule
+from scheduling.prospects import convert_prospect
+from scheduling.summary import student_schedule
 
 from .forms import SettingsForm, StudentCreateForm, StudentNotesForm
 from .impersonation import Impersonation
+from .invites import send_invite
 from .models import User
 from .usernames import suggest_username
 from .permissions import tutor_required
@@ -25,10 +27,18 @@ def student_list(request):
     form = StudentCreateForm(request.POST or None, initial=_prospect_initial(prospect))
     if request.method == "POST" and form.is_valid():
         student = _create_student(form, prospect)
-        messages.success(request, f"Created an account for {student.name}. Share their username and password with them.")
+        messages.success(request, _created_message(student, form.cleaned_data["send_invite"]))
         return redirect("student_detail", pk=student.pk)
     context = {"rows": students_overview(students), "form": form, "prospect": prospect}
     return render(request, "accounts/student_list.html", context)
+
+
+def _created_message(student, invite: bool) -> str:
+    if not invite:
+        return f"Created an account for {student.name}. Share their username and password with them."
+    if send_invite(student):
+        return f"Created an account for {student.name} and emailed them an invitation to choose a password."
+    return f"Created an account for {student.name}, but the invitation email couldn't be sent. Check the email settings."
 
 
 def _create_student(form, prospect):

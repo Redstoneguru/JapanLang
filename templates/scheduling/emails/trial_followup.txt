@@ -1,0 +1,11 @@
+{% autoescape off %}Hi {{ lesson.attendee_name }},
+
+Thank you for your trial lesson today. I hope you enjoyed it!
+
+If you'd like to keep going with regular lessons, just reply to this email with the days and times that suit you. I'll set up your account, where you'll also find flashcards and our shared lesson notes.
+
+If now isn't the right time, no problem at all. You're welcome to get in touch whenever you're ready.
+
+Best wishes{% if tutor_name %},
+{{ tutor_name }}{% endif %}
+{% endautoescape %}

@@ -34,6 +34,22 @@ class BookingSettings(models.Model):
     )
     feed_token = models.UUIDField(default=uuid.uuid4, editable=False)
 
+    class TrialTimes(models.TextChoices):
+        ANY_HOUR = "any", "On any hour of your open hours"
+        END_OF_BLOCK = "end", "Packed into the last hour of each open-hours block"
+
+    trial_times = models.CharField(
+        max_length=3, choices=TrialTimes.choices, default=TrialTimes.ANY_HOUR, db_default=TrialTimes.ANY_HOUR,
+        help_text="Packing trials together keeps your other hours free for full lessons.",
+    )
+    max_trials_per_week = models.PositiveSmallIntegerField(
+        default=0, db_default=0, help_text="Most free trials in one week (Monday to Sunday). 0 means no limit."
+    )
+    allow_repeat_trials = models.BooleanField(
+        default=False, db_default=False,
+        help_text="Let someone who has already had a free trial book another one with the same email.",
+    )
+
     class Meta:
         verbose_name_plural = "booking settings"
 
@@ -107,10 +123,30 @@ class TimeOff(models.Model):
 class Prospect(models.Model):
     """Someone without an account who booked a free trial."""
 
+    class Level(models.TextChoices):
+        NONE = "none", "Complete beginner"
+        KANA = "kana", "I know some hiragana or katakana"
+        BEGINNER = "beginner", "Beginner (simple conversations)"
+        INTERMEDIATE = "intermediate", "Intermediate"
+        ADVANCED = "advanced", "Advanced"
+
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        ATTENDED = "attended", "Attended"
+        NO_SHOW = "no_show", "Didn't show up"
+        STUDENT = "student", "Became a student"
+        NOT_A_FIT = "not_a_fit", "Not a fit"
+
     name = models.CharField(max_length=120)
     email = models.EmailField()
     message = models.TextField(blank=True)
+    level = models.CharField(max_length=12, choices=Level.choices, blank=True, db_default="")
+    goals = models.TextField(blank=True, db_default="")
+    preferred_times = models.CharField(max_length=200, blank=True, db_default="")
+    heard_from = models.CharField(max_length=200, blank=True, db_default="")
     time_zone = models.CharField(max_length=64, blank=True, help_text="From their browser when they booked.")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW, db_default=Status.NEW)
+    notes = models.TextField(blank=True, db_default="", help_text="Private. Only you see this.")
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="prospect_records",
         help_text="Set once they become a student.",
@@ -160,6 +196,12 @@ class LessonQuerySet(models.QuerySet):
     def scheduled(self):
         return self.filter(status=Lesson.Status.SCHEDULED)
 
+    def holding(self, now):
+        """Lessons that take up their time: scheduled ones, and trials still waiting for
+        their email confirmation (until the hold runs out)."""
+        held = Q(status=Lesson.Status.PENDING, hold_until__gt=now)
+        return self.filter(Q(status=Lesson.Status.SCHEDULED) | held)
+
     def upcoming(self, now):
         return self.scheduled().filter(end__gt=now).order_by("start")
 
@@ -178,6 +220,7 @@ class Lesson(models.Model):
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "Scheduled"
         CANCELLED = "cancelled", "Cancelled"
+        PENDING = "pending", "Waiting for email confirmation"
 
     start = models.DateTimeField(db_index=True)
     end = models.DateTimeField()
@@ -201,6 +244,10 @@ class Lesson(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    # Free trials: held for a short time until the prospect confirms their email.
+    hold_until = models.DateTimeField(null=True, blank=True)
+    soon_reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    followup_sent_at = models.DateTimeField(null=True, blank=True)
 
     objects = LessonQuerySet.as_manager()
 
@@ -217,17 +264,22 @@ class Lesson(models.Model):
         return f"{self.attendee_name} · {self.start:%Y-%m-%d %H:%M}"
 
     @property
+    def attendee(self):
+        """The student, or the prospect if this is a trial for someone without an account."""
+        return self.student if self.student is not None else self.prospect
+
+    @property
     def attendee_name(self):
-        return self.student.name if self.student_id else self.prospect.name
+        return self.attendee.name
 
     @property
     def attendee_email(self):
-        return self.student.email if self.student_id else self.prospect.email
+        return self.attendee.email
 
     @property
     def attendee_time_zone(self) -> str:
         """The student's or prospect's time zone, or "" if we don't know it yet."""
-        return (self.student or self.prospect).time_zone
+        return self.attendee.time_zone
 
     @property
     def duration(self) -> timedelta:
@@ -236,3 +288,7 @@ class Lesson(models.Model):
     @property
     def is_scheduled(self):
         return self.status == self.Status.SCHEDULED
+
+    @property
+    def is_pending(self):
+        return self.status == self.Status.PENDING

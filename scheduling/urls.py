@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api, views_public, views_student, views_tutor
+from . import api, views_prospects, views_public, views_student, views_tutor
 
 api_patterns = [
     path("schedule/slots/", api.slots, name="api_slots"),
@@ -16,6 +16,9 @@ urlpatterns = [
     path("calendar/lessons/<int:pk>/", views_tutor.tutor_lesson, name="tutor_lesson"),
     path("calendar/lessons/<int:pk>/cancel/", views_tutor.tutor_cancel, name="tutor_cancel"),
     path("calendar/settings/", views_tutor.schedule_settings, name="schedule_settings"),
+    path("calendar/emails/", views_prospects.email_previews, name="email_previews"),
+    path("prospects/", views_prospects.prospect_list, name="prospect_list"),
+    path("prospects/<int:pk>/", views_prospects.prospect_detail, name="prospect_detail"),
     path("calendar/settings/hours/", views_tutor.hours_add, name="hours_add"),
     path("calendar/settings/time-off/", views_tutor.time_off_add, name="time_off_add"),
     path("calendar/settings/series/", views_tutor.series_add, name="series_add"),
@@ -28,6 +31,7 @@ urlpatterns = [
     path("lessons/<int:pk>/cancel/", views_student.cancel_lesson, name="cancel_lesson"),
     # Prospects (no login)
     path("book/", views_public.trial_book, name="trial_book"),
+    path("book/confirm/<str:code>/", views_public.trial_confirm, name="trial_confirm"),
     path("book/<uuid:token>/", views_public.trial_manage, name="trial_manage"),
     path("book/<uuid:token>/change/", views_public.trial_change, name="trial_change"),
     path("book/<uuid:token>/cancel/", views_public.trial_cancel, name="trial_cancel"),

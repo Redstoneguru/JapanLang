@@ -1,6 +1,6 @@
 {% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
 
-{% if event == "booked" %}Your {{ lesson.get_kind_display|lower }} is booked.{% elif event == "changed" %}Your {{ lesson.get_kind_display|lower }} has moved to a new time.{% elif event == "cancelled" %}Your {{ lesson.get_kind_display|lower }} has been cancelled.{% else %}This is a reminder about your {{ lesson.get_kind_display|lower }} tomorrow.{% endif %}
+{% if event == "booked" %}Your {{ lesson.get_kind_display|lower }} is booked.{% elif event == "changed" %}Your {{ lesson.get_kind_display|lower }} has moved to a new time.{% elif event == "cancelled" %}Your {{ lesson.get_kind_display|lower }} has been cancelled.{% elif event == "soon" %}Your {{ lesson.get_kind_display|lower }} starts in about an hour.{% else %}This is a reminder about your {{ lesson.get_kind_display|lower }}, coming up within the next day.{% endif %}
 
 When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }})
 {% if event != "cancelled" and lesson.meeting_link %}Join: {{ lesson.meeting_link }}
@@ -8,7 +8,9 @@ When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }}
 {% if event != "cancelled" %}The attached calendar file adds it to your calendar in your own time zone.
 
 To see, change or cancel this booking: {{ manage_url }}
-Changes are possible up to the notice period before the lesson.{% else %}To book another time: {{ manage_url }}{% endif %}
+Changes are possible up to the notice period before the lesson.{% elif lesson.kind == "trial" %}To book another time: {{ book_url }}{% else %}To book another time: {{ manage_url }}{% endif %}
 
-See you soon!
+Questions? Just reply to this email.
+{% if event != "cancelled" %}
+See you soon!{% endif %}
 {% endlocaltime %}{% endautoescape %}

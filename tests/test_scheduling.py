@@ -7,6 +7,7 @@ Monday–Friday 16:00–20:00. Booking rules: 60-minute lessons, 15-minute trial
 
 from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -235,12 +236,21 @@ def test_cancel_rules(hours, student):
     assert lesson.status == Lesson.Status.CANCELLED and lesson.cancelled_at is not None
 
 
+def mia(**extra):
+    return {"name": "Mia", "email": "mia@example.com", "message": "Hi!", **extra}
+
+
+def book_confirmed_trial(start, **extra):
+    service = BookingService()
+    return service.confirm_trial(service.book_trial(start, mia(**extra)))
+
+
 def test_trial_booking_creates_prospect_once_per_email(hours):
-    lesson = BookingService().book_trial("Mia", "mia@example.com", "Hi!", at(2, 16))
+    lesson = BookingService().book_trial(at(2, 16), mia())
     assert lesson.kind == Lesson.Kind.TRIAL and lesson.duration == timedelta(minutes=15)
     assert lesson.prospect.name == "Mia" and lesson.attendee_email == "mia@example.com"
     with pytest.raises(BookingError, match="already have"):
-        BookingService().book_trial("Mia", "MIA@example.com", "", at(3, 16))
+        BookingService().book_trial(at(3, 16), mia(email="MIA@example.com"))
 
 
 def test_tutor_can_book_anywhere_but_not_on_top(student, other_student):
@@ -395,7 +405,7 @@ def test_tutor_settings_forms(tutor, student, config):
     assert TimeOff.objects.count() == 1 and Lesson.objects.filter(series__isnull=False).count() == 6
     c.post("/calendar/settings/", {"time_zone": "America/Los_Angeles", "default_meeting_link": "https://zoom.example.com/j/1", "lesson_minutes": 60,
                                    "trial_minutes": 15, "notice_hours": 12, "days_ahead": 14,
-                                   "buffer_minutes": 0})
+                                   "buffer_minutes": 0, "max_trials_per_week": 0, "trial_times": "any"})
     config.refresh_from_db()
     assert config.notice_hours == 12 and config.default_meeting_link.endswith("/j/1")
     block = WeeklyAvailability.objects.get()
@@ -421,16 +431,27 @@ def test_trial_booking_page_is_public(hours):
     assert "free 15-minute trial" in page and "kind=trial" in page and "Student log in" in page
 
 
+def confirm_link(message) -> str:
+    """The path of the confirmation link in an email."""
+    url = next(line for line in message.body.splitlines() if "/book/confirm/" in line).strip()
+    return urlsplit(url).path
+
+
 def test_prospect_books_and_manages_trial(hours, tutor, mailoutbox):
     c = client_for()
     res = trial_post(c, at(2, 16))
     lesson = Lesson.objects.get()
-    assert res.url == f"/book/{lesson.manage_token}/"
-    assert "mia@example.com" in mailoutbox[0].to and str(lesson.manage_token) in mailoutbox[0].body
+    assert res.url == f"/book/{lesson.manage_token}/" and lesson.is_pending
+    assert "check your email" in c.get(res.url).content.decode()
+    assert [m.subject for m in mailoutbox] == ["Please confirm your free trial lesson"]  # the tutor isn't told yet
+    c.post(confirm_link(mailoutbox[0]))
+    lesson.refresh_from_db()
+    assert lesson.is_scheduled and str(lesson.manage_token) in mailoutbox[1].body
     assert "Your free trial lesson" in c.get(res.url).content.decode()
     c.post(f"/book/{lesson.manage_token}/change/", {"start": at(3, 17).isoformat()})
     lesson.refresh_from_db()
     assert lesson.start == at(3, 17)
+    assert "Cancel your trial?" in c.get(f"/book/{lesson.manage_token}/cancel/").content.decode()
     c.post(f"/book/{lesson.manage_token}/cancel/")
     lesson.refresh_from_db()
     assert lesson.status == Lesson.Status.CANCELLED
@@ -450,13 +471,13 @@ def test_logged_in_student_goes_to_lesson_booking(student):
 
 
 def test_convert_prospect_to_student(hours, tutor):
-    lesson = BookingService().book_trial("Mia", "mia@example.com", "", at(2, 16))
+    lesson = book_confirmed_trial(at(2, 16))
     c = client_for(tutor)
     page = c.get(f"/students/?prospect={lesson.prospect.pk}").content.decode()
     assert 'value="mia"' in page and 'value="mia@example.com"' in page
     c.post("/students/", {"username": "mia", "email": "mia@example.com",
                           "password1": "a-Long-pass-123", "password2": "a-Long-pass-123",
-                          "prospect": lesson.prospect.pk})
+                          "prospect": lesson.prospect.pk})  # no invitation: the tutor sets the password
     lesson.refresh_from_db()
     assert lesson.student.username == "mia" and Prospect.objects.get().student == lesson.student
 
@@ -467,7 +488,7 @@ def test_reminders_are_sent_once(student, mailoutbox):
     lesson_for(student, at(3, 16))  # later
     call_command("send_lesson_reminders", stdout=open("/dev/null", "w"))
     call_command("send_lesson_reminders", stdout=open("/dev/null", "w"))
-    assert [m.subject for m in mailoutbox] == ["Reminder: Japanese lesson tomorrow"]
+    assert [m.subject for m in mailoutbox] == ["Reminder: your Japanese lesson is coming up"]
 
 
 def test_home_pages_show_lessons(tutor, student):
@@ -533,7 +554,8 @@ def test_open_hours_follow_the_tutor_zone(hours, config):
 def test_settings_page_changes_zone(tutor, config):
     client_for(tutor).post("/calendar/settings/", {"time_zone": "Europe/London", "lesson_minutes": 60,
                                                    "trial_minutes": 15, "notice_hours": 24, "days_ahead": 28,
-                                                   "buffer_minutes": 0})
+                                                   "buffer_minutes": 0, "max_trials_per_week": 0,
+                                                   "trial_times": "any"})
     config.refresh_from_db()
     assert config.time_zone == "Europe/London"
     page = client_for(tutor).get("/calendar/").content.decode()

@@ -1,0 +1,12 @@
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+
+Thanks for booking a free trial lesson! Please confirm it's really you:
+
+{{ confirm_url }}
+
+When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }})
+
+We'll keep this time for you for 30 minutes. After that it goes back on the calendar, but the link keeps working for two days, as long as nobody else has taken the time.
+
+Didn't book this? You can ignore this email and the time will be released.
+{% endlocaltime %}{% endautoescape %}

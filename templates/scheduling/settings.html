@@ -2,7 +2,7 @@
 {% block title %}Open hours &amp; settings{% endblock %}
 {% block content %}
 <p class="faint"><a href="{% url 'tutor_calendar' %}">← Calendar</a></p>
-<div class="page-head"><div><h1>Open hours &amp; settings</h1><p class="muted">Students and prospects can only book inside your open hours, starting on the hour. All times on this page are in {{ tutor_zone|zone_name }} time.</p></div></div>
+<div class="page-head"><div><h1>Open hours &amp; settings</h1><p class="muted">Students and prospects can only book inside your open hours, starting on the hour. All times on this page are in {{ tutor_zone|zone_name }} time.</p></div><div class="row"><a class="btn" href="{% url 'email_previews' %}">Preview emails</a></div></div>
 
 <section class="settings-layout">
   <div class="stack">

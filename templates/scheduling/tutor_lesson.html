@@ -28,8 +28,15 @@
     {% if lesson.prospect %}
       <div class="panel">
         <h2>Booked by a new prospect</h2>
-        <p><a href="mailto:{{ lesson.prospect.email }}">{{ lesson.prospect.email }}</a></p>
-        {% if lesson.prospect.message %}<p class="muted" style="white-space:pre-wrap">{{ lesson.prospect.message }}</p>{% endif %}
+        <p><a href="mailto:{{ lesson.prospect.email }}">{{ lesson.prospect.email }}</a> · <a href="{% url 'prospect_detail' lesson.prospect.pk %}">Prospect page</a></p>
+        {% with p=lesson.prospect %}
+        <dl class="details">
+          {% if p.level %}<dt>Japanese so far</dt><dd>{{ p.get_level_display }}</dd>{% endif %}
+          {% if p.goals %}<dt>Goals</dt><dd>{{ p.goals|linebreaksbr }}</dd>{% endif %}
+          {% if p.preferred_times %}<dt>Preferred times</dt><dd>{{ p.preferred_times }}</dd>{% endif %}
+          {% if p.message %}<dt>Message</dt><dd>{{ p.message|linebreaksbr }}</dd>{% endif %}
+        </dl>
+        {% endwith %}
         {% if lesson.prospect.student %}
           <p class="faint">Now a student: <a href="{% url 'student_detail' lesson.prospect.student.pk %}">{{ lesson.prospect.student.name }}</a></p>
         {% else %}

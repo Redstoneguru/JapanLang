@@ -1,0 +1,96 @@
+"""Rules for free trials: who can book one, when they can start, and the weekly limit.
+
+A booking is only held (HOLD) until the prospect clicks the confirmation link we
+email them, so a typo or someone else's address can't take up the tutor's time.
+"""
+
+from datetime import date, datetime, timedelta
+
+from django.core import signing
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import User
+
+from .feed import site_url
+from .models import BookingSettings, Lesson
+
+HOLD = timedelta(minutes=30)
+CONFIRM_LINK_WORKS_FOR = timedelta(days=2)  # after the hold, the time is theirs if still free
+LAST_HOUR = timedelta(hours=1)
+CONFIRM_SALT = "scheduling.trial-confirm"
+
+
+class TrialNotAllowed(Exception):
+    """Why this email can't book a trial. Safe to show to the person booking."""
+
+
+def _trials_for(email: str):
+    return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__email__iexact=email)
+
+
+def check_email_may_book(config: BookingSettings, email: str, now: datetime) -> None:
+    """Raise TrialNotAllowed if this email belongs to a student, has a trial coming up,
+    or (unless the tutor allows repeats) has already had one."""
+    if User.objects.filter(role=User.Role.STUDENT, email__iexact=email).exists():
+        raise TrialNotAllowed("That email belongs to a student account. Please log in to book a lesson.")
+    if _trials_for(email).holding(now).filter(end__gt=now).exists():
+        raise TrialNotAllowed(
+            "You already have a free trial booked. Use the link in your confirmation email to change it."
+        )
+    if not config.allow_repeat_trials and _trials_for(email).scheduled().filter(end__lte=now).exists():
+        raise TrialNotAllowed(
+            "You've already had a free trial. Reply to one of our emails to arrange regular lessons."
+        )
+
+
+def end_of_block_starts(window: tuple[datetime, datetime], minutes: int):
+    """Trial start times packed into the last hour of an open-hours block, one after another
+    (e.g. 19:00, 19:15, 19:30, 19:45 for a block ending at 20:00 and 15-minute trials)."""
+    length = timedelta(minutes=minutes)
+    start = max(window[0], window[1] - LAST_HOUR)
+    while start + length <= window[1]:
+        yield start
+        start += length
+
+
+class WeeklyTrialLimit:
+    """Weeks (Monday to Sunday, on the tutor's clock) that already have the most trials allowed."""
+
+    def __init__(self, config: BookingSettings, now: datetime, exclude: Lesson | None = None):
+        self.config, self.now, self.exclude = config, now, exclude
+
+    def week_of(self, moment: datetime) -> date:
+        day = timezone.localdate(moment, self.config.zone)
+        return day - timedelta(days=day.weekday())
+
+    def full_weeks(self) -> set[date]:
+        if not self.config.max_trials_per_week:
+            return set()
+        counts: dict[date, int] = {}
+        for start in self._trial_starts():
+            week = self.week_of(start)
+            counts[week] = counts.get(week, 0) + 1
+        return {week for week, n in counts.items() if n >= self.config.max_trials_per_week}
+
+    def _trial_starts(self):
+        trials = Lesson.objects.holding(self.now).filter(kind=Lesson.Kind.TRIAL, end__gt=self.now - timedelta(days=7))
+        if self.exclude is not None:
+            trials = trials.exclude(pk=self.exclude.pk)
+        return trials.values_list("start", flat=True)
+
+
+# ---------- the confirmation link ----------
+def confirm_url(lesson: Lesson) -> str:
+    """A signed link only the inbox owner gets (the booking page itself never shows it)."""
+    code = signing.dumps(str(lesson.manage_token), salt=CONFIRM_SALT)
+    return site_url(reverse("trial_confirm", args=[code]))
+
+
+def lesson_for_code(code: str) -> Lesson | None:
+    """The trial a confirmation code is for, or None if the code is wrong or too old."""
+    try:
+        token = signing.loads(code, salt=CONFIRM_SALT, max_age=CONFIRM_LINK_WORKS_FOR)
+    except signing.BadSignature:
+        return None
+    return Lesson.objects.filter(manage_token=token, kind=Lesson.Kind.TRIAL).select_related("prospect").first()

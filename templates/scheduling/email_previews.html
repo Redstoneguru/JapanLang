@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Email previews{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'prospect_list' %}">← Prospects</a></p>
+<div class="page-head">
+  <div>
+    <h1>Email previews</h1>
+    <p class="muted">Every email the site sends, filled in with made-up people (Mia, a prospect in London, and Aiko, a student in New York). Nothing here is sent. Times are written in each reader's own time zone.</p>
+  </div>
+</div>
+{% if not email_ready %}
+  <div class="notice">Email isn't set up yet, so real emails are only printed to the server log. Add the <code>EMAIL_*</code> settings to <code>.env</code> to send them.</div>
+{% endif %}
+{% for group, previews in groups.items %}
+<section class="email-group">
+  <h2>{{ group }}</h2>
+  <div class="stack">
+    {% for preview in previews %}
+      <div class="panel">
+        <h3 style="margin-top:0">{{ preview.title }}</h3>
+        <p class="faint">Sent: {{ preview.when }}</p>
+        {% for msg in preview.messages %}
+          <div class="email-preview">
+            <dl class="email-meta">
+              <dt>From</dt><dd>{{ msg.from_email }}</dd>
+              <dt>To</dt><dd>{{ msg.to|join:", " }}</dd>
+              {% if msg.reply_to %}<dt>Reply-To</dt><dd>{{ msg.reply_to|join:", " }}</dd>{% endif %}
+              <dt>Subject</dt><dd><b>{{ msg.subject }}</b></dd>
+              {% if msg.attachments %}<dt>Attached</dt><dd>{% for a in msg.attachments %}{{ a.0 }} (adds it to their calendar){% endfor %}</dd>{% endif %}
+            </dl>
+            <pre class="email-body">{{ msg.body }}</pre>
+          </div>
+          {% if not forloop.last %}<hr style="border:0;border-top:1px dashed var(--line);margin:1.25rem 0">{% endif %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

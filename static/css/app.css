@@ -411,7 +411,9 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
 .settings-layout .plain-list:has(+ form) { margin-bottom: .75rem; }
 .settings-rules { position: sticky; top: 5rem; }
 .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-.rules-grid .field:has(#id_time_zone), .rules-grid .field:has(#id_default_meeting_link), .rules-grid .errorlist { grid-column: 1 / -1; }
+.rules-grid .field:has(#id_time_zone), .rules-grid .field:has(#id_default_meeting_link), .rules-grid .field:has(#id_trial_times),
+.rules-grid .field:has(#id_allow_repeat_trials), .rules-grid .errorlist { grid-column: 1 / -1; }
+.rules-grid .field:has(input[type=checkbox]) input { width: auto; margin-right: .4rem; }
 .rules-grid select, .rules-grid input { width: 100%; }
 @media (max-width: 959px) {
   .settings-layout { grid-template-columns: 1fr; }
@@ -458,3 +460,17 @@ input[type=time], input[type=datetime-local], input[type=number], input[type=url
   .page-head > .row .btn { flex: 1 1 auto; }
   table { display: block; overflow-x: auto; }
 }
+/* Label / value lists, e.g. a prospect's answers. */
+.details { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1rem; margin: 0; }
+.details dt { color: var(--ink-soft); font-size: .9rem; }
+.details dd { margin: 0; }
+/* Email previews */
+.email-preview { margin: 0; }
+.email-meta { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .8rem; font-size: .88rem; margin: .5rem 0 .75rem; }
+.email-meta dt { color: var(--ink-soft); }
+.email-meta dd { margin: 0; overflow-wrap: anywhere; }
+.email-body { white-space: pre-wrap; font: .92rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; margin: 0; overflow-wrap: anywhere; }
+.email-group + .email-group { margin-top: 2rem; }
+label.check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 500; cursor: pointer; }
+label.check input { width: auto; margin-top: .2rem; }
+.prospect-table { table-layout: fixed; }

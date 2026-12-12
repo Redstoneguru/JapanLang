@@ -30,6 +30,14 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path(
+        "welcome/<uidb64>/<token>/",
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="accounts/welcome.html", post_reset_login=True,
+            post_reset_login_backend="django.contrib.auth.backends.ModelBackend", success_url="/",
+        ),
+        name="welcome",
+    ),
+    path(
         "password/",
         auth_views.PasswordChangeView.as_view(template_name="accounts/password_change.html", success_url="/"),
         name="password_change",

@@ -1,0 +1,348 @@
+"""Free-trial fixes: email confirmation, who may book, trial times and weekly limits,
+one record per prospect, the Prospects page, timed emails, invitations and clean-up.
+
+The clock is fixed at Monday 1 March 2027, 09:00 in Los Angeles. Open hours are
+Monday–Friday 16:00–20:00. Trials are 15 minutes with 24 hours' notice.
+"""
+
+from datetime import datetime, time, timedelta
+from io import StringIO
+from unittest.mock import patch
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.test import Client
+
+from scheduling.availability import SlotFinder
+from scheduling.booking import BookingError, BookingService
+from scheduling.email_preview import all_previews
+from scheduling.emails import LessonMailer
+from scheduling.models import BookingSettings, Lesson, Prospect, WeeklyAvailability
+from scheduling.prospects import discard_unconfirmed
+from scheduling.reminders import send_due
+
+User = get_user_model()
+pytestmark = pytest.mark.django_db
+LA = ZoneInfo("America/Los_Angeles")
+NOW = datetime(2027, 3, 1, 9, 0, tzinfo=LA)
+
+
+def at(day: int, hour: int, minute: int = 0) -> datetime:
+    return datetime(2027, 3, day, hour, minute, tzinfo=LA)
+
+
+@pytest.fixture(autouse=True)
+def fixed_clock(settings):
+    settings.TIME_ZONE = "America/Los_Angeles"
+    cache.clear()
+    with patch("django.utils.timezone.now", return_value=NOW):
+        yield
+
+
+@pytest.fixture
+def hours():
+    for weekday in range(5):
+        WeeklyAvailability.objects.create(weekday=weekday, start_time=time(16), end_time=time(20))
+
+
+@pytest.fixture
+def tutor():
+    return User.objects.create_user("sensei", password="pw-12345-x", role="tutor", email="sensei@example.com")
+
+
+def client_for(user=None):
+    c = Client()
+    if user:
+        c.force_login(user)
+    return c
+
+
+def details(**extra):
+    return {"name": "Mia", "email": "mia@example.com", "message": "", "time_zone": "Europe/London", **extra}
+
+
+def book(start, now=NOW, **extra):
+    return BookingService(now=now).book_trial(start, details(**extra))
+
+
+def confirmed(start, now=NOW, **extra):
+    return BookingService(now=now).confirm_trial(book(start, now, **extra))
+
+
+def trial_slots(now=NOW):
+    return SlotFinder(now=now).slots(15, kind=Lesson.Kind.TRIAL)
+
+
+def link_path(message, marker) -> str:
+    return urlsplit(next(w for w in message.body.split() if marker in w)).path
+
+
+# ---------- 1. email confirmation ----------
+def test_a_held_trial_blocks_its_time_until_the_hold_runs_out(hours):
+    lesson = book(at(2, 16))
+    assert lesson.is_pending and at(2, 16) not in trial_slots()
+    assert at(2, 16) in trial_slots(now=NOW + timedelta(minutes=31))
+
+
+def test_unconfirmed_trials_stay_off_the_tutors_calendar(hours, tutor):
+    book(at(2, 16))
+    events = client_for(tutor).get("/api/schedule/events/?start=2027-03-01T00:00:00Z&end=2027-03-08T00:00:00Z")
+    assert not [e for e in events.json() if "lesson-event" in e.get("className", "")]
+
+
+def test_late_confirmation_works_if_the_time_is_still_free(hours):
+    lesson = book(at(2, 16))
+    BookingService(now=NOW + timedelta(hours=3)).confirm_trial(lesson)
+    assert lesson.is_scheduled and lesson.hold_until is None
+
+
+def test_late_confirmation_fails_if_someone_else_took_the_time(hours):
+    lesson = book(at(2, 16))
+    later = NOW + timedelta(hours=1)
+    confirmed(at(2, 16), now=later, email="ben@example.com", name="Ben")
+    with pytest.raises(BookingError, match="isn't available"):
+        BookingService(now=later).confirm_trial(lesson)
+
+
+def test_opening_the_link_does_not_confirm_only_the_button_does(hours, mailoutbox):
+    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    path = link_path(mailoutbox[0], "/book/confirm/")
+    assert "Confirm my trial" in client_for().get(path).content.decode()
+    assert Lesson.objects.get().is_pending
+    client_for().post(path)
+    assert Lesson.objects.get().is_scheduled
+
+
+def test_a_wrong_confirmation_link_is_refused(hours):
+    assert client_for().get("/book/confirm/not-a-real-code/").status_code == 404
+
+
+def test_cancelling_an_unconfirmed_booking_removes_it(hours, mailoutbox):
+    lesson = book(at(2, 16))
+    client_for().post(f"/book/{lesson.manage_token}/cancel/")
+    assert not Lesson.objects.exists() and not Prospect.objects.exists() and not mailoutbox
+
+
+def test_stale_unconfirmed_bookings_are_cleared(hours):
+    book(at(2, 16))
+    assert discard_unconfirmed(NOW + timedelta(days=1)) == 0
+    assert discard_unconfirmed(NOW + timedelta(days=3)) == 1 and not Prospect.objects.exists()
+
+
+# ---------- 2. who may book ----------
+def test_student_emails_are_sent_to_log_in(hours):
+    User.objects.create_user("mia", password="x-12345-pw", role="student", email="Mia@Example.com")
+    with pytest.raises(BookingError, match="student account"):
+        book(at(2, 16))
+
+
+def test_one_trial_per_person_unless_the_tutor_allows_more(hours):
+    confirmed(at(2, 16))
+    later = at(3, 9)
+    with pytest.raises(BookingError, match="already had"):
+        book(at(5, 16), now=later)
+    config = BookingSettings.load()
+    config.allow_repeat_trials = True
+    config.save()
+    assert book(at(5, 16), now=later).is_pending
+
+
+def test_a_cancelled_trial_does_not_count(hours):
+    lesson = confirmed(at(2, 16))
+    BookingService().cancel(lesson)
+    assert book(at(3, 16)).is_pending
+
+
+# ---------- 3. trial times and the weekly limit ----------
+def test_trials_can_be_packed_into_the_last_hour(hours):
+    config = BookingSettings.load()
+    config.trial_times = BookingSettings.TrialTimes.END_OF_BLOCK
+    config.save()
+    tuesday = [s for s in trial_slots() if s.date() == at(2, 0).date()]
+    assert tuesday == [at(2, 19), at(2, 19, 15), at(2, 19, 30), at(2, 19, 45)]
+    assert at(2, 16) in SlotFinder().slots(60)  # lessons are unchanged
+
+
+def test_weekly_trial_limit(hours):
+    config = BookingSettings.load()
+    config.max_trials_per_week = 1
+    config.save()
+    confirmed(at(2, 16))
+    starts = trial_slots()
+    assert not [s for s in starts if s < at(8, 0)] and at(8, 16) in starts
+    with pytest.raises(BookingError):
+        book(at(3, 16), email="ben@example.com")
+
+
+# ---------- 4 & 5. one record per person, conversion ----------
+def test_rebooking_keeps_one_prospect_record(hours):
+    first = confirmed(at(2, 16))
+    BookingService().cancel(first)
+    second = confirmed(at(3, 16), name="Mia T", goals="Travel")
+    assert Prospect.objects.count() == 1 and second.prospect == first.prospect
+    assert Prospect.objects.get().name == "Mia T"
+
+
+def test_an_unconfirmed_booking_cannot_change_someones_details(hours):
+    first = confirmed(at(2, 16))
+    BookingService().cancel(first)
+    book(at(3, 16), name="Not Mia")
+    first.prospect.refresh_from_db()
+    assert first.prospect.name == "Mia"
+
+
+def test_conversion_moves_every_trial_and_the_time_zone(hours, tutor):
+    lesson = confirmed(at(2, 16))
+    c = client_for(tutor)
+    c.post("/students/", {"username": "mia", "email": "mia@example.com", "send_invite": "on",
+                          "prospect": lesson.prospect.pk})
+    student = User.objects.get(username="mia")
+    lesson.refresh_from_db()
+    assert lesson.student == student and student.time_zone == "Europe/London"
+    assert Prospect.objects.get().status == Prospect.Status.STUDENT
+
+
+# ---------- 6 & 7. the Prospects page and the booking questions ----------
+def test_booking_questions_are_saved_and_shown(hours, tutor, mailoutbox):
+    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com",
+                                 "level": "kana", "goals": "Travel", "preferred_times": "Evenings"})
+    client_for().post(link_path(mailoutbox[0], "/book/confirm/"))
+    prospect = Prospect.objects.get()
+    assert (prospect.level, prospect.goals, prospect.preferred_times) == ("kana", "Travel", "Evenings")
+    to_tutor = next(m for m in mailoutbox if m.to == ["sensei@example.com"])
+    assert "Level: I know some hiragana or katakana" in to_tutor.body and "Goals: Travel" in to_tutor.body
+
+
+def test_prospects_page_sections(hours, tutor):
+    confirmed(at(2, 16), now=at(1, 9))
+    confirmed(at(4, 16), email="ben@example.com", name="Ben")
+    book(at(4, 17), email="cat@example.com", name="Cat")  # unconfirmed: not shown
+    with patch("django.utils.timezone.now", return_value=at(3, 9)):
+        page = client_for(tutor).get("/prospects/").content.decode()
+    decide, upcoming = page.index("Waiting for your decision"), page.index("Upcoming trials")
+    assert decide < page.index("Mia") < upcoming < page.index("Ben") and "Cat" not in page
+
+
+def test_tutor_sets_status_and_notes(hours, tutor):
+    prospect = confirmed(at(2, 16)).prospect
+    client_for(tutor).post(f"/prospects/{prospect.pk}/", {"status": "attended", "notes": "Keen!"})
+    prospect.refresh_from_db()
+    assert (prospect.status, prospect.notes) == ("attended", "Keen!")
+
+
+def test_prospects_page_is_for_the_tutor_only(hours):
+    student = User.objects.create_user("aiko", password="x-12345-pw", role="student")
+    assert client_for(student).get("/prospects/").status_code in (302, 403)
+    assert client_for().get("/prospects/").status_code == 302
+
+
+# ---------- 8 & 10d. timed emails ----------
+def subjects(mailoutbox):
+    return [m.subject for m in mailoutbox]
+
+
+def test_follow_up_two_hours_after_the_trial(hours, mailoutbox):
+    lesson = confirmed(at(2, 16))
+    send_due(lesson.end + timedelta(hours=1))
+    assert "Thanks for trying a lesson" not in subjects(mailoutbox)
+    send_due(lesson.end + timedelta(hours=2))
+    send_due(lesson.end + timedelta(hours=3))
+    assert subjects(mailoutbox).count("Thanks for trying a lesson") == 1
+
+
+def test_no_follow_up_for_a_no_show(hours, mailoutbox):
+    lesson = confirmed(at(2, 16))
+    Prospect.objects.update(status=Prospect.Status.NO_SHOW)
+    send_due(lesson.end + timedelta(hours=3))
+    assert "Thanks for trying a lesson" not in subjects(mailoutbox)
+
+
+def test_one_hour_reminder_for_trials(hours, mailoutbox):
+    lesson = confirmed(at(2, 16))
+    send_due(lesson.start - timedelta(hours=5))  # day-before reminder
+    send_due(lesson.start - timedelta(minutes=50))
+    send_due(lesson.start - timedelta(minutes=20))
+    assert subjects(mailoutbox) == ["Reminder: your free trial lesson is coming up",
+                                    "Your free trial lesson starts in about an hour"]
+
+
+def test_a_trial_under_an_hour_away_gets_one_reminder(hours, mailoutbox):
+    lesson = confirmed(at(2, 16))
+    send_due(lesson.start - timedelta(minutes=30))
+    assert subjects(mailoutbox) == ["Your free trial lesson starts in about an hour"]
+
+
+def test_reminder_command_sends_and_tidies(hours, mailoutbox):
+    confirmed(at(2, 16))
+    book(at(3, 16), now=NOW - timedelta(days=3), email="ben@example.com")  # its link has run out
+    out = StringIO()
+    with patch("django.utils.timezone.now", return_value=at(2, 15, 30)):
+        call_command("send_lesson_reminders", stdout=out)
+    assert "1 one-hour reminder(s)" in out.getvalue() and "Removed 1 unconfirmed" in out.getvalue()
+
+
+def test_emails_to_prospects_reply_to_the_tutor(hours, tutor, mailoutbox):
+    book(at(2, 16))
+    LessonMailer(Lesson.objects.get()).send("confirm", notify_tutor=False)
+    assert mailoutbox[0].reply_to == ["sensei@example.com"]
+
+
+# ---------- 9. invitations ----------
+def test_invited_student_chooses_their_own_password(tutor, mailoutbox):
+    client_for(tutor).post("/students/", {"username": "mia", "email": "mia@example.com", "send_invite": "on"})
+    student = User.objects.get(username="mia")
+    assert not student.has_usable_password() and mailoutbox[0].to == ["mia@example.com"]
+    c = client_for()
+    form_url = c.get(link_path(mailoutbox[0], "/welcome/")).url  # Django swaps the token for a session
+    res = c.post(form_url, {"new_password1": "a-Long-pass-123", "new_password2": "a-Long-pass-123"})
+    student.refresh_from_db()
+    assert res.url == "/" and student.check_password("a-Long-pass-123")
+    assert c.get("/").status_code == 200  # logged in
+
+
+def test_invitation_needs_an_email_and_no_invitation_needs_a_password(tutor):
+    c = client_for(tutor)
+    c.post("/students/", {"username": "mia", "send_invite": "on"})
+    c.post("/students/", {"username": "ben", "email": "ben@example.com"})
+    assert not User.objects.filter(username__in=["mia", "ben"]).exists()
+
+
+# ---------- 10. privacy, clean-up, email previews ----------
+def test_booking_page_has_a_privacy_note(hours):
+    assert "we delete them after 12 months" in client_for().get("/book/").content.decode()
+
+
+def test_old_prospects_are_purged(hours):
+    old = confirmed(at(2, 16))
+    Prospect.objects.update(created_at=at(2, 0))
+    out = open("/dev/null", "w")
+    with patch("django.utils.timezone.now", return_value=at(2, 0) + timedelta(days=400)):
+        call_command("purge_old_prospects", "--dry-run", stdout=out)
+        assert Prospect.objects.exists()
+        call_command("purge_old_prospects", stdout=out)
+    assert not Prospect.objects.exists() and not Lesson.objects.filter(pk=old.pk).exists()
+
+
+def test_students_recent_lessons_do_not_stop_the_purge(hours):
+    """Student lessons have no prospect; an empty value in "not in" used to match nobody."""
+    confirmed(at(2, 16))
+    Prospect.objects.update(created_at=at(2, 0))
+    later = at(2, 0) + timedelta(days=400)
+    student = User.objects.create(username="aiko", role=User.Role.STUDENT)
+    Lesson.objects.create(student=student, start=later - timedelta(days=1), end=later - timedelta(hours=23))
+    with patch("django.utils.timezone.now", return_value=later):
+        call_command("purge_old_prospects", stdout=StringIO())
+    assert not Prospect.objects.exists()
+
+
+def test_email_previews_cover_every_email(tutor):
+    groups = all_previews()
+    subjects_ = [m.subject for previews in groups.values() for p in previews for m in p.messages]
+    assert "Please confirm your free trial lesson" in subjects_ and "Thanks for trying a lesson" in subjects_
+    assert "Your Japanese lessons account is ready" in subjects_
+    page = client_for(tutor).get("/calendar/emails/").content.decode()
+    assert "Mia Tanaka" in page and "Nothing here is sent" in page

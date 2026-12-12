@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Cancel your trial?{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Cancel your trial?</h1>
+  <div class="lesson-card">
+    <div class="lesson-when">
+      <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+      <span class="faint">Shown in your time zone (<span data-tz-name></span>)</span>
+    </div>
+  </div>
+  <div class="row">
+    <form method="post">{% csrf_token %}<button class="btn primary" type="submit">Yes, cancel it</button></form>
+    <a class="btn" href="{% url 'trial_manage' lesson.manage_token %}">No, keep it</a>
+  </div>
+</div>
+{% endblock %}

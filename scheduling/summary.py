@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .models import Lesson, LessonSeries, Prospect
+from .models import Lesson, LessonSeries
 
 
 def next_lesson(student):
@@ -23,9 +23,3 @@ def student_schedule(student) -> dict:
         "lesson_series": LessonSeries.objects.filter(student=student, active=True),
     }
 
-
-def convert_prospect(prospect: Prospect, student) -> int:
-    """Link a prospect to their new student account and move their lessons over."""
-    prospect.student = student
-    prospect.save(update_fields=["student"])
-    return prospect.lessons.update(student=student)

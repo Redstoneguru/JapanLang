@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load zone_names %}
+{% block title %}{{ prospect.name }}{% endblock %}
+{% block content %}
+<p class="faint"><a href="{% url 'prospect_list' %}">← Prospects</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ prospect.name }} <span class="tag{% if prospect.status == 'new' %} accent{% endif %}">{{ prospect.get_status_display }}</span></h1>
+    <p class="muted"><a href="mailto:{{ prospect.email }}">{{ prospect.email }}</a>{% if prospect.time_zone %} · {{ prospect.time_zone|zone_name }} time{% endif %} · first booked {{ prospect.created_at|date:"j M Y" }}</p>
+  </div>
+  <div class="row">
+    {% if prospect.student %}
+      <a class="btn" href="{% url 'student_detail' prospect.student.pk %}">Student page</a>
+    {% else %}
+      <a class="btn primary" href="{% url 'student_list' %}?prospect={{ prospect.pk }}">Create a student account</a>
+    {% endif %}
+  </div>
+</div>
+<section class="grid grid-2" style="align-items:start">
+  <div class="stack">
+    <div class="panel">
+      <h2>About them</h2>
+      <dl class="details">
+        <dt>Japanese so far</dt><dd>{{ prospect.get_level_display|default:"—" }}</dd>
+        <dt>Goals</dt><dd>{{ prospect.goals|default:"—"|linebreaksbr }}</dd>
+        <dt>Preferred lesson times</dt><dd>{{ prospect.preferred_times|default:"—" }}</dd>
+        <dt>Heard about us</dt><dd>{{ prospect.heard_from|default:"—" }}</dd>
+        <dt>Message</dt><dd>{{ prospect.message|default:"—"|linebreaksbr }}</dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2>Trials</h2>
+      <ul class="plain-list">
+        {% for lesson in trials %}
+          <li><a href="{% url 'tutor_lesson' lesson.pk %}">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</a>{% if not lesson.is_scheduled %} <span class="tag">Cancelled</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    <h2>Status &amp; notes</h2>
+    {% include "scheduling/_form_fields.html" %}
+    <p class="faint">Marking someone as "Didn't show up" or "Not a fit" before the follow-up email goes out (2 hours after the trial) means they don't get it.</p>
+    <button class="btn primary" type="submit">Save</button>
+  </form>
+</section>
+{% endblock %}

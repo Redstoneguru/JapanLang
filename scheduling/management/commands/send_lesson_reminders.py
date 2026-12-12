@@ -1,33 +1,28 @@
-"""Email a reminder about lessons starting in the next 24 hours (once per lesson).
+"""Send the timed lesson emails and tidy up unconfirmed trial bookings.
 
-Run it regularly from cron, e.g. every 15 minutes:
-    docker compose -f docker-compose.prod.yml exec -T web python manage.py send_lesson_reminders
+- a reminder for lessons in the next 24 hours, and one an hour before a free trial
+- a follow-up email 2 hours after a free trial
+- removes trial bookings nobody confirmed (after the 2-day confirmation link runs out)
+
+Run it every 15 minutes from cron:
+    */15 * * * * docker compose -f docker-compose.prod.yml exec -T web python manage.py send_lesson_reminders
 """
-
-from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from scheduling.emails import LessonMailer
-from scheduling.models import Lesson
-
-REMIND_WITHIN = timedelta(hours=24)
-
-
-def due_reminders(now):
-    return Lesson.objects.scheduled().filter(
-        start__gt=now, start__lte=now + REMIND_WITHIN, reminder_sent_at__isnull=True
-    ).select_related("student", "prospect")
+from scheduling.prospects import discard_unconfirmed
+from scheduling.reminders import send_due
 
 
 class Command(BaseCommand):
-    help = "Email reminders for lessons in the next 24 hours."
+    help = "Send lesson reminders and trial follow-ups, and remove unconfirmed trial bookings."
 
     def handle(self, *args, **options):
         now = timezone.now()
-        lessons = list(due_reminders(now))
-        for lesson in lessons:
-            LessonMailer(lesson).send("reminder", notify_tutor=False)
-        Lesson.objects.filter(pk__in=[lesson.pk for lesson in lessons]).update(reminder_sent_at=now)
-        self.stdout.write(f"Sent {len(lessons)} reminder(s).")
+        sent = send_due(now)
+        removed = discard_unconfirmed(now)
+        self.stdout.write(
+            f"Sent {sent['reminder']} reminder(s), {sent['soon']} one-hour reminder(s) and "
+            f"{sent['followup']} follow-up(s). Removed {removed} unconfirmed booking(s)."
+        )

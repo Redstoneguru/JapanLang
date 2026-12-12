@@ -5,7 +5,7 @@ from django.utils.dateparse import parse_datetime
 
 from accounts.models import User
 
-from .models import BookingSettings, Lesson, LessonSeries, TimeOff, WeeklyAvailability
+from .models import BookingSettings, Lesson, LessonSeries, Prospect, TimeOff, WeeklyAvailability
 from .zones import canonical, clean_zone, zone_choices
 
 TIME = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
@@ -39,13 +39,41 @@ class PickTimeForm(forms.Form):
 
 class TrialBookingForm(PickTimeForm):
     name = forms.CharField(max_length=120)
-    email = forms.EmailField(help_text="We'll send the meeting link here.")
+    email = forms.EmailField(help_text="We'll email you a link to confirm, then the meeting link.")
+    level = forms.ChoiceField(
+        required=False, choices=[("", "Choose one (optional)")] + list(Prospect.Level.choices),
+        label="Your Japanese so far",
+    )
+    goals = forms.CharField(
+        required=False, max_length=1000, widget=forms.Textarea(attrs={"rows": 2}),
+        label="What would you like to do with Japanese? (optional)",
+        help_text="For example: travel, anime without subtitles, work, the JLPT, talking with family.",
+    )
+    preferred_times = forms.CharField(
+        required=False, max_length=200, label="When would regular lessons suit you? (optional)",
+        help_text="For example: weekday evenings, Saturday mornings.",
+    )
+    heard_from = forms.CharField(required=False, max_length=200, label="How did you hear about us? (optional)")
     message = forms.CharField(
         required=False, widget=forms.Textarea(attrs={"rows": 3}),
-        label="Anything you'd like the tutor to know? (optional)",
+        label="Anything else you'd like the tutor to know? (optional)",
     )
     # Hidden from people; bots tend to fill every field.
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
+
+    DETAILS = ("name", "email", "message", "level", "goals", "preferred_times", "heard_from", "time_zone")
+
+    def prospect_details(self) -> dict:
+        return {name: self.cleaned_data[name] for name in self.DETAILS}
+
+
+class ProspectForm(forms.ModelForm):
+    """The tutor's status and private notes for a prospect."""
+
+    class Meta:
+        model = Prospect
+        fields = ["status", "notes"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 5})}
 
 
 class BookingSettingsForm(forms.ModelForm):
@@ -53,7 +81,7 @@ class BookingSettingsForm(forms.ModelForm):
         model = BookingSettings
         fields = [
             "time_zone", "default_meeting_link", "lesson_minutes", "trial_minutes", "notice_hours",
-            "days_ahead", "buffer_minutes",
+            "days_ahead", "buffer_minutes", "max_trials_per_week", "trial_times", "allow_repeat_trials",
         ]
 
     def __init__(self, *args, **kwargs):

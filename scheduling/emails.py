@@ -16,20 +16,27 @@ from accounts.models import User
 
 from .feed import single_lesson, site_url
 from .models import BookingSettings, Lesson
+from .trials import confirm_url
 from .zones import in_zone, their_time, zone
 
 logger = logging.getLogger(__name__)
 
 SUBJECTS = {
-    "booked": "Your Japanese lesson is booked",
-    "changed": "Your Japanese lesson has moved",
-    "cancelled": "Your Japanese lesson is cancelled",
-    "reminder": "Reminder: Japanese lesson tomorrow",
+    "confirm": "Please confirm your free trial lesson",
+    "booked": "Your {what} is booked",
+    "changed": "Your {what} has moved",
+    "cancelled": "Your {what} is cancelled",
+    "reminder": "Reminder: your {what} is coming up",
+    "soon": "Your {what} starts in about an hour",
+    "followup": "Thanks for trying a lesson",
 }
+TUTOR_EVENTS = {"booked", "changed", "cancelled"}
+TEMPLATES = {"confirm": "trial_confirm.txt", "followup": "trial_followup.txt"}  # others: attendee.txt
+NO_CALENDAR_FILE = {"confirm", "cancelled", "followup"}  # confirm: not booked yet
 
 
 def manage_url(lesson: Lesson) -> str:
-    if lesson.student_id:
+    if lesson.student is not None:
         return site_url(reverse("my_lessons"))
     return site_url(reverse("trial_manage", args=[lesson.manage_token]))
 
@@ -39,7 +46,19 @@ def tutor_emails() -> list[str]:
     return [u.email for u in tutors if u.is_tutor]
 
 
+def tutor_name() -> str:
+    tutor = next((u for u in User.objects.filter(is_active=True).order_by("pk") if u.is_tutor), None)
+    return tutor.name if tutor else ""
+
+
+def subject_for(event: str, lesson: Lesson) -> str:
+    what = "free trial lesson" if lesson.kind == Lesson.Kind.TRIAL else "Japanese lesson"
+    return SUBJECTS[event].format(what=what)
+
+
 class LessonMailer:
+    """Builds and sends the emails about one lesson. Attendee emails reply to the tutor."""
+
     def __init__(self, lesson: Lesson):
         self.lesson = lesson
 
@@ -49,6 +68,8 @@ class LessonMailer:
             "lesson": self.lesson, "event": event, "tz": zone(zone_name).key,
             "start": in_zone(self.lesson.start, zone_name), "end": in_zone(self.lesson.end, zone_name),
             "manage_url": manage_url(self.lesson), "calendar_url": site_url(reverse("tutor_calendar")),
+            "confirm_url": confirm_url(self.lesson), "book_url": site_url(reverse("trial_book")),
+            "tutor_name": tutor_name(),
         }
 
     def attendee_zone(self) -> str:
@@ -58,34 +79,50 @@ class LessonMailer:
     def tutor_zone(self) -> str:
         return BookingSettings.load().time_zone
 
+    def tutor_recipients(self) -> list[str]:
+        return tutor_emails()
+
     def their_time(self) -> dict:
         theirs = self.lesson.attendee_time_zone
         return {"their_start": their_time(self.lesson.start, theirs, self.tutor_zone), "their_tz": theirs}
 
+    # --- sending -------------------------------------------------------------
     def send(self, event: str, notify_tutor: bool = True):
-        self._safe(self._to_attendee, event)
-        if notify_tutor:
-            self._safe(self._to_tutor, event)
+        for build in self._builders(notify_tutor):
+            self._safe(build, event)
 
-    def _safe(self, fn, event):
+    def build_all(self, event: str, notify_tutor: bool = True) -> list[EmailMessage]:
+        """The emails `send` would send, without sending them (for the preview page)."""
+        return [msg for build in self._builders(notify_tutor) if (msg := build(event))]
+
+    def _builders(self, notify_tutor: bool):
+        return [self.to_attendee, self.to_tutor] if notify_tutor else [self.to_attendee]
+
+    def _safe(self, build, event):
         try:
-            fn(event)
+            msg = build(event)
+            if msg:
+                msg.send()
         except Exception:  # never break a booking because email failed
             logger.exception("Couldn't send %s email for lesson %s", event, self.lesson.pk)
 
-    def _to_attendee(self, event: str):
+    # --- the emails ----------------------------------------------------------
+    def to_attendee(self, event: str) -> EmailMessage | None:
         if not self.lesson.attendee_email:
-            return
-        body = render_to_string("scheduling/emails/attendee.txt", self.context(event, self.attendee_zone()))
-        msg = EmailMessage(SUBJECTS[event], body, settings.DEFAULT_FROM_EMAIL, [self.lesson.attendee_email])
-        if event != "cancelled":
+            return None
+        template = "scheduling/emails/" + TEMPLATES.get(event, "attendee.txt")
+        body = render_to_string(template, self.context(event, self.attendee_zone()))
+        msg = EmailMessage(subject_for(event, self.lesson), body, settings.DEFAULT_FROM_EMAIL,
+                           [self.lesson.attendee_email], reply_to=self.tutor_recipients())
+        if event not in NO_CALENDAR_FILE:
             msg.attach("lesson.ics", single_lesson(self.lesson), "text/calendar")
-        msg.send()
+        return msg
 
-    def _to_tutor(self, event: str):
-        recipients = tutor_emails()
-        if recipients and event != "reminder":
-            context = self.context(event, self.tutor_zone)
-            subject = f"Lesson {event}: {self.lesson.attendee_name}, {context['start']:%a %d %b %H:%M}"
-            body = render_to_string("scheduling/emails/tutor.txt", {**context, **self.their_time()})
-            EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, recipients).send()
+    def to_tutor(self, event: str) -> EmailMessage | None:
+        recipients = self.tutor_recipients()
+        if not recipients or event not in TUTOR_EVENTS:
+            return None
+        context = self.context(event, self.tutor_zone)
+        subject = f"{self.lesson.get_kind_display()} {event}: {self.lesson.attendee_name}, {context['start']:%a %d %b %H:%M}"
+        body = render_to_string("scheduling/emails/tutor.txt", {**context, **self.their_time()})
+        return EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, recipients)

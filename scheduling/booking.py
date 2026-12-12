@@ -13,6 +13,8 @@ from django.utils import timezone
 
 from .availability import SlotFinder
 from .models import BookingSettings, Lesson, Prospect
+from .prospects import discard_lesson, merge_with_earlier
+from .trials import HOLD, TrialNotAllowed, check_email_may_book
 
 
 class BookingError(Exception):
@@ -38,7 +40,7 @@ class BookingService:
 
     def _require_free(self, config, start, kind, exclude=None) -> datetime:
         minutes = config.minutes_for(kind)
-        if not SlotFinder(config, self.now).is_bookable(start, minutes, exclude):
+        if not SlotFinder(config, self.now).is_bookable(start, minutes, exclude, kind):
             raise BookingError("Sorry, that time isn't available any more. Please pick another one.")
         return start + timedelta(minutes=minutes)
 
@@ -67,7 +69,11 @@ class BookingService:
             return lesson
 
     def cancel(self, lesson: Lesson, by_tutor: bool = False) -> Lesson:
+        """Cancel a lesson. A trial nobody confirmed yet is simply removed: the tutor never saw it."""
         with booking_lock() as config:
+            if lesson.is_pending:
+                discard_lesson(lesson)
+                return lesson
             if not by_tutor:
                 self._require_changeable(config, lesson)
             lesson.status, lesson.cancelled_at = Lesson.Status.CANCELLED, self.now
@@ -75,22 +81,44 @@ class BookingService:
             return lesson
 
     # --- prospects -----------------------------------------------------------
-    def book_trial(self, name: str, email: str, message: str, start: datetime, time_zone: str = "") -> Lesson:
+    def book_trial(self, start: datetime, details: dict) -> Lesson:
+        """Hold a trial time until the prospect confirms their email. `details` are Prospect
+        fields (name, email, message, level, goals, preferred_times, heard_from, time_zone)."""
         with booking_lock() as config:
-            self._require_no_other_trial(email)
+            self._require_email_may_book(config, details["email"])
             end = self._require_free(config, start, Lesson.Kind.TRIAL)
-            prospect = Prospect.objects.create(name=name, email=email, message=message, time_zone=time_zone)
             return Lesson.objects.create(
-                start=start, end=end, kind=Lesson.Kind.TRIAL, prospect=prospect,
-                meeting_link=config.default_meeting_link,
+                start=start, end=end, kind=Lesson.Kind.TRIAL, prospect=Prospect.objects.create(**details),
+                meeting_link=config.default_meeting_link, status=Lesson.Status.PENDING, hold_until=self.now + HOLD,
             )
 
-    def _require_no_other_trial(self, email: str):
-        taken = Lesson.objects.upcoming(self.now).filter(kind=Lesson.Kind.TRIAL, prospect__email__iexact=email)
-        if taken.exists():
-            raise BookingError(
-                "You already have a free trial booked. Use the link in your confirmation email to change it."
-            )
+    def confirm_trial(self, lesson: Lesson) -> Lesson:
+        """The prospect clicked the link in their email. If the hold ran out meanwhile, the
+        time is theirs as long as nobody else took it."""
+        with booking_lock() as config:
+            if lesson.is_scheduled:
+                return lesson
+            if not lesson.is_pending:
+                raise BookingError("This booking was cancelled. Please book a new time.")
+            if lesson.hold_until <= self.now:
+                self._recheck_expired_hold(config, lesson)
+            return self._schedule(lesson)
+
+    def _recheck_expired_hold(self, config, lesson):
+        self._require_email_may_book(config, lesson.prospect.email)
+        self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
+
+    def _schedule(self, lesson):
+        lesson.status, lesson.hold_until = Lesson.Status.SCHEDULED, None
+        lesson.save(update_fields=["status", "hold_until"])
+        lesson.prospect = merge_with_earlier(lesson.prospect)
+        return lesson
+
+    def _require_email_may_book(self, config, email: str):
+        try:
+            check_email_may_book(config, email, self.now)
+        except TrialNotAllowed as e:
+            raise BookingError(str(e)) from e
 
     # --- tutor ---------------------------------------------------------------
     def tutor_save(self, lesson: Lesson) -> Lesson:

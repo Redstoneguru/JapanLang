@@ -9,6 +9,7 @@
   </div>
 </div>
 {% include "scheduling/_picker.html" with button_label="Book my free trial" %}
-<p class="faint">You'll get an email with the meeting link and a link to change or cancel (up to {{ config.notice_hours }} hours before).</p>
+<p class="faint">We'll email you a link to confirm your booking, then the meeting link and a link to change or cancel (up to {{ config.notice_hours }} hours before).</p>
+<p class="faint">Privacy: we only use your details to arrange your lessons and never share them. If you don't go on to take lessons, we delete them after 12 months. To have them deleted sooner, reply to any of our emails.</p>
 {% endblock %}
 {% block scripts %}{% include "scheduling/_picker_script.html" %}{% endblock %}

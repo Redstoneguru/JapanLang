@@ -43,7 +43,7 @@ def slots(request):
         raise NotAuthenticated
     config = BookingSettings.load()
     minutes = config.minutes_for(kind)
-    starts = SlotFinder(config).slots(minutes, exclude=_lesson_being_changed(request))
+    starts = SlotFinder(config).slots(minutes, exclude=_lesson_being_changed(request), kind=kind)
     return Response({"minutes": minutes, "slots": [s.isoformat() for s in starts]})
 
 

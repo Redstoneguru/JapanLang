@@ -5,13 +5,36 @@ from .models import User
 
 
 class StudentCreateForm(UserCreationForm):
+    """A new student. Either email them an invitation to choose their own password, or set one here."""
+
+    send_invite = forms.BooleanField(
+        required=False, initial=True, label="Email them an invitation to choose their own password",
+    )
+    field_order = ["username", "email", "send_invite", "password1", "password2"]
+
     class Meta:
         model = User
         fields = ("username", "email")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("password1", "password2"):
+            self.fields[name].required = False
+            self.fields[name].help_text = "Only if you're not sending an invitation."
+
+    def clean(self):
+        data = super().clean()
+        if data.get("send_invite") and not data.get("email"):
+            self.add_error("email", "Add their email to send an invitation.")
+        elif not data.get("send_invite") and not data.get("password1"):
+            self.add_error("password1", "Choose a password, or send an invitation instead.")
+        return data
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.role = User.Role.STUDENT
+        if self.cleaned_data.get("send_invite"):
+            user.set_unusable_password()  # they choose one from the invitation link
         if commit:
             user.save()
         return user
