@@ -27,7 +27,7 @@ def invite_url(user) -> str:
 
 
 def invite_email(user, link: str | None = None) -> EmailMessage:
-    context = {"user": user, "link": link or invite_url(user), "login_url": site_url(reverse("login"))}
+    context = {"user": user, "link": link or invite_url(user)}
     body = render_to_string("accounts/emails/invite.txt", context)
     return EmailMessage(SUBJECT, body, settings.DEFAULT_FROM_EMAIL, [user.email], reply_to=tutor_emails())
 

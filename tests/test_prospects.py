@@ -349,7 +349,9 @@ def test_invited_student_chooses_their_own_password(tutor, mailoutbox):
     student = User.objects.get(username="mia")
     assert not student.has_usable_password() and mailoutbox[0].to == ["mia@example.com"]
     c = client_for()
+    assert "Your username" not in mailoutbox[0].body
     form_url = c.get(link_path(mailoutbox[0], "/welcome/")).url  # Django swaps the token for a session
+    assert f"<b>{student.username}</b>" in c.get(form_url).content.decode()
     res = c.post(form_url, {"new_password1": "a-Long-pass-123", "new_password2": "a-Long-pass-123"})
     student.refresh_from_db()
     assert res.url == "/" and student.check_password("a-Long-pass-123")

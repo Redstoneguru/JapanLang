@@ -6,10 +6,5 @@ Your account for Japanese lessons is ready. Choose your password here:
 
 The link works for 7 days. After that, just reply to this email and I'll send a new one.
 
-Your username is: {{ user.username }}
-Log in any time at {{ login_url }}
-
-Inside you'll find your lessons, flashcards for practising between lessons, and our shared lesson notes.
-
 See you in class!
 {% endautoescape %}
