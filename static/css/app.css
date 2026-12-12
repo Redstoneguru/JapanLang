@@ -510,3 +510,7 @@ label.check input { width: auto; margin-top: .2rem; }
 #prospect-table .tag.group-to_decide { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 #prospect-table .tag.group-upcoming { background: var(--good-soft); color: var(--good); border-color: transparent; }
 #prospect-table .tag { white-space: nowrap; }
+
+/* Form fields switched off by a tick box (static/js/toggle_fields.js) */
+.field.is-disabled { opacity: .45; }
+.field.is-disabled input { background: var(--paper); cursor: not-allowed; }

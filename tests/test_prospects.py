@@ -358,6 +358,11 @@ def test_invited_student_chooses_their_own_password(tutor, mailoutbox):
     assert c.get("/").status_code == 200  # logged in
 
 
+def test_ticking_the_invitation_greys_out_the_password_boxes(tutor):
+    page = client_for(tutor).get("/students/").content.decode()
+    assert 'data-disables="#id_password1, #id_password2"' in page and "js/toggle_fields.js" in page
+
+
 def test_invitation_needs_an_email_and_no_invitation_needs_a_password(tutor):
     c = client_for(tutor)
     c.post("/students/", {"username": "mia", "send_invite": "on"})

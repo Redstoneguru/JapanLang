@@ -21,6 +21,8 @@ class StudentCreateForm(UserCreationForm):
         for name in ("password1", "password2"):
             self.fields[name].required = False
             self.fields[name].help_text = "Only if you're not sending an invitation."
+        # Ticking "send an invitation" greys out the password boxes (static/js/toggle_fields.js).
+        self.fields["send_invite"].widget.attrs["data-disables"] = "#id_password1, #id_password2"
 
     def clean(self):
         data = super().clean()
