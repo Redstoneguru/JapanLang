@@ -174,14 +174,14 @@ REST_FRAMEWORK = {
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 
 # Email (lesson confirmations and reminders). Without EMAIL_HOST, emails are
-# printed to the server log instead of being sent.
+# printed to the server log instead of being sent (decoded, so links can be clicked).
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_BACKEND = (
-    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend"
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "config.mail.ReadableConsoleBackend"
 )
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "JapanLang <lessons@localhost>")
 
