@@ -247,14 +247,36 @@ def test_booking_questions_are_saved_and_shown(hours, tutor, mailoutbox):
     assert "Level: I know some hiragana or katakana" in to_tutor.body and "Goals: Travel" in to_tutor.body
 
 
-def test_prospects_page_sections(hours, tutor):
-    confirmed(at(2, 16), now=at(1, 9))
+def prospect_page(tutor, now=at(3, 9)):
+    with patch("django.utils.timezone.now", return_value=now):
+        return client_for(tutor).get("/prospects/")
+
+
+def test_prospects_table_rows_are_grouped_and_ordered(hours, tutor):
+    confirmed(at(2, 16), now=at(1, 9))  # Mia: trial has passed
     confirmed(at(4, 16), email="ben@example.com", name="Ben")
-    book(at(4, 17), email="cat@example.com", name="Cat")  # unconfirmed: not shown
-    with patch("django.utils.timezone.now", return_value=at(3, 9)):
-        page = client_for(tutor).get("/prospects/").content.decode()
-    decide, upcoming = page.index("Waiting for your decision"), page.index("Upcoming trials")
-    assert decide < page.index("Mia") < upcoming < page.index("Ben") and "Cat" not in page
+    confirmed(at(1, 17), now=at(1, 9) - timedelta(days=1), email="eva@example.com", name="Eva")
+    Prospect.objects.filter(name="Eva").update(status=Prospect.Status.ATTENDED)
+    BookingService().cancel(confirmed(at(4, 17), email="ivy@example.com", name="Ivy"))
+    book(at(4, 18), email="cat@example.com", name="Cat")  # unconfirmed: not shown
+    rows = prospect_page(tutor).context["rows"]
+    assert [(r["name"], r["group"]) for r in rows] == [
+        ("Mia", "to_decide"), ("Ben", "upcoming"), ("Eva", "decided"), ("Ivy", "cancelled")]
+    assert rows[0]["url"].startswith("/prospects/") and rows[3]["trial"] is None
+
+
+def test_prospects_table_opens_on_the_groups_that_need_attention(hours, tutor):
+    confirmed(at(4, 16))
+    filters = prospect_page(tutor).context["filters"]
+    assert [(f["key"], f["count"], f["checked"]) for f in filters] == [
+        ("to_decide", 0, True), ("upcoming", 1, True), ("decided", 0, False), ("cancelled", 0, False)]
+
+
+def test_prospects_page_loads_the_table_and_escapes_names(hours, tutor):
+    confirmed(at(4, 16), name="<script>alert(1)</script>")
+    page = prospect_page(tutor).content.decode()
+    assert "dist/prospects.js" in page and 'id="prospect-rows"' in page
+    assert "<script>alert(1)" not in page and "\\u003Cscript\\u003E" in page
 
 
 def test_tutor_sets_status_and_notes(hours, tutor):

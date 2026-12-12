@@ -71,8 +71,9 @@ def confirmed_prospects(now: datetime):
 
 
 def prospect_sections(now: datetime) -> dict:
-    """Upcoming trials, past trials still waiting for the tutor's decision, and everyone else."""
-    sections = {"upcoming": [], "to_decide": [], "others": []}
+    """Upcoming trials, past trials waiting for the tutor's decision, people already
+    decided on, and people who cancelled without booking again."""
+    sections = {"upcoming": [], "to_decide": [], "decided": [], "cancelled": []}
     for p in confirmed_prospects(now).order_by("-created_at"):
         sections[_section(p)].append(p)
     sections["upcoming"].sort(key=lambda p: p.next_trial)
@@ -82,9 +83,9 @@ def prospect_sections(now: datetime) -> dict:
 def _section(p: Prospect) -> str:
     if p.next_trial:
         return "upcoming"
-    if p.status == Prospect.Status.NEW and p.last_trial:
-        return "to_decide"
-    return "others"
+    if p.status != Prospect.Status.NEW:
+        return "decided"
+    return "to_decide" if p.last_trial else "cancelled"
 
 
 # ---------- clearing out ----------

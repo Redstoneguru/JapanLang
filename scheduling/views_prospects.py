@@ -8,13 +8,15 @@ from django.utils import timezone
 from .email_preview import all_previews
 from .forms import ProspectForm
 from .models import Lesson
-from .prospects import confirmed_prospects, prospect_sections
+from .prospect_table import ProspectTable
+from .prospects import confirmed_prospects
 from .views_tutor import tutor_page
 
 
 @tutor_page
 def prospect_list(request):
-    return render(request, "scheduling/prospect_list.html", prospect_sections(timezone.now()))
+    table = ProspectTable(timezone.now())
+    return render(request, "scheduling/prospect_list.html", {"rows": table.rows(), "filters": table.filters()})
 
 
 @tutor_page

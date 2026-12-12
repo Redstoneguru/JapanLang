@@ -473,7 +473,6 @@ input[type=time], input[type=datetime-local], input[type=number], input[type=url
 .email-group + .email-group { margin-top: 2rem; }
 label.check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 500; cursor: pointer; }
 label.check input { width: auto; margin-top: .2rem; }
-.prospect-table { table-layout: fixed; }
 
 /* Trial booked page */
 .booked-hero { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.25rem; }
@@ -488,3 +487,26 @@ label.check input { width: auto; margin-top: .2rem; }
 .trial-section p:last-child { margin-bottom: 0; }
 .steps, .ready-list { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; }
 .steps li::marker { color: var(--accent); font-weight: 700; }
+
+/* Prospects table (Tabulator, simple theme) in the site's colours */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.table-tools { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.group-filters { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; border: 0; padding: 0; margin: 0; }
+.group-filters label.check { align-items: center; }
+.group-filters input { margin-top: 0; }
+#prospect-search { max-width: 260px; }
+#prospect-table.tabulator { font-family: inherit; font-size: .95rem; background: transparent; border: 0; }
+#prospect-table .tabulator-header { background: transparent; border-bottom: 1px solid var(--line); color: var(--ink-soft); font-weight: 600; }
+#prospect-table .tabulator-header .tabulator-col { background: transparent; border-right: 0; }
+#prospect-table .tabulator-tableholder .tabulator-table { background: transparent; color: var(--ink); }
+#prospect-table .tabulator-row { background: transparent; border-bottom: 1px solid var(--line); }
+#prospect-table .tabulator-row.tabulator-row-even { background: transparent; }
+#prospect-table .tabulator-row:hover { background: var(--paper); }
+#prospect-table .tabulator-cell { border-right: 0; padding: .6rem .5rem; white-space: normal; }
+#prospect-table .tabulator-placeholder-contents { color: var(--ink-faint); font-weight: 400; font-size: .95rem; }
+#prospect-table .tabulator-footer { background: transparent; border-top: 0; color: var(--ink-soft); }
+#prospect-table .tabulator-page { border-radius: 6px; }
+#prospect-table .tabulator-page.active { color: var(--accent); }
+#prospect-table .tag.group-to_decide { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+#prospect-table .tag.group-upcoming { background: var(--good-soft); color: var(--good); border-color: transparent; }
+#prospect-table .tag { white-space: nowrap; }

@@ -1,23 +1,32 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Prospects{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>Prospects</h1><p class="muted">People who booked a free trial and confirmed their email.</p></div>
   <div class="row"><a class="btn" href="{% url 'email_previews' %}">Preview emails</a></div>
 </div>
-<section class="stack">
-  <div class="panel">
-    <h2>Waiting for your decision</h2>
-    <p class="faint">Their trial has happened. Mark how it went, or create a student account for them.</p>
-    {% include "scheduling/_prospect_rows.html" with people=to_decide empty="Nobody right now." %}
+<div class="panel">
+  <div class="table-tools">
+    <fieldset class="group-filters">
+      <legend class="sr-only">Show</legend>
+      {% for f in filters %}
+        <label class="check"><input type="checkbox" name="group" value="{{ f.key }}"{% if f.checked %} checked{% endif %}> {{ f.label }} <span class="faint">({{ f.count }})</span></label>
+      {% endfor %}
+    </fieldset>
+    <input type="search" id="prospect-search" placeholder="Search name or email" aria-label="Search name or email">
   </div>
-  <div class="panel">
-    <h2>Upcoming trials</h2>
-    {% include "scheduling/_prospect_rows.html" with people=upcoming empty="No trials booked." %}
-  </div>
-  <div class="panel">
-    <h2>Everyone else</h2>
-    {% include "scheduling/_prospect_rows.html" with people=others empty="Nobody yet." %}
-  </div>
-</section>
+  <div id="prospect-table"></div>
+  <noscript><p class="faint">This table needs JavaScript.</p></noscript>
+</div>
+{{ rows|json_script:"prospect-rows" }}
+{% endblock %}
+{% block scripts %}
+<link rel="stylesheet" href="{% static 'dist/prospects.css' %}">
+<script type="module">
+  import { mountProspectTable } from "{% static 'dist/prospects.js' %}";
+  mountProspectTable(document.getElementById("prospect-table"), JSON.parse(document.getElementById("prospect-rows").textContent), {
+    groups: document.querySelectorAll(".group-filters input"), search: document.getElementById("prospect-search"),
+  });
+</script>
 {% endblock %}
