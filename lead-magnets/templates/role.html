@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block styles %}
+.vs-cover { position: absolute; left: 0; right: 0; top: 0; height: 190mm; display: grid; grid-template-columns: 1fr 1fr; }
+.vs-side { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10mm; }
+.vs-side.manga { background: var(--ink); }
+.vs-side.manga .speedlines { inset: -30%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.14) 0 .7deg, transparent .7deg 4deg); -webkit-mask: radial-gradient(circle, transparent 22%, #000 55%); mask: radial-gradient(circle, transparent 22%, #000 55%); }
+.vs-side .label { position: absolute; top: 12mm; font-family: var(--display); font-size: 12pt; letter-spacing: .12em; padding: 1mm 4mm; border-radius: 10mm; z-index: 2; }
+.vs-side.manga .label { background: var(--red); color: #fff; }
+.vs-side.real .label { background: var(--ink); color: #fff; }
+.vs-side .bubble { font-family: var(--sans); font-weight: 900; font-size: 19pt; z-index: 2; padding: 9mm 8mm; line-height: 1.25; }
+.vs-side .bubble.small-b { font-size: 13pt; padding: 6mm 7mm; margin-top: 12mm; }
+.vs-side .gloss { z-index: 2; margin-top: 9mm; font-size: 10pt; font-weight: 700; text-align: center; }
+.vs-side.manga .gloss { color: #e9e1d5; }
+.vs-side.real .gloss { color: var(--ink-soft); }
+.vs-side .stamp { z-index: 2; margin-top: 4mm; }
+.vs-badge { position: absolute; left: 50%; top: 92mm; transform: translate(-50%, -50%) rotate(-8deg); width: 24mm; height: 24mm; border-radius: 50%; background: var(--red); color: #fff; font-family: var(--display); font-size: 20pt; display: flex; align-items: center; justify-content: center; border: .9mm solid var(--paper); box-shadow: 0 0 0 .8mm var(--ink); z-index: 3; }
+
+.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 4mm 0 7mm; }
+.type { padding: 4mm; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2mm; }
+.type .face { width: 20mm; height: 20mm; border-radius: 50%; border: .6mm solid var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17pt; background-color: #fff6f0; }
+.type .who { font-weight: 900; font-size: 10pt; }
+.type .line { font-weight: 700; font-size: 10pt; }
+.type .en { font-size: 7.5pt; color: var(--ink-soft); }
+.legend-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.legend-row .panel { padding: 4mm 5mm; display: flex; flex-direction: column; gap: 2mm; align-items: flex-start; box-shadow: 1mm 1mm 0 var(--ink); border-width: .55mm; }
+.legend-row p { margin: 0; font-size: 8.5pt; color: var(--ink-soft); }
+
+.fact { display: flex; gap: 5mm; align-items: center; padding: 4.5mm 6mm; margin-top: 6mm; }
+.fact .num { font-family: var(--display); color: var(--red); font-size: 24pt; line-height: 1; white-space: nowrap; }
+.fact p { margin: 0; font-size: 9.5pt; }
+.rule { display: flex; gap: 5mm; align-items: center; margin-top: 6mm; padding: 5mm 6mm; background: var(--ink); color: #fff; border-radius: 2mm; }
+.rule .big { font-weight: 900; font-size: 26pt; line-height: 1; color: #f3a37c; white-space: nowrap; }
+.rule p { margin: 0; font-size: 11pt; }
+
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 4mm; }
+.compare .side h3 { display: flex; gap: 2mm; align-items: center; margin-bottom: 2.5mm; }
+.compare .bubble { font-family: var(--sans); font-weight: 900; font-size: 13pt; padding: 4.5mm 6mm; margin-bottom: 6.5mm; }
+.compare .bubble small { display: block; font-weight: 500; font-size: 8.5pt; color: var(--ink-soft); margin-top: 1mm; }
+.bubble.dark { background: var(--ink); color: #fff; }
+.bubble.dark::after { background: var(--ink); }
+.bubble.dark small { color: #c9c0b4 !important; }
+
+.endings { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; flex: 1; grid-auto-rows: 1fr; }
+.ending { padding: 4mm 5mm; display: grid; grid-template-columns: 28mm 1fr; gap: 4mm; align-items: center; box-shadow: 1mm 1mm 0 var(--ink); border-width: .55mm; }
+.ending .form { font-weight: 900; font-size: 15pt; color: var(--red); text-align: center; line-height: 1.1; }
+.ending .ex { font-weight: 900; font-size: 11pt; }
+.ending .ex small { font-weight: 500; font-size: 8pt; color: var(--ink-soft); margin-left: 1.5mm; }
+.ending .who { font-size: 8pt; color: var(--ink-soft); margin: .8mm 0 1.6mm; }
+.ending .real { font-size: 8.5pt; margin-top: 1.4mm; }
+
+.trans { display: flex; flex-direction: column; gap: 4.5mm; flex: 1; justify-content: space-between; }
+.trans-row { display: grid; grid-template-columns: 1fr 12mm 1fr; align-items: center; }
+.trans-row .card { padding: 5.5mm 6mm; border-radius: 2mm; border: .55mm solid var(--ink); }
+.trans-row .card .jp { font-weight: 900; font-size: 13pt; }
+.trans-row .card .en { font-size: 9pt; margin-top: 1mm; }
+.trans-row .card.m { background: var(--ink); color: #fff; }
+.trans-row .card.m .en { color: #c9c0b4; }
+.trans-row .card.r { background: var(--card); box-shadow: 1mm 1mm 0 var(--ink); }
+.trans-row .card.r .en { color: var(--ink-soft); }
+.trans-row .arrow { text-align: center; font-family: var(--display); font-size: 16pt; color: var(--red); }
+.trans-head { display: grid; grid-template-columns: 1fr 12mm 1fr; margin-bottom: 1mm; }
+.trans-head span { font-size: 7.5pt; letter-spacing: .14em; font-weight: 700; text-transform: uppercase; color: var(--ink-faint); }
+
+.risky { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; margin: 3mm 0 8mm; }
+.risky .panel { padding: 4mm 5mm; box-shadow: 1mm 1mm 0 var(--red); border-color: var(--red); border-width: .55mm; }
+.risky .w { font-weight: 900; font-size: 15pt; }
+.risky .w small { font-weight: 500; font-size: 8.5pt; color: var(--ink-soft); margin-left: 2mm; }
+.risky p { margin: 1.2mm 0 0; font-size: 8.8pt; color: var(--ink-soft); }
+.safe-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; }
+.safe-grid .panel { padding: 3.5mm 4mm; box-shadow: 1mm 1mm 0 var(--green); border-color: var(--green); border-width: .55mm; position: relative; }
+.safe-grid .w { font-weight: 900; font-size: 13pt; }
+.safe-grid .m { font-size: 8pt; color: var(--ink-soft); }
+.safe-grid .rank { position: absolute; right: 2.5mm; top: 2mm; font-family: var(--display); font-size: 8pt; color: var(--green); }
+
+.quiz-lines { display: flex; flex-direction: column; gap: 9mm; margin-top: 4mm; }
+.contents { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 8mm; margin-top: 4mm; }
+.contents .item { display: flex; align-items: baseline; gap: 3mm; padding: 2.4mm 0; border-bottom: .3mm dashed var(--line); font-weight: 700; font-size: 10pt; }
+.contents .item .n { font-family: var(--display); color: var(--red); font-size: 10pt; width: 6mm; }
+.contents .item .pg { margin-left: auto; color: var(--ink-faint); font-family: var(--display); font-size: 9pt; }
+.try { margin-top: 5mm; padding: 4mm 6mm; }
+.try-row { display: grid; grid-template-columns: 8mm 1fr 6mm 1fr; gap: 3mm; align-items: center; padding: 1.2mm 0; border-bottom: .3mm dashed var(--line); }
+.try-row:last-of-type { border-bottom: 0; }
+.try-row .rough { font-weight: 900; font-size: 12pt; }
+.try-row .line { border-bottom: .3mm solid var(--ink-faint); height: 7mm; }
+.soften { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; margin-top: 3mm; }
+.soften .panel { padding: 3.5mm 4mm; text-align: center; box-shadow: 1mm 1mm 0 var(--ink); border-width: .55mm; }
+.soften .from { font-weight: 900; font-size: 13pt; color: var(--red); text-decoration: line-through; text-decoration-thickness: .4mm; }
+.soften .to { font-weight: 900; font-size: 15pt; color: var(--green); }
+.soften .arrow { font-size: 9pt; color: var(--ink-faint); }
+.soften .gl { font-size: 7.5pt; color: var(--ink-soft); }
+.bonus { margin-top: 10mm; padding: 5mm 6mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: center; }
+.bonus .line { border-bottom: .3mm solid var(--ink-faint); height: 9mm; }
+.quiz-line { display: grid; grid-template-columns: 10mm 1fr 30mm; gap: 4mm; align-items: center; }
+.quiz-line .bubble { font-family: var(--sans); font-weight: 900; font-size: 15pt; text-align: left; padding: 5mm 8mm; }
+.quiz-line .write-line { max-width: none; }
+.speakers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-top: 12mm; }
+.speakers .panel { padding: 4mm; display: flex; gap: 3mm; align-items: center; font-weight: 700; font-size: 9.5pt; box-shadow: 1mm 1mm 0 var(--ink); border-width: .55mm; }
+{% endblock %}
+
+{% block pages %}
+{# ---------- 1. cover ---------- #}
+<section class="page cover">
+  <div class="bg halftone"></div>
+  <div class="vs-cover">
+    <div class="vs-side manga">
+      <div class="speedlines"></div>
+      <span class="label">MANGA</span>
+      <div class="bubble">拙者は侍で<br>ござる！</div>
+      <div class="gloss">"I am a samurai, I shall!"</div>
+      <div class="bubble small-b">貴様、何者だ！</div>
+      <div class="gloss">"Who are you, scum?!"</div>
+      <div class="stamp">{% include "_verdict.html" with v="avoid" %}</div>
+    </div>
+    <div class="vs-side real">
+      <span class="label">REAL LIFE</span>
+      <div class="bubble">私は学生<br>です。</div>
+      <div class="gloss">"I'm a student."</div>
+      <div class="bubble small-b">どちら様ですか？</div>
+      <div class="gloss">"May I ask who you are?"</div>
+      <div class="stamp">{% include "_verdict.html" with v="safe" %}</div>
+    </div>
+  </div>
+  <div class="vs-badge">VS</div>
+  <div class="cover-title">
+    <div class="kicker"><span class="jp">役割語</span> A free guide for manga readers</div>
+    <h1>Manga Japanese vs. Real Japanese</h1>
+    <p class="sub">How manga characters talk, and what real people say instead.</p>
+  </div>
+  <div class="cover-foot">
+    <span class="chip-wrap"><span class="chip">日本語</span><b>{{ brand.name }}</b></span>
+    <span>{{ brand.tutor }} · {{ brand.handle }}</span>
+  </div>
+</section>
+
+{# ---------- 2. the problem ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Start here" %}
+  <div class="ghost" style="right:-6mm;top:2mm;font-size:100pt">役割語</div>
+  <div class="kicker"><span class="jp">はじめに</span> Start here</div>
+  <h1>Manga characters don't talk like real people</h1>
+  <p class="lede"><b>役割語 (yakuwarigo)</b>, "role language", tells you instantly <b>who</b> is talking. Manga uses it like a costume.</p>
+  <div class="types">
+    <div class="panel type"><div class="face halftone-red">侍</div><div class="who">The samurai</div><div class="line">拙者…でござる</div><div class="en">"I, humble one… I shall"</div></div>
+    <div class="panel type"><div class="face halftone-red">嬢</div><div class="who">The rich girl</div><div class="line">わたくし…ですわ</div><div class="en">"I, darling… indeed"</div></div>
+    <div class="panel type"><div class="face halftone-red">俺</div><div class="who">The tough guy</div><div class="line">俺…だぜ！</div><div class="en">"Me… you got it!"</div></div>
+    <div class="panel type"><div class="face halftone-red">爺</div><div class="who">The old master</div><div class="line">わし…じゃ</div><div class="en">"I, old man… it is so"</div></div>
+  </div>
+  <p class="note"><b>The catch:</b> copy it and you'll sound like a samurai at the convenience store. This guide shows <b>what a real person would say instead</b>.</p>
+  <h2 style="margin-top:7mm">How to read this guide</h2>
+  <div class="legend-row">
+    <div class="panel">{% include "_verdict.html" with v="safe" %}<p>Real people say this. Go ahead.</p></div>
+    <div class="panel">{% include "_verdict.html" with v="careful" %}<p>Real, but only with the right people or in the right place.</p></div>
+    <div class="panel">{% include "_verdict.html" with v="avoid" %}<p>Manga only, rude, or out of date. Enjoy it on the page.</p></div>
+  </div>
+  <h2 style="margin-top:8mm">Inside</h2>
+  <div class="contents">
+    <div class="item"><span class="n">1</span>Saying "I"<span class="pg">03</span></div>
+    <div class="item"><span class="n">4</span>Endings that reveal a character<span class="pg">06</span></div>
+    <div class="item"><span class="n">2</span>Saying "you" (careful!)<span class="pg">04</span></div>
+    <div class="item"><span class="n">5</span>"Translate" manga into real life<span class="pg">07</span></div>
+    <div class="item"><span class="n">3</span>Name endings<span class="pg">05</span></div>
+    <div class="item"><span class="n">6</span>Words to watch, and words to copy<span class="pg">08</span></div>
+  </div>
+</section>
+
+{# ---------- 3. saying "I" ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label='Saying "I"' %}
+  <div class="ghost" style="right:-4mm;top:4mm;font-size:110pt">私</div>
+  <div class="kicker"><span class="jp">一人称</span> Part 1</div>
+  <h1>Saying "I"</h1>
+  <div class="tbl-wrap" style="margin-top:4mm">
+    <table class="tbl">
+      <tr><th style="width:30mm">Word</th><th>Who says it in manga</th><th>In real life</th><th style="width:25mm"></th></tr>
+      {% for r in i_words %}
+      <tr><td><span class="word">{{ r.word }}</span><span class="romaji">{{ r.romaji }}</span></td><td class="muted">{{ r.manga }}</td><td>{{ r.real }}</td><td>{% include "_verdict.html" with v=r.verdict %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="rule"><span class="big">私</span><p><b>Rule of thumb:</b> use 私 (watashi). It's never wrong.</p></div>
+  <div class="panel fact"><span class="num">#556</span><p>あたし ranks #556 in manga but only #1,594 across all Japanese media.</p></div>
+</section>
+
+{# ---------- 4. saying "you" ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label='Saying "you"' %}
+  <div class="ghost" style="right:-4mm;top:4mm;font-size:96pt">お前</div>
+  <div class="kicker"><span class="jp">二人称</span> Part 2</div>
+  <h1>Saying "you" (careful!)</h1>
+  <p class="lede">Almost every manga "you" is too rough, too cold or too old for real life.</p>
+  <div class="tbl-wrap" style="margin-top:4mm">
+    <table class="tbl">
+      <tr><th style="width:30mm">Word</th><th>In manga</th><th>In real life</th><th style="width:25mm"></th></tr>
+      {% for r in you_words %}
+      <tr><td><span class="word">{{ r.word }}</span><span class="romaji">{{ r.romaji }}</span></td><td class="muted">{{ r.manga }}</td><td>{{ r.real }}</td><td>{% include "_verdict.html" with v=r.verdict %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <h2 style="margin-top:6mm">What real people do instead: <span class="red">use your name</span></h2>
+  <div class="compare">
+    <div class="side">
+      <h3>Manga {% include "_verdict.html" with v="avoid" %}</h3>
+      <div class="bubble dark">お前は何がしたい？<small>What do YOU want to do? (rough)</small></div>
+    </div>
+    <div class="side">
+      <h3>Real life {% include "_verdict.html" with v="safe" %}</h3>
+      <div class="bubble">田中さんは何がしたいですか？<small>What would Tanaka-san like to do?</small></div>
+    </div>
+  </div>
+  <div class="panel try">
+    <h3>Try it: make these polite</h3>
+    <p class="small" style="margin:0 0 1.5mm">Hint: you can just leave "you" out.</p>
+    <div class="try-row"><span class="quiz-num">1</span><span class="rough">お前、何歳？</span><span class="red">→</span><span class="line"></span></div>
+    <div class="try-row"><span class="quiz-num">2</span><span class="rough">あんた、誰？</span><span class="red">→</span><span class="line"></span></div>
+    <div class="try-row"><span class="quiz-num">3</span><span class="rough">貴様、どこへ行く？</span><span class="red">→</span><span class="line"></span></div>
+    <p class="answer-key" style="margin-top:2mm">Answers: 1. 何歳ですか？ · 2. どちら様ですか？ · 3. どこに行きますか？</p>
+  </div>
+</section>
+
+{# ---------- 5. name endings ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Name endings" %}
+  <div class="ghost" style="right:-4mm;top:4mm;font-size:96pt">さん</div>
+  <div class="kicker"><span class="jp">敬称</span> Part 3</div>
+  <h1>Name endings</h1>
+  <p class="lede">The ending after a name shows how close you are.</p>
+  <div class="tbl-wrap" style="margin-top:4mm">
+    <table class="tbl">
+      <tr><th style="width:32mm">Ending</th><th>In manga</th><th>In real life</th><th style="width:25mm"></th></tr>
+      {% for r in name_endings %}
+      <tr><td><span class="word">{{ r.word }}</span><span class="romaji">{{ r.romaji }}</span></td><td class="muted">{{ r.manga }}</td><td>{{ r.real }}</td><td>{% include "_verdict.html" with v=r.verdict %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="grid-2" style="margin-top:7mm">
+    <div class="panel fact" style="margin:0"><span class="num">#158</span><p><b>くん</b> in manga, but #699 across all media.</p></div>
+    <div class="panel fact" style="margin:0"><span class="num">#64</span><p><b>ちゃん</b> in manga, but #157 across all media.</p></div>
+  </div>
+  <div class="rule"><span class="big">さん</span><p><b>When in doubt:</b> add さん to their family name.</p></div>
+</section>
+
+{# ---------- 6. sentence endings ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Sentence endings" %}
+  <div class="ghost" style="right:-4mm;top:4mm;font-size:96pt">ござる</div>
+  <div class="kicker"><span class="jp">語尾</span> Part 4</div>
+  <h1>Endings that reveal a character</h1>
+  <div class="endings">
+    {% for e in endings %}
+    <div class="panel ending">
+      <div class="form">{{ e.form }}</div>
+      <div>
+        <div class="ex">{{ e.example }}<small>{{ e.gloss }}</small></div>
+        <div class="who">You picture: {{ e.who }}</div>
+        {% include "_verdict.html" with v=e.verdict %}
+        <div class="real">{{ e.real }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="panel fact"><span class="num">#911</span><p><b>ござる</b> ranks #911 in manga but #1,711 across all media. Samurai are still alive and well on the page.</p></div>
+</section>
+
+{# ---------- 7. translate ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Translate it" %}
+  <div class="ghost" style="right:-4mm;top:4mm;font-size:110pt">翻訳</div>
+  <div class="kicker"><span class="jp">言い換え</span> Part 5</div>
+  <h1>"Translate" manga into real life</h1>
+  <p class="lede" style="margin-bottom:6mm">Read the left, say the right.</p>
+  <div class="trans-head"><span>Manga says</span><span></span><span>A real person says</span></div>
+  <div class="trans">
+    {% for t in translate %}
+    <div class="trans-row">
+      <div class="card m"><div class="jp">{{ t.manga }}</div><div class="en">{{ t.manga_en }}</div></div>
+      <div class="arrow">→</div>
+      <div class="card r"><div class="jp">{{ t.real }}</div><div class="en">{{ t.real_en }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------- 8. risky words + what to copy ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Words to watch" %}
+  <div class="ghost" style="right:-4mm;top:4mm;font-size:110pt">注意</div>
+  <div class="kicker"><span class="jp">注意</span> Part 6</div>
+  <h1>Words manga makes sound normal</h1>
+  <p class="lede">Fine to read. Risky to say.</p>
+  <div class="risky">
+    {% for r in risky %}
+    <div class="panel"><div class="w">{{ r.word }}<small>{{ r.romaji }} · {{ r.meaning }}</small></div><p>{{ r.why }}</p></div>
+    {% endfor %}
+  </div>
+  <h2>What you <span style="color:var(--green)">can</span> copy</h2>
+  <p class="lede" style="margin-bottom:5mm">These are everyday Japanese, and common in manga too.</p>
+  <div class="safe-grid">
+    {% for s in safe_words %}
+    <div class="panel"><span class="rank">#{{ s.rank }}</span><div class="w">{{ s.word }}</div><div class="m">{{ s.meaning }}</div></div>
+    {% endfor %}
+  </div>
+  <h2 style="margin-top:9mm">Soften a manga command</h2>
+  <p class="lede" style="margin-bottom:2mm">Add て for friends, ください for polite: 来てください.</p>
+  <div class="soften">
+    <div class="panel"><div class="from">来い</div><div class="arrow">▼</div><div class="to">来て</div><div class="gl">come here</div></div>
+    <div class="panel"><div class="from">待て</div><div class="arrow">▼</div><div class="to">待って</div><div class="gl">wait</div></div>
+    <div class="panel"><div class="from">見ろ</div><div class="arrow">▼</div><div class="to">見て</div><div class="gl">look</div></div>
+    <div class="panel"><div class="from">やめろ</div><div class="arrow">▼</div><div class="to">やめて</div><div class="gl">stop it</div></div>
+  </div>
+  <div class="spacer"></div>
+  <p class="small">Ranks: where the word comes in the Jiten manga frequency list. #1 is the most common word in manga.</p>
+</section>
+
+{# ---------- 9. quiz ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Test yourself" %}
+  <div class="ghost" style="right:-6mm;top:4mm;font-size:110pt">クイズ</div>
+  <div class="kicker"><span class="jp">クイズ</span> Test yourself</div>
+  <h1>Who's talking?</h1>
+  <p class="lede">Match each line to its speaker. Hint: look at the endings.</p>
+  <div class="quiz-lines">
+    {% for line in quiz.lines %}
+    <div class="quiz-line"><span class="quiz-num">{{ forloop.counter }}</span><div class="bubble">{{ line }}</div><span class="write-line"></span></div>
+    {% endfor %}
+  </div>
+  <div class="speakers">
+    {% for who in quiz.speakers %}
+    <div class="panel"><span class="quiz-num quiz-letter">{% cycle "A" "B" "C" "D" %}</span>{{ who }}</div>
+    {% endfor %}
+  </div>
+  <div class="panel bonus">
+    <div>
+      <h3>Bonus round</h3>
+      <p style="margin:0;font-size:9.5pt;color:var(--ink-soft)">Rewrite line 1 so you could say it to a waiter.</p>
+    </div>
+    <div><div class="line"></div><div class="line"></div></div>
+  </div>
+  <div class="spacer"></div>
+  <p class="answer-key">Answers: {{ quiz.answers }} · Bonus: お腹がすきました。</p>
+</section>
+
+{% include "_cta.html" %}
+{% endblock %}

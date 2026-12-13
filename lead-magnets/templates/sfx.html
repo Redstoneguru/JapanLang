@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block styles %}
+.cover-sfx { position: relative; width: 180mm; height: 165mm; }
+.cover-sfx span {
+  position: absolute; font-family: var(--display); color: #fff; -webkit-text-stroke: .9mm var(--ink);
+  paint-order: stroke fill; line-height: 1; white-space: nowrap;
+}
+.cover-sfx .hero { font-size: 74pt; color: var(--red); left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-7deg); text-shadow: 2mm 2mm 0 var(--ink); }
+.cover-sfx .s1 { font-size: 30pt; left: 6mm; top: 10mm; transform: rotate(-12deg); }
+.cover-sfx .s2 { font-size: 26pt; right: 2mm; top: 46mm; transform: rotate(9deg); color: var(--ink); -webkit-text-stroke: 0; }
+.cover-sfx .s3 { font-size: 24pt; left: 14mm; bottom: 14mm; transform: rotate(6deg); color: #f6c9ae; }
+.cover-sfx .s4 { font-size: 28pt; right: 4mm; bottom: 8mm; transform: rotate(-8deg); }
+.cover-sfx .romaji-tag { font-family: var(--sans); font-weight: 900; font-size: 10pt; -webkit-text-stroke: 0; color: var(--ink); background: #fff; border: .6mm solid var(--ink); padding: 1mm 3mm; border-radius: 10mm; left: 50%; top: 70%; transform: translateX(-50%) rotate(-7deg); }
+
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 2mm 0 7mm; }
+.kind { padding: 5mm 6mm 4mm; }
+.kind .term { font-family: var(--sans); font-weight: 900; font-size: 17pt; }
+.kind .term small { font-family: var(--sans); font-size: 9pt; color: var(--ink-faint); margin-left: 2mm; }
+.kind .eg { display: flex; gap: 2.5mm; flex-wrap: wrap; margin-top: 3mm; }
+.kind .eg span { font-family: var(--display); font-size: 11pt; background: var(--red-soft); color: var(--red-deep); padding: .8mm 2.5mm; border-radius: 1.2mm; }
+.patterns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 3mm 0 7mm; }
+.pattern { padding: 4mm; text-align: center; }
+.pattern .shape { font-family: var(--display); font-size: 15pt; color: var(--red); }
+.pattern .ex { font-family: var(--display); font-size: 14pt; margin: 2mm 0 1mm; }
+.pattern .means { font-weight: 700; font-size: 8.5pt; }
+.pattern .gloss { font-size: 7.5pt; color: var(--ink-soft); }
+.tips { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; }
+.tips h3 { font-size: 10pt; }
+.tips p { font-size: 8.5pt; color: var(--ink-soft); }
+.strip { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 4mm; margin-top: 8mm; flex: 1; max-height: 62mm; }
+.frame { position: relative; overflow: hidden; border: .7mm solid var(--ink); background: #fff; }
+.frame .fx { position: absolute; font-family: var(--display); color: var(--red); -webkit-text-stroke: .4mm var(--ink); paint-order: stroke fill; line-height: 1; white-space: nowrap; }
+.frame .speech { position: absolute; font-size: 8.5pt; font-weight: 700; padding: 2.5mm 4mm; border-radius: 50%; }
+.frame .speech::before, .frame .speech::after { left: 30%; }
+.frame .cap { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); color: #fff; font-size: 7.5pt; font-weight: 700; padding: 1.6mm 3mm; display: flex; justify-content: space-between; }
+.frame .cap span:last-child { color: #f3a37c; }
+.frame .door { position: absolute; left: 8mm; top: 6mm; bottom: 9mm; width: 20mm; border: .6mm solid var(--ink); border-bottom: 0; background: #efe7da; }
+.frame .door::after { content: ""; position: absolute; right: 2.5mm; top: 50%; width: 2mm; height: 2mm; border-radius: 50%; background: var(--ink); }
+.frame .mini-lines { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(31,27,23,.75) 0 .8deg, transparent .8deg 5deg); -webkit-mask: radial-gradient(circle, transparent 25%, #000 60%); mask: radial-gradient(circle, transparent 25%, #000 60%); }
+.frame .dots { position: absolute; inset: 0; }
+.legend { display: flex; flex-direction: column; gap: 2mm; align-items: flex-start; }
+
+.sfx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5mm; flex: 1; }
+.tip { padding: 5mm 6mm; display: flex; flex-direction: column; justify-content: center; background-color: #fff6f0; box-shadow: 1mm 1mm 0 var(--ink); border-width: .55mm; }
+.tip.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 6mm; }
+.tip .tip-tag { font-family: var(--display); background: var(--red); color: #fff; border: .55mm solid var(--ink); border-radius: 50%; width: 15mm; height: 15mm; flex: none; display: flex; align-items: center; justify-content: center; font-size: 9pt; transform: rotate(-8deg); margin-bottom: 2mm; }
+.tip h3 { font-size: 12pt; }
+.tip p { margin: 0; font-size: 9.5pt; color: var(--ink-soft); }
+.sfx-body .aside { font-size: 7.5pt; color: var(--ink-soft); font-style: italic; }
+.sfx-card { display: grid; grid-template-columns: 33mm 1fr; overflow: hidden; box-shadow: 1mm 1mm 0 var(--ink); border-width: .55mm; }
+.sfx-word { display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: .55mm solid var(--ink); padding: 3mm 1.5mm; text-align: center; background-color: #fff6f0; }
+.sfx-word .sfx { font-family: var(--display); color: var(--red); -webkit-text-stroke: .3mm var(--ink); paint-order: stroke fill; line-height: 1.05; font-size: 21pt; white-space: nowrap; }
+.sfx-word .sfx.len5 { font-size: 16pt; }
+.sfx-word .sfx.len6 { font-size: 13pt; }
+.sfx-word .sfx.short { font-size: 27pt; }
+.sfx-word .say { font-size: 7.5pt; font-weight: 700; color: var(--ink-soft); margin-top: 1.6mm; letter-spacing: .04em; }
+.sfx-body { padding: 2.8mm 3.5mm 3mm; display: flex; flex-direction: column; gap: 1.3mm; }
+.sfx-body .meaning { font-weight: 900; font-size: 10pt; line-height: 1.2; }
+.sfx-body .scene { font-size: 7.8pt; color: var(--ink-soft); line-height: 1.3; }
+.sfx-body .scene b { font-size: 6.5pt; letter-spacing: .1em; color: var(--red); margin-right: 1mm; }
+.sfx-body .real { display: flex; align-items: center; gap: 2mm; margin-top: auto; flex-wrap: wrap; }
+.sfx-body .ex { border-top: .25mm dashed var(--line); padding-top: 1.3mm; }
+.sfx-body .ex .jp { font-family: var(--serif); font-weight: 700; font-size: 8.6pt; }
+.sfx-body .ex .en { font-size: 7.5pt; color: var(--ink-soft); }
+.group-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6mm; }
+.group-head .count { font-family: var(--display); font-size: 9pt; color: var(--paper); background: var(--ink); padding: 1mm 3mm; border-radius: 10mm; }
+.group-ghost { right: -6mm; top: 10mm; font-size: 92pt; }
+
+.quiz-wrap { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8mm; margin-top: 4mm; }
+.quiz-sfx { display: flex; flex-direction: column; gap: 4.5mm; }
+.quiz-sfx .item { display: flex; align-items: center; gap: 3mm; padding: 4mm; }
+.quiz-sfx .item .w { font-family: var(--display); font-size: 17pt; color: var(--red); -webkit-text-stroke: .25mm var(--ink); paint-order: stroke fill; }
+.quiz-sfx .item .write-line { max-width: 14mm; }
+.scene-list .quiz-row { font-size: 10.5pt; padding: 5.2mm 0; }
+.homework { margin-top: 14mm; display: grid; grid-template-columns: 30mm 1fr; gap: 6mm; align-items: center; padding: 6mm; }
+.homework .big { font-family: var(--display); font-size: 40pt; color: var(--red); text-align: center; line-height: 1; }
+{% endblock %}
+
+{% block pages %}
+{# ---------- 1. cover ---------- #}
+<section class="page cover">
+  <div class="bg halftone"></div>
+  <div class="cover-burst"><div class="speedlines"></div></div>
+  <div class="free-badge"><span class="tiny">FREE GUIDE</span><span class="big">50</span><span class="tiny">SFX</span></div>
+  <div class="cover-art">
+    <div class="cover-sfx">
+      <span class="s1">ゴゴゴ</span>
+      <span class="s2">シーン</span>
+      <span class="hero">ドキドキ</span>
+      <span class="romaji-tag">doki doki · heart pounding</span>
+      <span class="s3">キラキラ</span>
+      <span class="s4">ガーン</span>
+    </div>
+  </div>
+  <div class="cover-title">
+    <div class="kicker"><span class="jp">擬音語</span> A free guide for manga readers</div>
+    <h1>Manga Sound Effects Decoded</h1>
+    <p class="sub">50 manga SFX, what they mean, and which ones people actually say.</p>
+  </div>
+  <div class="cover-foot">
+    <span class="chip-wrap"><span class="chip">日本語</span><b>{{ brand.name }}</b></span>
+    <span>{{ brand.tutor }} · {{ brand.handle }}</span>
+  </div>
+</section>
+
+{# ---------- 2. how they work ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="How SFX work" %}
+  <div class="ghost" style="right:-8mm;top:4mm;font-size:120pt">音</div>
+  <div class="kicker"><span class="jp">はじめに</span> Start here</div>
+  <h1>Why manga is full of these</h1>
+  <p class="lede">English has sound words like <i>bang</i>, <i>crash</i> and <i>sizzle</i>. Japanese has thousands, and it goes further: it has words for things that <b>make no sound at all</b>.</p>
+  <div class="kinds">
+    <div class="panel kind">
+      <div class="term">擬音語 <small>giongo</small></div>
+      <p style="margin:1.5mm 0 0"><b>Real sounds.</b> Bangs, knocks, rumbles and doorbells.</p>
+      <div class="eg"><span>ドーン</span><span>コンコン</span><span>ゴロゴロ</span></div>
+    </div>
+    <div class="panel kind">
+      <div class="term">擬態語 <small>gitaigo</small></div>
+      <p style="margin:1.5mm 0 0"><b>Feelings and states.</b> A racing heart, a smug grin, the "sound" of silence.</p>
+      <div class="eg"><span>ドキドキ</span><span>ニヤニヤ</span><span>シーン</span></div>
+    </div>
+  </div>
+  <p class="note">That's why a silent panel can say <b>シーン</b>: it's the feeling of quiet, not a noise.</p>
+
+  <h2 style="margin-top:6mm">Read them like a pro: 4 patterns</h2>
+  <div class="patterns">
+    {% for p in patterns %}
+    <div class="panel pattern">
+      <div class="shape">{{ p.shape }}</div>
+      <div class="ex">{{ p.example }}</div>
+      <div class="means">{{ p.means }}</div>
+      <div class="gloss">{{ p.gloss }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="tips">
+    <div>
+      <h3>Katakana or hiragana?</h3>
+      <p>Same meaning. Katakana just feels louder.</p>
+    </div>
+    <div>
+      <h3>Make it a verb</h3>
+      <p>Add <b>する</b>: ドキドキする, "my heart is pounding." Single-beat ones take <b>とする</b>: ホッとする, "to feel relieved."</p>
+    </div>
+    <div>
+      <h3>Can I say it?</h3>
+      <div class="legend">
+        {% include "_verdict.html" with v="everyday" %}
+        {% include "_verdict.html" with v="sometimes" %}
+        {% include "_verdict.html" with v="manga" %}
+      </div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="frame">
+      <div class="dots halftone"></div>
+      <div class="door"></div>
+      <div class="fx" style="right:4mm;top:8mm;font-size:17pt;transform:rotate(8deg)">コン<br>コン</div>
+      <div class="cap"><span>A real sound</span><span>擬音語</span></div>
+    </div>
+    <div class="frame">
+      <div class="mini-lines"></div>
+      <div class="bubble speech" style="left:5mm;top:5mm">Is that… them?!</div>
+      <div class="fx" style="left:50%;top:56%;transform:translate(-50%,-50%) rotate(-6deg);font-size:24pt">ドキドキ</div>
+      <div class="cap"><span>A feeling</span><span>擬態語</span></div>
+    </div>
+    <div class="frame">
+      <div class="dots halftone"></div>
+      <div class="fx" style="left:50%;top:42%;transform:translate(-50%,-50%);font-size:30pt;color:#fff;-webkit-text-stroke:.55mm var(--ink)">シーン</div>
+      <div class="cap"><span>Silence itself</span><span>擬態語</span></div>
+    </div>
+  </div>
+</section>
+
+{# ---------- 3–8. the six groups ---------- #}
+{% for g in groups %}
+<section class="page">
+  {% include "_chrome.html" with label=g.title %}
+  <div class="ghost group-ghost">{{ g.jp }}</div>
+  <div class="group-head">
+    <div>
+      <div class="kicker"><span class="jp">{{ g.jp }}</span> Part {{ forloop.counter }} of 6</div>
+      <h1 style="margin-bottom:1.5mm">{{ g.title }}</h1>
+    </div>
+    <span class="count">{{ g.items|length }} SFX</span>
+  </div>
+  <div class="sfx-grid" style="grid-template-rows: repeat({{ g.rows }}, auto){% if g.tip and g.items|length|divisibleby:2 %} min-content{% endif %}">
+    {% for s in g.items %}
+    <div class="panel sfx-card">
+      <div class="sfx-word halftone-red">
+        <span class="sfx{% if s.word|length <= 2 %} short{% elif s.word|length == 5 %} len5{% elif s.word|length >= 6 %} len6{% endif %}">{{ s.word }}</span>
+        <span class="say">{{ s.romaji }}</span>
+      </div>
+      <div class="sfx-body">
+        <div class="meaning">{{ s.meaning }}</div>
+        <div class="scene"><b>IN MANGA</b>{{ s.scene }}</div>
+        <div class="real">{% include "_verdict.html" with v=s.real %}{% if s.note %}<span class="aside">{{ s.note }}</span>{% endif %}</div>
+        {% if s.jp %}<div class="ex"><div class="jp">{{ s.jp }}</div><div class="en">{{ s.en }}</div></div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if g.tip %}
+    <div class="panel tip halftone-red{% if g.items|length|divisibleby:2 %} wide{% endif %}">
+      <span class="tip-tag">TIP</span>
+      <div><h3>{{ g.tip.heading }}</h3><p>{{ g.tip.text }}</p></div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+
+{# ---------- 9. quiz ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Test yourself" %}
+  <div class="ghost" style="right:-6mm;top:4mm;font-size:110pt">クイズ</div>
+  <div class="kicker"><span class="jp">クイズ</span> Test yourself</div>
+  <h1>Match the SFX to the scene</h1>
+  <p class="lede">Match each sound effect to a scene.</p>
+  <div class="quiz-wrap">
+    <div class="quiz-sfx">
+      {% for word in quiz.words %}
+      <div class="panel item"><span class="quiz-num">{{ forloop.counter }}</span><span class="w">{{ word }}</span><span class="write-line"></span></div>
+      {% endfor %}
+    </div>
+    <div class="scene-list">
+      {% for scene in quiz.scenes %}
+      <div class="quiz-row"><span class="quiz-num quiz-letter">{% cycle "A" "B" "C" "D" "E" "F" %}</span>{{ scene }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="panel homework">
+    <div class="big">✎</div>
+    <div>
+      <h3>Your mission</h3>
+      <p style="margin:0">Circle every sound effect on one page of your next manga. How many can you name?</p>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <p class="answer-key">Answers: {{ quiz.answers }}</p>
+</section>
+
+{% include "_cta.html" %}
+{% endblock %}

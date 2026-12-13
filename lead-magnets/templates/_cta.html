@@ -1,0 +1,19 @@
+<section class="page cta">
+  <div class="speedlines"></div>
+  {% include "_chrome.html" with label="Your next step" %}
+  <div class="kicker"><span class="jp">次へ</span> What's next</div>
+  <h1>{{ cta.title }}</h1>
+  <div class="bubble cta-bubble">{{ cta.bubble }}</div>
+  <h3 style="color:#fff">In a free 15-minute trial lesson we'll:</h3>
+  <ul class="cta-list">
+    {% for item in cta.items %}<li><span class="n">{{ forloop.counter }}</span>{{ item }}</li>{% endfor %}
+  </ul>
+  <a class="cta-button" href="https://{{ next_url }}">
+    <span class="label">Book your free trial →</span>
+    <span class="url">{{ next_url }}</span>
+  </a>
+  {% if cta.deck %}
+  <div class="cta-extra"><span class="icon">{{ cta.deck_icon }}</span><span>{{ cta.deck }} <b style="color:#fff">{{ brand.site }}</b></span></div>
+  {% endif %}
+  <p class="credit">{% if cta.credit %}{{ cta.credit }}<br>{% endif %}Made by {{ brand.tutor }} · {{ brand.handle }} · {{ brand.site }}</p>
+</section>
