@@ -19,18 +19,26 @@ The booking part is solid. For a social funnel, these are the gaps:
 | No prices anywhere | "Reply and tell me your times" puts all the work on them, and they don't know what it costs. |
 | "How they heard about you" is free text, with no link tracking | You can't tell which post brought in which student. |
 | The privacy note says details are used *only* to arrange lessons | As written, you can't legally send marketing emails to trial bookers. Leads need their own consent. |
+| Accounts only come from the tutor | Someone who wants to study on their own can't get into the flashcard app, which is the site's strongest free offer. |
 
 ## The funnel
 
 ```
-Social post ──► Free PDF page ──► Confirm email ──► PDF + "start the Hiragana deck free"
-                                                         │
-                                  2-week email sequence ◄┘
-                                         │
-                                  Free trial (existing /book/)
-                                         │
-                       Follow-up with a clear offer and prices ──► Student
+Social post ──► Free PDF page ─────┐
+                                   ├──► Confirm email ──► PDF + "set a password to start studying"
+Home page "Start learning free" ───┘            │                         │
+                                                │                  Learner account
+                                                │          (flashcards, any deck, own decks)
+                                                ▼                         │
+                                     2-week email sequence ◄──────────────┤ (emails change if they study)
+                                                │                         │ in-app nudges
+                                                ▼                         ▼
+                                           Free trial (existing /book/, pre-filled for learners)
+                                                │
+                          Follow-up with a clear offer and prices ──► Student (same account, progress kept)
 ```
+
+Everyone who comes in becomes a **Lead** first. Setting a password makes them a **Learner** as well. Learning on the app is optional, so a PDF-only lead still gets the full email sequence.
 
 ### 1. Lead magnet: "Learn Hiragana in 7 Days" (PDF)
 
@@ -50,9 +58,32 @@ Later, add more PDFs for other groups (for example "50 phrases for your Japan tr
 - A short intro to the tutor: photo, 2–3 lines, ideally a 20-second video. People sign up with a tutor, not a website.
 - Double opt-in: the PDF link goes out in the email. That confirms the address and keeps the sending reputation clean. It's the same idea as the trial confirmation.
 
-### 3. Thank-you page: the biggest advantage
+### 3. Learner accounts: the biggest advantage
 
-Offer a **free study account with just the Hiragana deck**. The site already has spaced repetition, streaks and per-student stats. Someone who studies daily on the platform for a week is a much warmer lead than someone who downloaded a PDF. The tutor can also see who is studying and write to them personally ("I saw you finished all the a/i/u/e/o cards — nice!"). That kind of message converts far better than any automated email.
+Offer a **free study account** from the thank-you page, the confirmation email and the home page. The site already has spaced repetition, streaks and per-student stats. Someone who studies daily on the platform for a week is a much warmer lead than someone who downloaded a PDF. The tutor can also see who is studying and write to them personally ("I saw you finished all the a/i/u/e/o cards — nice!"). That kind of message converts far better than any automated email.
+
+**What a learner gets:** every library deck (Hiragana, Katakana, N5 vocabulary, phrases, numbers), their own decks and card notes, and their progress page. It's free with no time limit. They start with Hiragana in "My decks", as every account does now. Decks aren't locked behind a trial: what a tutor adds is speaking and feedback, so that's what the nudges sell.
+
+**What a learner doesn't get:** Lessons, Notes (the shared lesson documents) and booking regular lessons. Those stay for paying students.
+
+**How it fits the code:**
+
+- A third role, `LEARNER`, on `User`. Pages that list students filter on `role=STUDENT`, so free sign-ups won't fill the tutor's home page or Students list. A separate **Learners** page shows who is studying, with streaks and last study date.
+- **The trial page needs a fix first.** `/book/` currently sends anyone logged in who isn't the tutor to the paid lesson booking page (`trial_book` checks `is_student`, which means "not the tutor"). Learners must get the trial page instead, with their name and email filled in. They also need to be kept out of `book_lesson` and the other student-only lesson pages.
+- **Becoming a student upgrades the same account.** Today the tutor's "new student" form always creates a new user. For a learner, it should change the role to `STUDENT` and keep all their study history, matched by email through `Prospect`.
+- Sign-up reuses what exists: the email-confirmation pattern from trial booking, its rate limit and spam trap, `suggest_username` for the username, and the welcome link for setting a password. Learners log in with their email. A "forgot password" page and "delete my account" are added for self-serve users.
+- The login page's "username your tutor gave you" wording changes to work for both kinds of user.
+
+**In-app nudges to book a trial:**
+
+| Where | Example |
+|---|---|
+| End of a study session | "28 cards today. Want to say them out loud with a tutor? Book a free 15-minute trial." |
+| Milestones | First 7-day streak, all Hiragana cards started, first Katakana session |
+| Home page banner (dismissable) | Comes back no sooner than a week after it's closed |
+| Progress page | "You're remembering 85% of your cards. A tutor can get you speaking them." |
+
+Rules: at most one nudge a day. None once their email has a trial booked or has had one (matching the existing one-trial-per-email check, unless repeat trials are on). If the weekly trial cap is reached, the nudge shows the next week with free trials instead of a dead end. Clicks are tagged `utm_source=app` so the funnel stats show which nudge worked. Learners who had a trial and didn't sign up keep their account, and the nudges are replaced by a quieter "ready for regular lessons?" link.
 
 ### 4. Email sequence (about 2 weeks, then a newsletter every week or two)
 
@@ -61,22 +92,25 @@ Offer a **free study account with just the Hiragana deck**. The site already has
 | 0 | The PDF, and "reply and tell me why you're learning Japanese" (replies also help deliverability) |
 | 1 | A quick tip: the 3 hiragana pairs everyone mixes up |
 | 3 | The tutor's story, or a student's story |
-| 5 | "Practise with the flashcards": link to the free deck |
+| 5 | Not a learner yet: "Practise with the flashcards", with a link to create the free account. Already studying: their progress so far, and what a lesson would add |
 | 7 | **Trial invitation**: what happens in the 15 minutes and what they'll leave with |
 | 10 | Student results or a testimonial, plus prices |
 | 14 | Last nudge for a trial, then switch to the newsletter |
 
 Every email ends with "Book a free trial". Stop the sequence automatically once they book.
 
+Emails and in-app nudges are one campaign, not two. A learner who sees a nudge today shouldn't also get a trial email today. Day 7 and day 14 can mention what they've studied ("you've learned 40 hiragana").
+
 ### 5. Trial → student (tighten what exists)
 
+- Learners who book from the app skip the "how did you hear about us" question: it's filled in as the app nudge they clicked.
 - Rewrite the follow-up so it makes a **specific offer**: price, what a weekly lesson includes, and "here are 3 open times this week".
 - Add two more follow-ups (day 3 and day 10) if they don't reply. Then move them back to the newsletter instead of dropping them.
 - Optionally, add online payment for a first package later. That's the next friction point after this.
 
 ### 6. Tracking
 
-Link Lead → Prospect → Student by email, carrying the UTM tags through. Then add a simple funnel view: visits → leads → confirmed → trials → students, by campaign. That shows which posts actually bring in paying students, not just likes.
+Link Lead → Learner → Prospect → Student by email, carrying the UTM tags through. Then add a simple funnel view: visits → leads → confirmed → learners (and how many studied in their first week) → trials → students, by campaign. That shows which posts actually bring in paying students, not just likes.
 
 ## Sizing it
 
@@ -84,17 +118,19 @@ These are rough industry rules of thumb, not guarantees. Warm social traffic mig
 
 **4 new students a month ≈ 10 trials ≈ 250–300 new subscribers ≈ about 1,000–1,200 page visits.**
 
+There is no good public benchmark for how many learners book a trial. Measure it: if learners book noticeably more often than PDF-only leads, push the free account harder in posts and emails.
+
 The weekly trial cap (`max_trials_per_week`) is the safety valve if a post takes off.
 
 ## Build or buy
 
-- **Buy** (MailerLite or Kit, with free plans for the first ~1,000 subscribers): live in a weekend and a good way to test whether the PDF pulls people in. The catch is that leads don't link to Prospects or Students, and there's no free study account.
-- **Build into the site** (recommended once the PDF has proven itself): a new `leads` app with `LeadMagnet`, `Lead` (UTM tags, consent, unsubscribe), `EmailStep`, a management command on the existing 15-minute cron, and a link to `Prospect` by email. Send marketing email through a separate stream (Postmark broadcast, SES or Resend) with SPF/DKIM/DMARC. Include an unsubscribe link and a postal address to meet anti-spam law. Also update the privacy note on the booking page.
+- **Buy** (MailerLite or Kit, with free plans for the first ~1,000 subscribers): live in a weekend and a good way to test whether the PDF pulls people in. The catch is that leads don't link to Prospects or Students. Learner accounts still work, because they live on the site: the welcome email can link to the sign-up page, but the email tool won't know who studies, so emails can't change for learners.
+- **Build into the site** (recommended once the PDF has proven itself): a new `leads` app with `LeadMagnet`, `Lead` (UTM tags, consent, unsubscribe), `EmailStep`, a management command on the existing 15-minute cron, and a link to `Prospect` by email. Send marketing email through a separate stream (Postmark broadcast, SES or Resend) with SPF/DKIM/DMARC. Include an unsubscribe link and a postal address to meet anti-spam law. Also update the privacy note on the booking page, and add one for learner sign-up. Creating an account allows account emails only (confirmation, password reset). Marketing emails still need the separate checkbox. In-app nudges need no extra consent.
 
 ## Order of work
 
 1. Public home page plus PDF landing page. This alone stops social traffic hitting a login screen.
-2. Email sequence.
-3. Free Hiragana study account.
-4. Better post-trial offer.
+2. Learner accounts and in-app nudges, including the `/book/` fix. Moved ahead of the email sequence: it only needs the email setup that already exists, and it gives the sequence something to point to.
+3. Email sequence (with the learner and non-learner versions of day 5).
+4. Better post-trial offer, and upgrading a learner to a student.
 5. Funnel stats.
