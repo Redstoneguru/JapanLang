@@ -42,7 +42,7 @@ def test_only_the_tutor_can_do_it(learner, student):
     assert upgrade(student, learner).status_code == 403
 
 
-def test_making_a_prospect_a_student_finds_their_existing_learner_account(tutor, learner):
+def test_making_a_prospect_a_student_says_it_will_use_their_learner_account(tutor, learner):
     prospect = Prospect.objects.create(name="Mia", email="mia@example.com")
-    response = client_for(tutor).get(reverse("student_list") + f"?prospect={prospect.pk}")
-    assert response.url == reverse("student_detail", args=[learner.pk])
+    page = client_for(tutor).get(reverse("student_list") + f"?prospect={prospect.pk}").content.decode()
+    assert "already have a free flashcard account" in page and 'value="mia@example.com"' in page

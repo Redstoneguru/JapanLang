@@ -1,48 +1,24 @@
 from django import forms
 from django.contrib.auth import password_validation
-from django.contrib.auth.forms import UserCreationForm
 
 from flashcards.models import Deck
 
 from .models import User
 
 
-class StudentCreateForm(UserCreationForm):
-    """A new student. Either email them an invitation to choose their own password, or set one here."""
+class AddStudentForm(forms.Form):
+    """A new student: just their name and email. They log in with the email."""
 
-    send_invite = forms.BooleanField(
-        required=False, initial=True, label="Email them an invitation to choose their own password",
-    )
-    field_order = ["username", "email", "send_invite", "password1", "password2"]
+    name = forms.CharField(max_length=150)
+    email = forms.EmailField(help_text="They log in with this. If it already has a free flashcard account, "
+                                       "that account becomes a student account and keeps its progress.")
 
-    class Meta:
-        model = User
-        fields = ("username", "email")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for name in ("password1", "password2"):
-            self.fields[name].required = False
-            self.fields[name].help_text = "Only if you're not sending an invitation."
-        # Ticking "send an invitation" greys out the password boxes (static/js/toggle_fields.js).
-        self.fields["send_invite"].widget.attrs["data-disables"] = "#id_password1, #id_password2"
-
-    def clean(self):
-        data = super().clean()
-        if data.get("send_invite") and not data.get("email"):
-            self.add_error("email", "Add their email to send an invitation.")
-        elif not data.get("send_invite") and not data.get("password1"):
-            self.add_error("password1", "Choose a password, or send an invitation instead.")
-        return data
-
-    def save(self, commit=True):
-        user = super().save(commit=False)
-        user.role = User.Role.STUDENT
-        if self.cleaned_data.get("send_invite"):
-            user.set_unusable_password()  # they choose one from the invitation link
-        if commit:
-            user.save()
-        return user
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        taken = User.objects.filter(email__iexact=email).exclude(role=User.Role.LEARNER).first()
+        if taken:
+            raise forms.ValidationError(f"{taken.name} already uses this email.")
+        return email
 
 
 class StudentNotesForm(forms.ModelForm):

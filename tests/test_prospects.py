@@ -228,9 +228,8 @@ def test_an_unconfirmed_booking_cannot_change_someones_details(hours):
 def test_conversion_moves_every_trial_and_the_time_zone(hours, tutor):
     lesson = confirmed(at(2, 16))
     c = client_for(tutor)
-    c.post("/students/", {"username": "mia", "email": "mia@example.com", "send_invite": "on",
-                          "prospect": lesson.prospect.pk})
-    student = User.objects.get(username="mia")
+    c.post("/students/", {"name": "Mia", "email": "mia@example.com", "prospect": lesson.prospect.pk})
+    student = User.objects.get(email="mia@example.com")
     lesson.refresh_from_db()
     assert lesson.student == student and student.time_zone == "Europe/London"
     assert Prospect.objects.get().status == Prospect.Status.STUDENT
@@ -345,29 +344,30 @@ def test_emails_to_prospects_reply_to_the_tutor(hours, tutor, mailoutbox):
 
 # ---------- 9. invitations ----------
 def test_invited_student_chooses_their_own_password(tutor, mailoutbox):
-    client_for(tutor).post("/students/", {"username": "mia", "email": "mia@example.com", "send_invite": "on"})
-    student = User.objects.get(username="mia")
+    client_for(tutor).post("/students/", {"name": "Mia", "email": "mia@example.com"})
+    student = User.objects.get(email="mia@example.com")
     assert not student.has_usable_password() and mailoutbox[0].to == ["mia@example.com"]
     c = client_for()
     assert "Your username" not in mailoutbox[0].body
     form_url = c.get(link_path(mailoutbox[0], "/welcome/")).url  # Django swaps the token for a session
-    assert f"<b>{student.username}</b>" in c.get(form_url).content.decode()
+    assert "your email, <b>mia@example.com</b>" in c.get(form_url).content.decode()
     res = c.post(form_url, {"new_password1": "a-Long-pass-123", "new_password2": "a-Long-pass-123"})
     student.refresh_from_db()
     assert res.url == "/" and student.check_password("a-Long-pass-123")
     assert c.get("/").status_code == 200  # logged in
 
 
-def test_ticking_the_invitation_greys_out_the_password_boxes(tutor):
+def test_the_add_student_form_asks_only_for_a_name_and_an_email(tutor):
     page = client_for(tutor).get("/students/").content.decode()
-    assert 'data-disables="#id_password1, #id_password2"' in page and "js/toggle_fields.js" in page
+    assert 'name="name"' in page and 'name="email"' in page
+    assert 'name="username"' not in page and 'name="password1"' not in page
 
 
-def test_invitation_needs_an_email_and_no_invitation_needs_a_password(tutor):
+def test_adding_a_student_needs_both_a_name_and_an_email(tutor, mailoutbox):
     c = client_for(tutor)
-    c.post("/students/", {"username": "mia", "send_invite": "on"})
-    c.post("/students/", {"username": "ben", "email": "ben@example.com"})
-    assert not User.objects.filter(username__in=["mia", "ben"]).exists()
+    c.post("/students/", {"name": "Mia"})
+    c.post("/students/", {"email": "ben@example.com"})
+    assert not User.objects.filter(role=User.Role.STUDENT).exists() and not mailoutbox
 
 
 # ---------- 10. privacy, clean-up, email previews ----------

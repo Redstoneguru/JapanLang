@@ -481,12 +481,10 @@ def test_convert_prospect_to_student(hours, tutor):
     lesson = book_confirmed_trial(at(2, 16))
     c = client_for(tutor)
     page = c.get(f"/students/?prospect={lesson.prospect.pk}").content.decode()
-    assert 'value="mia"' in page and 'value="mia@example.com"' in page
-    c.post("/students/", {"username": "mia", "email": "mia@example.com",
-                          "password1": "a-Long-pass-123", "password2": "a-Long-pass-123",
-                          "prospect": lesson.prospect.pk})  # no invitation: the tutor sets the password
+    assert 'value="Mia"' in page and 'value="mia@example.com"' in page  # prefilled from the booking
+    c.post("/students/", {"name": "Mia", "email": "mia@example.com", "prospect": lesson.prospect.pk})
     lesson.refresh_from_db()
-    assert lesson.student.username == "mia" and Prospect.objects.get().student == lesson.student
+    assert lesson.student.email == "mia@example.com" and Prospect.objects.get().student == lesson.student
 
 
 # ---------- reminders & home pages ----------

@@ -747,7 +747,6 @@ def test_new_students_have_no_name_field(tutor, student):
     c = client_for(tutor)
     assert 'name="display_name"' not in c.get("/students/").content.decode()
     assert 'name="display_name"' not in c.get(f"/students/{student.pk}/").content.decode()
-    c.post("/students/", {"username": "kenji", "email": "", "display_name": "Ignored",
-                          "password1": "a-Long-pass-123", "password2": "a-Long-pass-123"})
-    kenji = User.objects.get(username="kenji")
-    assert kenji.display_name == "" and kenji.name == "kenji"  # shown by username
+    c.post("/students/", {"name": "Kenji", "email": "kenji@example.com", "display_name": "Ignored"})
+    kenji = User.objects.get(email="kenji@example.com")
+    assert kenji.display_name == "" and kenji.name == "Kenji"  # shown by the name the tutor typed

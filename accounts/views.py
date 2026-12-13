@@ -15,18 +15,16 @@ from leads.limits import RateLimit
 from leads.showcase import library_decks
 from leads.models import FunnelCount
 from scheduling.models import Prospect
-from scheduling.prospects import convert_prospect
 from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
-from .forms import DeckPickForm, LearnerSignupForm, SettingsForm, StudentCreateForm, StudentNotesForm
+from .forms import AddStudentForm, DeckPickForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
-from .invites import send_invite
 from .learners import learner_with_email, make_student, sign_up
 from .models import User
 from .permissions import tutor_required
+from .student_accounts import add_student
 from .trial_cards import TrialCards, trial_card_json
-from .usernames import suggest_username
 
 SIGNUPS = RateLimit("learner-signups", per_hour=5)
 
@@ -34,34 +32,23 @@ SIGNUPS = RateLimit("learner-signups", per_hour=5)
 @login_required
 @tutor_required
 def student_list(request):
-    students = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "display_name", "username")
+    """Everyone who studies here, and the form to add a student (prefilled from a trial booking)."""
     prospect = _prospect_from(request)
-    learner = learner_with_email(prospect.email) if prospect else None
-    if learner:
-        messages.info(request, f"{learner.name} already has a free flashcard account. Make them a student here.")
-        return redirect("student_detail", pk=learner.pk)
-    form = StudentCreateForm(request.POST or None, initial=_prospect_initial(prospect))
+    form = AddStudentForm(request.POST or None, initial=_prospect_initial(prospect))
     if request.method == "POST" and form.is_valid():
-        student = _create_student(form, prospect)
-        messages.success(request, _created_message(student, form.cleaned_data["send_invite"]))
-        return redirect("student_detail", pk=student.pk)
-    context = {"rows": students_overview(students), "form": form, "prospect": prospect}
-    return render(request, "accounts/student_list.html", context)
+        added = add_student(form.cleaned_data["name"], form.cleaned_data["email"], prospect)
+        messages.success(request, added.message)
+        return redirect("student_detail", pk=added.student.pk)
+    return render(request, "accounts/student_list.html", _student_list_context(form, prospect))
 
 
-def _created_message(student, invite: bool) -> str:
-    if not invite:
-        return f"Created an account for {student.name}. Share their username and password with them."
-    if send_invite(student):
-        return f"Created an account for {student.name} and emailed them an invitation to choose a password."
-    return f"Created an account for {student.name}, but the invitation email couldn't be sent. Check the email settings."
-
-
-def _create_student(form, prospect):
-    student = form.save()
-    if prospect:
-        convert_prospect(prospect, student)
-    return student
+def _student_list_context(form, prospect) -> dict:
+    students = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "display_name", "username")
+    learners = User.objects.filter(role=User.Role.LEARNER, is_active=True).order_by("-date_joined")
+    return {
+        "rows": students_overview(students), "learner_rows": students_overview(learners), "form": form,
+        "prospect": prospect, "prospect_learner": learner_with_email(prospect.email) if prospect else None,
+    }
 
 
 def _prospect_from(request):
@@ -71,10 +58,8 @@ def _prospect_from(request):
 
 
 def _prospect_initial(prospect):
-    """Prefill the new-student form: a username made from the name they booked with (editable)."""
-    if not prospect:
-        return None
-    return {"username": suggest_username(prospect.name, prospect.email), "email": prospect.email}
+    """Prefill the new-student form with the name and email they booked with."""
+    return {"name": prospect.name, "email": prospect.email} if prospect else None
 
 
 @login_required

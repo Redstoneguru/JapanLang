@@ -4,7 +4,7 @@
 <div class="auth-wrap"><div class="auth-card"><div class="panel">
   {% if validlink %}
     <h1 style="font-size:1.3rem">Welcome!</h1>
-    <p class="muted">Choose a password for your account. You'll log in with it and your username, <b>{{ form.user.username }}</b>.</p>
+    <p class="muted">Choose a password for your account. You'll log in with it and {% if form.user.email %}your email, <b>{{ form.user.email }}</b>{% else %}your username, <b>{{ form.user.username }}</b>{% endif %}.</p>
     <form method="post">
       {% csrf_token %}
       {% include "scheduling/_form_fields.html" %}
