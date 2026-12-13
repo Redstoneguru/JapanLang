@@ -14,11 +14,13 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
+from config.mail import tagged
 from scheduling.emails import tutor_emails
 from scheduling.feed import site_url
 
 logger = logging.getLogger(__name__)
 SUBJECT = "Your Japanese lessons account is ready"
+TAG = "invite"
 
 
 def invite_url(user) -> str:
@@ -29,7 +31,8 @@ def invite_url(user) -> str:
 def invite_email(user, link: str | None = None) -> EmailMessage:
     context = {"user": user, "link": link or invite_url(user)}
     body = render_to_string("accounts/emails/invite.txt", context)
-    return EmailMessage(SUBJECT, body, settings.DEFAULT_FROM_EMAIL, [user.email], reply_to=tutor_emails())
+    msg = EmailMessage(SUBJECT, body, settings.DEFAULT_FROM_EMAIL, [user.email], reply_to=tutor_emails())
+    return tagged(msg, TAG)
 
 
 def send_invite(user) -> bool:

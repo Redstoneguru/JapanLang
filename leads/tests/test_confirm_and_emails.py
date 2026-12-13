@@ -54,3 +54,7 @@ def test_a_sending_failure_is_logged_not_raised(lead, caplog):
     with patch("django.core.mail.EmailMessage.send", side_effect=OSError("down")):
         send_confirmation(lead, GUIDE)
     assert "Couldn't send the guide email" in caplog.text
+
+
+def test_guide_email_is_tagged(lead):
+    assert confirmation_email(lead, GUIDE).tags == ["guide-confirm"]

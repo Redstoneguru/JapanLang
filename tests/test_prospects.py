@@ -402,6 +402,19 @@ def test_email_previews_cover_every_email(tutor):
     groups = all_previews()
     subjects_ = [m.subject for previews in groups.values() for p in previews for m in p.messages]
     assert "Please confirm your free trial lesson" in subjects_ and "Thanks for trying a lesson" in subjects_
-    assert "Your Japanese lessons account is ready" in subjects_
+    assert "Your Japanese lessons account is ready" in subjects_ and "Reset your JapanLang password" in subjects_
+    assert "Welcome! Your free flashcards are ready" in subjects_
     page = client_for(tutor).get("/calendar/emails/").content.decode()
     assert "Mia Tanaka" in page and "Nothing here is sent" in page
+
+
+def test_email_previews_warn_while_emails_only_go_to_the_log(tutor, settings):
+    settings.MAILERS = {"default": {"BACKEND": "config.mail.ReadableConsoleBackend"}}
+    assert "Email isn't set up yet" in client_for(tutor).get("/calendar/emails/").content.decode()
+    settings.MAILERS = {"default": {"BACKEND": "anymail.backends.postmark.EmailBackend"}}
+    assert "Email isn't set up yet" not in client_for(tutor).get("/calendar/emails/").content.decode()
+
+
+def test_invitation_email_is_tagged(tutor, mailoutbox):
+    client_for(tutor).post("/students/", {"name": "Mia", "email": "mia@example.com"})
+    assert mailoutbox[0].tags == ["invite"]

@@ -1,9 +1,10 @@
 """The tutor's Prospects page: everyone who booked a free trial, and what happened next."""
 
-from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+
+from config.email_config import email_is_set_up
 
 from .email_preview import all_previews
 from .forms import ProspectForm
@@ -34,5 +35,5 @@ def prospect_detail(request, pk):
 @tutor_page
 def email_previews(request):
     return render(request, "scheduling/email_previews.html", {
-        "groups": all_previews(), "email_ready": bool(settings.EMAIL_HOST),
+        "groups": all_previews(), "email_ready": email_is_set_up(),
     })

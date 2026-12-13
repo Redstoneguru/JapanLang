@@ -633,3 +633,15 @@ def test_same_clock_zone_is_not_repeated(tutor, student):
     student.save()
     lesson = lesson_for(student, at(2, 16))
     assert "Their time" not in client_for(tutor).get(f"/calendar/lessons/{lesson.pk}/").content.decode()
+
+
+def test_lesson_emails_are_tagged_by_event_and_reader(hours, tutor, student, mailoutbox):
+    client_for(student).post("/lessons/book/", {"start": at(2, 16).isoformat()})
+    to_student = next(m for m in mailoutbox if m.to == ["aiko@example.com"])
+    to_tutor = next(m for m in mailoutbox if m.to == ["sensei@example.com"])
+    assert to_student.tags == ["booked"] and to_tutor.tags == ["tutor-booked"]
+
+
+def test_trial_confirmation_email_is_tagged_confirm(hours, tutor, mailoutbox):
+    trial_post(client_for(), at(2, 16))
+    assert [m.tags for m in mailoutbox if m.to == ["mia@example.com"]] == [["confirm"]]

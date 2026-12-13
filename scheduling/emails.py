@@ -1,6 +1,7 @@
 """Emails about lessons: booked, changed, cancelled, and the day-before reminder.
 
-Sent with Django's email settings (SMTP in production, see .env.example).
+Sent with Django's email settings (Postmark or SMTP in production, see .env.example),
+each tagged with its event so Postmark's stats show them separately.
 When email isn't set up they're printed to the server log instead.
 Failures are logged, never shown to the person booking: the booking itself
 already succeeded.
@@ -13,6 +14,7 @@ from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
 from django.urls import reverse
 from accounts.models import User
+from config.mail import tagged
 
 from .feed import single_lesson, site_url
 from .models import BookingSettings, Lesson
@@ -116,7 +118,7 @@ class LessonMailer:
                            [self.lesson.attendee_email], reply_to=self.tutor_recipients())
         if event not in NO_CALENDAR_FILE:
             msg.attach("lesson.ics", single_lesson(self.lesson), "text/calendar")
-        return msg
+        return tagged(msg, event)
 
     def to_tutor(self, event: str) -> EmailMessage | None:
         recipients = self.tutor_recipients()
@@ -125,4 +127,4 @@ class LessonMailer:
         context = self.context(event, self.tutor_zone)
         subject = f"{self.lesson.get_kind_display()} {event}: {self.lesson.attendee_name}, {context['start']:%a %d %b %H:%M}"
         body = render_to_string("scheduling/emails/tutor.txt", {**context, **self.their_time()})
-        return EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, recipients)
+        return tagged(EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, recipients), f"tutor-{event}")

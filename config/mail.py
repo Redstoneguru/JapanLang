@@ -16,6 +16,17 @@ class ReadableConsoleBackend(ConsoleBackend):
         self.stream.write("\n" + "-" * 79 + "\n")
 
 
+def tagged(message, tag: str):
+    """Labels an email (e.g. "reminder") so Postmark's stats show each kind separately.
+
+    Postmark allows one tag per email. Other backends ignore it. Returns the message;
+    None passes through, for builders that sometimes have nothing to send.
+    """
+    if message is not None:
+        message.tags = [tag]
+    return message
+
+
 def readable(msg) -> str:
     """Headers, attachment names and the decoded plain-text body of one email."""
     lines = [f"{name}: {msg[name]}" for name in HEADERS if msg[name]]

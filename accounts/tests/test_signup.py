@@ -87,3 +87,8 @@ def test_too_many_signups_are_refused(client, mailoutbox):
         client.logout()
     response = sign_up(client, {**FORM, "email": "late@example.com"})
     assert "too many sign-ups" in response.content.decode() and User.objects.count() == SIGNUPS.per_hour
+
+
+def test_welcome_email_is_tagged(client, mailoutbox):
+    sign_up(client)
+    assert mailoutbox[0].tags == ["learner-welcome"]

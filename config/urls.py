@@ -4,6 +4,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from accounts import views as accounts
+from accounts.password_reset import TaggedPasswordResetForm
 from dashboard import views as dashboard
 from documents import views as documents
 from flashcards import api as flashcards_api
@@ -44,8 +45,8 @@ urlpatterns = [
     path(
         "password/reset/",
         auth_views.PasswordResetView.as_view(
-            template_name="accounts/password_reset.html", email_template_name="accounts/emails/password_reset.txt",
-            subject_template_name="accounts/emails/password_reset_subject.txt", success_url="/password/reset/sent/",
+            template_name="accounts/password_reset.html", form_class=TaggedPasswordResetForm,
+            success_url="/password/reset/sent/",
         ),
         name="password_reset",
     ),

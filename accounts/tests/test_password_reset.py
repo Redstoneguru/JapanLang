@@ -1,4 +1,5 @@
 import re
+from unittest.mock import patch
 
 import pytest
 from django.urls import reverse
@@ -27,3 +28,14 @@ def test_the_link_sets_a_new_password_and_logs_them_in(client, learner, mailoutb
     response = client.post(form_url, {"new_password1": "Katakana-2028!", "new_password2": "Katakana-2028!"})
     learner.refresh_from_db()
     assert response.url == "/" and learner.check_password("Katakana-2028!")
+
+
+def test_the_reset_email_is_tagged_and_comes_from_the_site(client, learner, mailoutbox, settings):
+    client.post(reverse("password_reset"), {"email": "mia@example.com"})
+    assert mailoutbox[0].tags == ["password-reset"] and mailoutbox[0].from_email == settings.DEFAULT_FROM_EMAIL
+
+
+def test_a_sending_failure_is_logged_not_shown(client, learner, caplog):
+    with patch("django.core.mail.EmailMultiAlternatives.send", side_effect=OSError("Postmark down")):
+        response = client.post(reverse("password_reset"), {"email": "mia@example.com"})
+    assert response.url == reverse("password_reset_done") and "Failed to send password reset email" in caplog.text

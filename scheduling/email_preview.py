@@ -4,27 +4,18 @@ Nothing here is saved or sent: the lessons, prospect and student are unsaved
 objects, and the messages are built with the same code that sends the real ones.
 """
 
-from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 
-from django.core.mail import EmailMessage
 from django.utils import timezone
 
-from accounts.invites import invite_email
 from accounts.models import User
 
+from .account_previews import account_previews, signup_previews
 from .emails import LessonMailer, tutor_emails
-from .feed import site_url
 from .models import BookingSettings, Lesson, Prospect
+from .preview import Preview
 
 PLACEHOLDER_TUTOR = "you@yourdomain.com"
-
-
-@dataclass
-class Preview:
-    title: str
-    when: str
-    messages: list[EmailMessage] = field(default_factory=list)
 
 
 class PreviewMailer(LessonMailer):
@@ -83,11 +74,7 @@ def all_previews() -> dict[str, list[Preview]]:
     return {
         "Free trials (prospects)": [Preview(t, w, trial.build_all(e)) for e, t, w in TRIAL_EMAILS],
         "Lessons (students)": [Preview(t, w, lesson.build_all(e)) for e, t, w in LESSON_EMAILS],
-        "Accounts": [invite_preview()],
+        "Free guides and sign-up": signup_previews(),
+        "Accounts": account_previews(),
     }
 
-
-def invite_preview() -> Preview:
-    student = User(username="mia", email="mia@example.com")
-    msg = invite_email(student, link=site_url("/welcome/…/…/"))
-    return Preview("Invitation", "When you create a student account with \"Email them an invitation\" ticked.", [msg])

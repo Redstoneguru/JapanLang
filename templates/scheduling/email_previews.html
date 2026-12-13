@@ -9,7 +9,7 @@
   </div>
 </div>
 {% if not email_ready %}
-  <div class="notice">Email isn't set up yet, so real emails are only printed to the server log. Add the <code>EMAIL_*</code> settings to <code>.env</code> to send them.</div>
+  <div class="notice">Email isn't set up yet, so real emails are only printed to the server log. Add <code>POSTMARK_SERVER_TOKEN</code> (or the <code>EMAIL_*</code> SMTP settings) to <code>.env</code> to send them.</div>
 {% endif %}
 {% for group, previews in groups.items %}
 <section class="email-group">

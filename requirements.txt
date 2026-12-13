@@ -15,6 +15,9 @@ pycrdt-websocket==0.16.9
 # Lesson calendar feed + email attachments (.ics)
 icalendar==7.3.3
 
+# Sending email through Postmark (used when POSTMARK_SERVER_TOKEN is set)
+django-anymail[postmark]==15.3
+
 # Deployment
 dj-database-url==3.1.2
 psycopg[binary]==3.3.10

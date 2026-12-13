@@ -13,6 +13,7 @@ from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from config.mail import tagged
 from leads.confirm import confirm_url
 from leads.models import FunnelCount, Lead
 from leads.tracking import utm_for
@@ -27,6 +28,7 @@ from .usernames import suggest_username
 
 logger = logging.getLogger(__name__)
 BACKEND = "accounts.backends.EmailOrUsernameBackend"
+WELCOME_TAG = "learner-welcome"
 
 
 def create_learner(first_name: str, email: str, password: str) -> User:
@@ -61,8 +63,9 @@ def welcome_email(user: User, lead: Lead) -> EmailMessage:
     context = {"user": user, "confirm_url": confirm_url(lead), "login_url": site_url(reverse("login")),
                "tutor_name": tutor_name()}
     body = render_to_string("accounts/emails/learner_welcome.txt", context)
-    return EmailMessage("Welcome! Your free flashcards are ready", body, settings.DEFAULT_FROM_EMAIL,
-                        [user.email], reply_to=tutor_emails())
+    msg = EmailMessage("Welcome! Your free flashcards are ready", body, settings.DEFAULT_FROM_EMAIL,
+                       [user.email], reply_to=tutor_emails())
+    return tagged(msg, WELCOME_TAG)
 
 
 def send_welcome(user: User, lead: Lead) -> None:
