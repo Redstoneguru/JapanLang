@@ -20,6 +20,7 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         TUTOR = "tutor", "Tutor"
         STUDENT = "student", "Student"
+        LEARNER = "learner", "Learner (free flashcards, no tutor yet)"
 
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.STUDENT)
     display_name = models.CharField(max_length=100, blank=True)
@@ -45,7 +46,13 @@ class User(AbstractUser):
 
     @property
     def is_student(self):
+        """Anyone who studies: tutored students and self-serve learners."""
         return not self.is_tutor
+
+    @property
+    def is_learner(self):
+        """Signed up on their own for the free flashcards. No lessons or notes until they become a student."""
+        return self.role == self.Role.LEARNER and not self.is_superuser
 
     @property
     def name(self):

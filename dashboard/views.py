@@ -13,21 +13,33 @@ from accounts.permissions import tutor_required
 from documents.models import Document
 from flashcards.models import Deck, Review
 from flashcards.services import deck_progress, enrolled_decks, study_summary
+from leads.views import landing
 from scheduling.summary import next_lesson, todays_lessons
 
 from .stats import student_stats, students_overview
 
 
-@login_required
 def home(request):
-    user = request.user
-    if user.is_tutor:
-        students = User.objects.filter(role=User.Role.STUDENT, is_active=True).order_by("display_name", "username")
-        recent_docs = Document.objects.filter(archived=False).select_related("student").order_by("-updated_at")[:6]
-        return render(request, "dashboard/tutor_home.html", {
-            "rows": students_overview(students), "recent_docs": recent_docs, "today_lessons": todays_lessons(),
-        })
+    """Visitors who aren't logged in (e.g. from a social bio link) get the public home page."""
+    if not request.user.is_authenticated:
+        return landing(request)
+    return tutor_home(request) if request.user.is_tutor else student_home(request)
 
+
+def _active(role):
+    return User.objects.filter(role=role, is_active=True).order_by("display_name", "username")
+
+
+def tutor_home(request):
+    recent_docs = Document.objects.filter(archived=False).select_related("student").order_by("-updated_at")[:6]
+    return render(request, "dashboard/tutor_home.html", {
+        "rows": students_overview(_active(User.Role.STUDENT)), "recent_docs": recent_docs,
+        "today_lessons": todays_lessons(), "learner_rows": students_overview(_active(User.Role.LEARNER)),
+    })
+
+
+def student_home(request):
+    user = request.user
     decks = [{"deck": d, "enrolled": True, **deck_progress(d, user)} for d in enrolled_decks(user).order_by("enrollments__added_at")]
     docs = Document.objects.visible_to(user).filter(archived=False)[:5]
     stats = student_stats(user, days=30)["summary"]

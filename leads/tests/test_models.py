@@ -1,0 +1,58 @@
+import pytest
+
+from leads.models import Lead
+
+pytestmark = pytest.mark.django_db
+UTM = {"utm_source": "tiktok", "utm_campaign": "sfx"}
+
+
+def record(email="Mia@Example.com ", consent=False, utm=None, name="Mia"):
+    return Lead.record(email, "manga-sound-effects", name, consent, utm or {})
+
+
+def test_record_creates_a_lead_with_a_lowercased_email_and_utm_tags():
+    lead = record(utm=UTM)
+    assert (lead.email, lead.utm_source, lead.utm_campaign) == ("mia@example.com", "tiktok", "sfx")
+    assert not lead.is_confirmed and not lead.marketing_consent
+
+
+def test_asking_again_updates_the_same_lead_and_keeps_the_first_utm_tags():
+    first = record(utm=UTM)
+    again = record(email="mia@example.com", utm={"utm_source": "instagram"}, name="Mia T")
+    assert again.pk == first.pk and Lead.objects.count() == 1
+    assert again.utm_source == "tiktok" and again.first_name == "Mia T"
+
+
+def test_a_different_guide_is_a_separate_lead():
+    record()
+    Lead.record("mia@example.com", "top-100-manga-words", "Mia", False, {})
+    assert Lead.objects.count() == 2
+
+
+def test_consent_is_recorded_with_a_time():
+    lead = record(consent=True)
+    assert lead.marketing_consent and lead.consent_at is not None
+
+
+def test_not_ticking_the_box_later_keeps_an_earlier_yes():
+    first = record(consent=True)
+    again = record(consent=False)
+    assert again.marketing_consent and again.consent_at == first.consent_at
+
+
+def test_confirm_sets_the_time_once():
+    lead = record()
+    lead.confirm()
+    when = lead.confirmed_at
+    lead.confirm()
+    lead.refresh_from_db()
+    assert lead.is_confirmed and lead.confirmed_at == when
+
+
+def test_funnel_counts_add_up_per_day_and_event():
+    from leads.models import FunnelCount
+    for _ in range(3):
+        FunnelCount.add(FunnelCount.Event.PICKED_DECKS)
+    FunnelCount.add(FunnelCount.Event.SIGNED_UP_WITH_PICKS)
+    counts = dict(FunnelCount.objects.values_list("event", "count"))
+    assert counts == {"picked_decks": 3, "signed_up_with_picks": 1}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Check your inbox{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="booked-hero">
+    <div class="booked-tick" aria-hidden="true">✉</div>
+    <div>
+      <h1>Check your inbox</h1>
+      <p class="muted">We've sent {% if email %}<b>{{ email }}</b>{% else %}you{% endif %} a link to download <b>{{ guide.title }}</b>.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Can't see it?</h2>
+    <ul class="ready-list">
+      <li>It can take a minute or two to arrive.</li>
+      <li>Check your spam or promotions folder.</li>
+      <li>The link works for 7 days. Wrong address? <a href="{% url 'guide_page' guide.slug %}">Try again</a>.</li>
+    </ul>
+  </div>
+  <div class="trial-section">{% include "leads/_trial_pitch.html" with heading="While you wait: want to try a lesson?" from=guide.title %}</div>
+</div>
+{% endblock %}

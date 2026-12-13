@@ -1,0 +1,11 @@
+{# The free flashcard account. Logged-in users are sent to their own flashcards instead. #}
+<section class="flashcards-pitch panel">
+  <span class="kicker"><span class="jp">単語帳</span> Free flashcards</span>
+  <h2>{{ heading|default:"Practise every day with free flashcards" }}</h2>
+  <p class="muted">Hiragana, Katakana, JLPT N5 vocabulary and more, with reviews timed so you remember. No credit card, no tutor needed.</p>
+  {% if user.is_authenticated %}
+    <p class="pitch-actions"><a class="btn primary" href="{% url 'home' %}">Go to your flashcards</a></p>
+  {% else %}
+    <p class="pitch-actions"><a class="btn primary" href="{% url 'deck_picker' %}">Start learning free</a></p>
+  {% endif %}
+</section>

@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "documents",
     "dashboard",
     "scheduling",
+    "leads",
 ]
 
 MIDDLEWARE = [
@@ -124,6 +125,9 @@ if REDIS_URL:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}}
 
 AUTH_USER_MODEL = "accounts.User"
+# Email or username at login. The plain backend stays listed: existing sessions, impersonation
+# and the welcome link name it, and removing it would log everyone out.
+AUTHENTICATION_BACKENDS = ["accounts.backends.EmailOrUsernameBackend", "django.contrib.auth.backends.ModelBackend"]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
@@ -186,6 +190,9 @@ EMAIL_BACKEND = (
     "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "config.mail.ReadableConsoleBackend"
 )
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "JapanLang <lessons@localhost>")
+
+# Where lead-magnets/build.py puts the free PDF guides offered on the public pages.
+LEAD_MAGNET_PDF_DIR = Path(os.environ.get("LEAD_MAGNET_PDF_DIR", BASE_DIR / "lead-magnets" / "pdf"))
 
 # Starting daily new-card limit for new students (each student can change theirs in Settings).
 FLASHCARDS_NEW_PER_DAY = int(os.environ.get("FLASHCARDS_NEW_PER_DAY", "10"))

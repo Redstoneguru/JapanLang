@@ -428,7 +428,7 @@ def trial_post(c, start, **extra):
 
 def test_trial_booking_page_is_public(hours):
     page = client_for().get("/book/").content.decode()
-    assert "free 15-minute trial" in page and "kind=trial" in page and "Student log in" in page
+    assert "free 15-minute trial" in page and "kind=trial" in page and ">Log in<" in page and "Start free" in page
 
 
 def test_booking_form_is_in_a_window_that_reopens_after_errors(hours):

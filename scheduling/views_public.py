@@ -39,15 +39,25 @@ def _trial(token):
 
 
 def trial_book(request):
-    if request.user.is_authenticated and request.user.is_student:
+    """Tutored students book regular lessons instead; learners book a trial like anyone else."""
+    if request.user.is_authenticated and request.user.is_student and not request.user.is_learner:
         return redirect("book_lesson")
-    form = TrialBookingForm(request.POST or None)
+    form = TrialBookingForm(request.POST or None, initial=_initial(request))
     if request.method == "POST" and form.is_valid():
         lesson = _book_trial(request, form)
         if lesson:
             LessonMailer(lesson).send("confirm", notify_tutor=False)
             return redirect("trial_manage", token=lesson.manage_token)
     return _trial_book_page(request, form)
+
+
+def _initial(request) -> dict:
+    """Pages that link here can fill in where the visitor came from, e.g. ?from=<a free guide's title>.
+    A logged-in learner's name and email come from their account."""
+    initial = {"heard_from": request.GET.get("from", "")[:200]}
+    if request.user.is_authenticated and request.user.is_learner:
+        initial.update(name=request.user.name, email=request.user.email)
+    return initial
 
 
 def _trial_book_page(request, form):

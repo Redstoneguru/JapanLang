@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
+from accounts.permissions import not_for_learners
 
 from .models import Document
 
@@ -28,6 +29,7 @@ class DocumentForm(forms.ModelForm):
 
 
 @login_required
+@not_for_learners
 def document_list(request):
     user = request.user
     qs = Document.objects.visible_to(user).select_related("student")
@@ -58,6 +60,7 @@ def document_list(request):
 
 
 @login_required
+@not_for_learners
 def document_new(request):
     user = request.user
     initial = {"lesson_date": timezone.localdate(), "title": f"Lesson – {timezone.localdate():%b %-d, %Y}"}
@@ -82,12 +85,14 @@ def _get_doc(request, pk):
 
 
 @login_required
+@not_for_learners
 def document_detail(request, pk):
     doc = _get_doc(request, pk)
     return render(request, "documents/document_detail.html", {"doc": doc})
 
 
 @login_required
+@not_for_learners
 def document_settings(request, pk):
     doc = _get_doc(request, pk)
     form = DocumentForm(request.POST or None, instance=doc, user=request.user)
@@ -98,6 +103,7 @@ def document_settings(request, pk):
 
 
 @login_required
+@not_for_learners
 @require_POST
 def document_archive(request, pk):
     doc = _get_doc(request, pk)

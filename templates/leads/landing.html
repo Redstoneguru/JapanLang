@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Learn Japanese through manga{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="kicker"><span class="jp">日本語</span> Flashcards, free guides and a real tutor</span>
+  <h1>Learn Japanese from the manga you love</h1>
+  <p class="hero-lead">Start with free flashcards today. No credit card, no tutor needed. When you're ready to speak, book a free {{ trial_minutes }}-minute trial lesson.</p>
+  <div class="row">
+    <a class="btn primary big" href="{% url 'deck_picker' %}">Start learning free</a>
+    <a class="btn big" href="#guides">Get a free guide</a>
+  </div>
+</section>
+
+<section class="flashcards-showcase" id="flashcards">
+  <div>
+    <h2>Free flashcards that remember for you</h2>
+    <p class="muted">Each card comes back just before you'd forget it, so a few minutes a day is enough. Make your own decks too, and add notes to any card.</p>
+    <ul class="deck-list">
+      {% for deck in decks %}<li><span>{{ deck.title }}</span><span class="faint">{{ deck.card_count }} cards</span></li>{% endfor %}
+      <li><span>Your own decks</span><span class="faint">as many as you like</span></li>
+    </ul>
+    <a class="btn primary" href="{% url 'deck_picker' %}">Create a free account</a>
+  </div>
+  <div class="demo">
+    <p class="faint demo-hint">Try it: tap a card to flip it</p>
+    <div class="demo-grid">
+      {% for card in demo_cards %}
+      <button type="button" class="demo-card" aria-pressed="false">
+        <span class="demo-front jp">{{ card.front }}</span>
+        <span class="demo-back"><b>{{ card.back }}</b>{% if card.reading %}<span class="faint">{{ card.reading }}</span>{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="guides">
+  <h2>Not ready to sign up? Start with a free guide</h2>
+  <p class="muted">Short PDFs you can read in one sitting. Pick one and we'll email it to you.</p>
+  <div class="guide-grid">{% for guide in guides %}{% include "leads/_guide_card.html" %}{% endfor %}</div>
+</section>
+
+<section>{% include "leads/_tutor_intro.html" %}</section>
+{% include "leads/_trial_pitch.html" with heading="Ready to speak it, not just recognise it?" from="Home page" %}
+<p class="faint landing-foot">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/demo_cards.js' %}"></script>{% endblock %}

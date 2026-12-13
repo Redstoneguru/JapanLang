@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Getting your guide{% endblock %}
+{% block content %}
+<div class="narrow">
+  {% if lead is None %}
+    <h1>This link doesn't work</h1>
+    <p class="muted">It may be mistyped or more than 7 days old. You can ask for the guide again and we'll send a fresh link.</p>
+    <p><a class="btn primary" href="{% url 'home' %}#guides">See the free guides</a></p>
+  {% else %}
+    <h1>{% if guide %}Getting your guide…{% else %}Confirming your email…{% endif %}</h1>
+    {% if guide %}<p class="muted">{{ guide.title }}</p>{% endif %}
+    <form method="post" data-auto-submit>{% csrf_token %}
+      <p class="muted">This only takes a moment. If nothing happens, press the button.</p>
+      <button class="btn primary" type="submit">{% if guide %}Get my guide{% else %}Confirm my email{% endif %}</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if lead %}<script src="{% static 'js/auto_submit.js' %}"></script>{% endif %}{% endblock %}

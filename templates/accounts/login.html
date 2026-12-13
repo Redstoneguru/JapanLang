@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=17">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=20">
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
 </head>
 <body>
@@ -16,17 +16,18 @@
     <div class="brand"><span class="mark">日本語</span> JapanLang</div>
     <div class="panel">
       <h1 style="font-size:1.3rem">Welcome back</h1>
-      <p class="muted">Log in with the username your tutor gave you.</p>
+      <p class="muted">Log in with your email, or the username your tutor gave you.</p>
       <form method="post">
         {% csrf_token %}
         {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-        <div class="field"><label for="id_username">Username</label>{{ form.username }}</div>
+        <div class="field"><label for="id_username">Email or username</label>{{ form.username }}</div>
         <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
         <input type="hidden" name="next" value="{{ next }}">
         <input type="hidden" name="time_zone" id="id_time_zone">
         <button class="btn primary" style="width:100%" type="submit">Log in</button>
       </form>
-      <p class="faint" style="margin:1rem 0 0;text-align:center">New here? <a href="{% url 'trial_book' %}">Book a free trial lesson</a></p>
+      <p class="faint" style="margin:.75rem 0 0;text-align:center"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+      <p class="faint" style="margin:.5rem 0 0;text-align:center">New here? <a href="{% url 'deck_picker' %}">Start learning free</a> or <a href="{% url 'trial_book' %}">book a free trial lesson</a></p>
     </div>
   </div>
 </div>

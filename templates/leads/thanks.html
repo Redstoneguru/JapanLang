@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Your free guide{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="booked-hero">
+    <div class="booked-tick" aria-hidden="true">✓</div>
+    <div>
+      <h1>Here's your guide, {{ lead.first_name }}</h1>
+      <p class="muted">{{ guide.title }} · {{ guide.pages }}-page PDF</p>
+    </div>
+  </div>
+  <p><a class="btn primary big" href="{% url 'guide_download' lead.token %}">Download the PDF</a></p>
+  <p class="faint">Save this page to download it again later.</p>
+  <div class="trial-section">{% include "leads/_flashcards_pitch.html" with heading="Keep going with free flashcards" %}</div>
+  <div class="trial-section">{% include "leads/_trial_pitch.html" with heading=guide.trial_hook items=guide.trial_items from=guide.title %}</div>
+  {% if guides %}
+  <section>
+    <h2>More free guides</h2>
+    <div class="guide-grid">{% for guide in guides %}{% include "leads/_guide_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

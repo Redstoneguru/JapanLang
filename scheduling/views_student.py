@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.impersonation import Impersonation
+from accounts.permissions import not_for_learners
 
 from .booking import BookingError, BookingService
 from .emails import LessonMailer
@@ -17,8 +18,9 @@ from .zones import remember_zone
 
 
 def student_page(view):
-    """Students only; the tutor is sent to their full calendar instead."""
+    """Tutored students only; the tutor is sent to their full calendar, learners to the free trial."""
     @login_required
+    @not_for_learners
     def wrapper(request, *args, **kwargs):
         if request.user.is_tutor:
             return redirect("tutor_calendar")

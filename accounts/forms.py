@@ -1,5 +1,8 @@
 from django import forms
+from django.contrib.auth import password_validation
 from django.contrib.auth.forms import UserCreationForm
+
+from flashcards.models import Deck
 
 from .models import User
 
@@ -60,3 +63,56 @@ class SettingsForm(forms.ModelForm):
             "Each new card adds a few reviews over the following weeks, so 10–20 is a good pace. 0 pauses new cards.",
         }
         widgets = {"new_cards_per_day": forms.NumberInput(attrs={"min": 0, "max": 200, "style": "max-width:8rem"})}
+
+
+class LearnerSignupForm(forms.Form):
+    """Sign up for the free flashcards. One password box keeps it quick; it can be reset by email."""
+
+    first_name = forms.CharField(max_length=60, label="First name")
+    email = forms.EmailField(label="Email", help_text="You'll log in with this.")
+    password = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                               help_text="At least 8 characters.")
+    marketing_consent = forms.BooleanField(
+        required=False, label="Also send me free Japanese lessons and tips by email (optional)",
+    )
+    # Hidden from people; bots tend to fill every field.
+    website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("There's already an account with this email.", code="taken")
+        return email
+
+    def clean(self):
+        data = super().clean()
+        if data.get("password") and data.get("email"):
+            user = User(username=data["email"], email=data["email"], first_name=data.get("first_name", ""))
+            self._validate_password(data["password"], user)
+        return data
+
+    def _validate_password(self, password, user):
+        try:
+            password_validation.validate_password(password, user)
+        except forms.ValidationError as error:
+            self.add_error("password", error)
+
+    def is_bot(self) -> bool:
+        return bool(self.cleaned_data.get("website"))
+
+    @property
+    def email_taken(self) -> bool:
+        return self.has_error("email", "taken")
+
+
+class DeckPickForm(forms.Form):
+    """The decks a visitor wants to study, picked before they have an account."""
+
+    decks = forms.ModelMultipleChoiceField(
+        queryset=None, widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": "Pick at least one deck to start with."},
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["decks"].queryset = Deck.objects.filter(is_library=True).order_by("-is_default", "category", "title")

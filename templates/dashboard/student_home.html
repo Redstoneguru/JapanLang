@@ -9,7 +9,9 @@
   <a class="btn" href="{% url 'my_progress' %}">My progress</a>
 </div>
 
-{% if next_lesson %}
+{% if user.is_learner %}
+  {% include "dashboard/_learner_trial_bar.html" %}
+{% elif next_lesson %}
   <a class="next-lesson-bar" href="{% url 'my_lessons' %}">
     <span><b>Next lesson:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>
     <span class="faint">View or change →</span>
@@ -68,10 +70,12 @@
   </div>
 </section>
 
+{% if not user.is_learner %}
 <section>
   <div class="row"><h2 style="margin:0">Lesson notes</h2><span class="spacer"></span><a href="{% url 'document_list' %}">All notes →</a></div>
   <div class="doc-list" style="margin-top:.75rem">
     {% for d in docs %}{% include "documents/_doc_item.html" %}{% empty %}<div class="empty">Your tutor will share lesson notes here.</div>{% endfor %}
   </div>
 </section>
+{% endif %}
 {% endblock %}

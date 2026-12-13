@@ -8,6 +8,7 @@ from dashboard import views as dashboard
 from documents import views as documents
 from flashcards import api as flashcards_api
 from flashcards import views as flashcards
+from leads import urls as leads_urls
 from scheduling import urls as scheduling_urls
 
 router = DefaultRouter()
@@ -37,6 +38,29 @@ urlpatterns = [
         ),
         name="welcome",
     ),
+    path("start/", accounts.deck_picker, name="deck_picker"),
+    path("start/account/", accounts.signup, name="signup"),
+    path(
+        "password/reset/",
+        auth_views.PasswordResetView.as_view(
+            template_name="accounts/password_reset.html", email_template_name="accounts/emails/password_reset.txt",
+            subject_template_name="accounts/emails/password_reset_subject.txt", success_url="/password/reset/sent/",
+        ),
+        name="password_reset",
+    ),
+    path(
+        "password/reset/sent/",
+        auth_views.PasswordResetDoneView.as_view(template_name="accounts/password_reset_sent.html"),
+        name="password_reset_done",
+    ),
+    path(
+        "password/reset/<uidb64>/<token>/",
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="accounts/password_reset_confirm.html", post_reset_login=True,
+            post_reset_login_backend="django.contrib.auth.backends.ModelBackend", success_url="/",
+        ),
+        name="password_reset_confirm",
+    ),
     path(
         "password/",
         auth_views.PasswordChangeView.as_view(template_name="accounts/password_change.html", success_url="/"),
@@ -63,10 +87,13 @@ urlpatterns = [
     path("progress/", dashboard.my_progress, name="my_progress"),
     path("students/", accounts.student_list, name="student_list"),
     path("students/<int:pk>/", accounts.student_detail, name="student_detail"),
+    path("students/<int:pk>/make-student/", accounts.make_learner_a_student, name="make_learner_a_student"),
     path("students/<int:pk>/impersonate/", accounts.impersonate_start, name="impersonate_start"),
     path("impersonate/stop/", accounts.impersonate_stop, name="impersonate_stop"),
     path("students/<int:pk>/reviews.csv", dashboard.export_reviews_csv, name="student_reviews_csv"),
     path("students/reviews.csv", dashboard.export_reviews_csv, name="all_reviews_csv"),
+    # Free PDF guides (public)
+    path("", include(leads_urls.urlpatterns)),
     # Lessons & booking
     path("", include(scheduling_urls.urlpatterns)),
     # API (Django REST Framework)

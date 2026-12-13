@@ -4,7 +4,7 @@
 <p class="faint"><a href="{% url 'student_list' %}">← Students</a></p>
 <div class="page-head">
   <div>
-    <h1>{{ student.name }}</h1>
+    <h1>{{ student.name }}{% if student.is_learner %} <span class="tag accent">Learner</span>{% endif %}</h1>
     <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}{% if student.time_zone %} · {{ student.time_zone|zone_name }} time{% endif %}</p>
   </div>
   <div class="row">
@@ -14,7 +14,13 @@
       </form>
     {% endif %}
     <a class="btn" href="{% url 'student_reviews_csv' student.pk %}">Export reviews (CSV)</a>
-    <a class="btn primary" href="{% url 'document_new' %}?student={{ student.pk }}">+ New note</a>
+    {% if student.is_learner %}
+      <form method="post" action="{% url 'make_learner_a_student' student.pk %}">{% csrf_token %}
+        <button class="btn primary" type="submit" title="They keep their account and flashcard progress, and get lessons and notes">Make them a student</button>
+      </form>
+    {% else %}
+      <a class="btn primary" href="{% url 'document_new' %}?student={{ student.pk }}">+ New note</a>
+    {% endif %}
   </div>
 </div>
 

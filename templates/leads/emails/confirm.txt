@@ -1,0 +1,14 @@
+{% autoescape off %}Hi {{ lead.first_name }},
+
+Here's your free guide, {{ guide.title }}. Click to download it:
+
+{{ confirm_url }}
+
+The link works for 7 days.
+
+Quick question: why are you learning Japanese? Just hit reply and tell me. I read every answer.
+
+{{ tutor_name|default:"Your tutor" }}
+
+Didn't ask for this? You can ignore this email and you won't hear from us again.
+{% endautoescape %}

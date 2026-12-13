@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Free guide: {{ guide.title }}{% endblock %}
+{% block content %}
+<div class="guide-layout">
+  <section class="guide-pitch">
+    <span class="kicker"><span class="jp">無料</span> Free PDF guide · {{ guide.pages }} pages</span>
+    <h1>{{ guide.title }}</h1>
+    <p class="hero-lead">{{ guide.tagline }}</p>
+    <div class="cover-card" aria-hidden="true"><span class="cover-word">{{ guide.cover_word }}</span><span class="cover-tag">{{ guide.title }}</span></div>
+    <h2>What's inside</h2>
+    <ul class="inside-list">{% for item in guide.inside %}<li>{{ item }}</li>{% endfor %}</ul>
+  </section>
+
+  <section class="panel guide-form" id="get">
+    <h2>Get the free guide</h2>
+    <form method="post" novalidate>{% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
+      <div class="field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}</div>
+      <div class="field"><label class="checkbox">{{ form.marketing_consent }} {{ form.marketing_consent.label }}</label></div>
+      <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+      <button class="btn primary big full" type="submit">Email me the guide</button>
+    </form>
+    {% include "leads/_privacy.html" %}
+  </section>
+</div>
+
+<section>{% include "leads/_tutor_intro.html" %}</section>
+{% if guides %}
+<section>
+  <h2>More free guides</h2>
+  <div class="guide-grid">{% for guide in guides %}{% include "leads/_guide_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

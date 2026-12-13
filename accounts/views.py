@@ -3,20 +3,29 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from dashboard.stats import students_overview
+from flashcards.models import Deck
 from flashcards.services import enrolled_decks
+from leads.limits import RateLimit
+from leads.showcase import library_decks
+from leads.models import FunnelCount
 from scheduling.models import Prospect
 from scheduling.prospects import convert_prospect
 from scheduling.summary import student_schedule
 
-from .forms import SettingsForm, StudentCreateForm, StudentNotesForm
+from .deck_choice import DeckChoice
+from .forms import DeckPickForm, LearnerSignupForm, SettingsForm, StudentCreateForm, StudentNotesForm
 from .impersonation import Impersonation
 from .invites import send_invite
+from .learners import learner_with_email, make_student, sign_up
 from .models import User
-from .usernames import suggest_username
 from .permissions import tutor_required
+from .usernames import suggest_username
+
+SIGNUPS = RateLimit("learner-signups", per_hour=5)
 
 
 @login_required
@@ -24,6 +33,10 @@ from .permissions import tutor_required
 def student_list(request):
     students = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "display_name", "username")
     prospect = _prospect_from(request)
+    learner = learner_with_email(prospect.email) if prospect else None
+    if learner:
+        messages.info(request, f"{learner.name} already has a free flashcard account. Make them a student here.")
+        return redirect("student_detail", pk=learner.pk)
     form = StudentCreateForm(request.POST or None, initial=_prospect_initial(prospect))
     if request.method == "POST" and form.is_valid():
         student = _create_student(form, prospect)
@@ -64,7 +77,7 @@ def _prospect_initial(prospect):
 @login_required
 @tutor_required
 def student_detail(request, pk):
-    student = get_object_or_404(User, pk=pk, role=User.Role.STUDENT)
+    student = get_object_or_404(User, pk=pk, role__in=[User.Role.STUDENT, User.Role.LEARNER])
     form = StudentNotesForm(request.POST or None, instance=student)
     if request.method == "POST" and form.is_valid():
         form.save()
@@ -88,7 +101,7 @@ def _student_context(student, form) -> dict:
 @login_required
 @tutor_required
 def impersonate_start(request, pk):
-    student = get_object_or_404(User, pk=pk, role=User.Role.STUDENT)
+    student = get_object_or_404(User, pk=pk, role__in=[User.Role.STUDENT, User.Role.LEARNER])
     if not Impersonation.can_start(request.user, student):
         raise PermissionDenied
     Impersonation.start(request, student)
@@ -116,3 +129,66 @@ def settings_view(request):
         messages.success(request, "Settings saved.")
         return redirect("settings")
     return render(request, "accounts/settings.html", {"form": form})
+
+
+@require_POST
+@login_required
+@tutor_required
+def make_learner_a_student(request, pk):
+    learner = get_object_or_404(User, pk=pk, role=User.Role.LEARNER)
+    make_student(learner)
+    messages.success(request, f"{learner.name} is now a student. Their flashcard progress is kept.")
+    return redirect("student_detail", pk=pk)
+
+
+STUDY_NEW = "/study/?mode=new"
+
+
+def deck_picker(request):
+    """Step 1 of "Start free": pick decks. Kept in the session only, until they sign up."""
+    if request.user.is_authenticated:
+        return redirect("home")
+    data = request.POST if request.method == "POST" else None  # an empty submit still counts
+    form = DeckPickForm(data, initial={"decks": _picked_or_default(request)})
+    if request.method == "POST" and form.is_valid():
+        DeckChoice(request).save([d.pk for d in form.cleaned_data["decks"]])
+        FunnelCount.add(FunnelCount.Event.PICKED_DECKS)
+        return redirect("signup")
+    return render(request, "accounts/deck_picker.html", {"form": form, "decks": library_decks(), "chosen": _chosen(form)})
+
+
+def _chosen(form) -> set[int]:
+    """Ticked boxes: what they just sent (if the form came back), otherwise the starting picks."""
+    if form.is_bound:
+        return {int(pk) for pk in form.data.getlist("decks") if pk.isdigit()}
+    return {d.pk for d in form.initial["decks"]}
+
+
+def _picked_or_default(request):
+    """The decks to show as chosen: their picks, or the default deck(s) (Hiragana)."""
+    choice = DeckChoice(request)
+    return choice.decks() if choice.exists() else Deck.objects.filter(is_library=True, is_default=True)
+
+
+def signup(request):
+    """Step 2 of "Start free": a free flashcard account (no tutor needed), then straight to studying."""
+    if request.user.is_authenticated:
+        return redirect("home")
+    form = LearnerSignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and _take_signup(request, form):
+        messages.success(request, "Welcome! Your decks are ready. Here are your first new cards.")
+        return redirect(STUDY_NEW)
+    context = {"form": form, "decks": _picked_or_default(request), "picked": DeckChoice(request).exists(),
+               "login_then_study": reverse("login") + "?" + urlencode({"next": STUDY_NEW})}
+    return render(request, "accounts/signup.html", context)
+
+
+def _take_signup(request, form) -> bool:
+    """Bots are quietly shown the form again; too many sign-ups from one connection are refused."""
+    if form.is_bot():
+        return False
+    if not SIGNUPS.allows(request):
+        form.add_error(None, "Sorry, too many sign-ups from your connection. Please try again later.")
+        return False
+    sign_up(request, form.cleaned_data)
+    return True

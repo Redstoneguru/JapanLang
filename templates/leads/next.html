@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}What's next after {{ guide.title }}{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section class="hero">
+    <span class="kicker"><span class="jp">次へ</span> What's next</span>
+    <h1>{{ guide.trial_hook }}</h1>
+    <p class="hero-lead">You've finished <b>{{ guide.title }}</b>. The fastest way to keep going is to practise with a real person.</p>
+  </section>
+  {% include "leads/_trial_pitch.html" with heading="Book your free trial lesson" items=guide.trial_items from=guide.title %}
+  <section>{% include "leads/_tutor_intro.html" %}</section>
+  {% include "leads/_flashcards_pitch.html" with heading="Not ready for a lesson? Practise with free flashcards" %}
+  {% if guides %}
+  <section>
+    <h2>Not ready yet? Grab another free guide</h2>
+    <div class="guide-grid">{% for guide in guides %}{% include "leads/_guide_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

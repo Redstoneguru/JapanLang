@@ -29,6 +29,13 @@
   {% include "dashboard/_students_table.html" %}
 </section>
 
+{% if learner_rows %}
+<section>
+  <h2>Learners <span class="faint">free flashcard accounts, no lessons yet</span></h2>
+  {% include "dashboard/_learners_table.html" %}
+</section>
+{% endif %}
+
 <section>
   <div class="row"><h2 style="margin:0">Recently edited notes</h2><span class="spacer"></span><a href="{% url 'document_list' %}">All notes →</a></div>
   <div class="doc-list" style="margin-top:.75rem">

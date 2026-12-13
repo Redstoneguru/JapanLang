@@ -1,0 +1,8 @@
+<a class="guide-card" href="{% url 'guide_page' guide.slug %}">
+  <div class="cover-card small" aria-hidden="true"><span class="cover-word">{{ guide.cover_word }}</span><span class="cover-tag">Free PDF</span></div>
+  <div class="guide-card-body">
+    <span class="title">{{ guide.title }}</span>
+    <span class="meta">{{ guide.tagline }}</span>
+    <span class="guide-card-cta">Get it free →</span>
+  </div>
+</a>

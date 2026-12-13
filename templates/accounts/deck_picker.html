@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Pick your decks{% endblock %}
+{% block content %}
+<div class="narrow picker">
+  <span class="kicker"><span class="jp">無料</span> Free flashcards · step 1 of 2</span>
+  <h1>What do you want to learn?</h1>
+  <p class="muted">Pick as many as you like. You can add or remove decks any time.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.decks.errors }}
+    <div class="pick-list">
+      {% for deck in decks %}
+      <label class="pick-tile">
+        <input type="checkbox" name="decks" value="{{ deck.pk }}"{% if deck.pk in chosen %} checked{% endif %}>
+        <span class="pick-body">
+          <span class="pick-title">{{ deck.title }} <span class="faint">{{ deck.card_count }} cards</span></span>
+          {% if deck.description %}<span class="pick-desc">{{ deck.description }}</span>{% endif %}
+          {% if deck.is_default %}<span class="tag accent">New to Japanese? Start here</span>{% endif %}
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn primary big full" type="submit">Start studying →</button>
+    <p class="faint picker-note">Next you'll create a free account. No credit card.</p>
+  </form>
+  <p class="faint">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}

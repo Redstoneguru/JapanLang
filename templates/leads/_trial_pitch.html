@@ -1,0 +1,11 @@
+{# Optional: heading, items (a list), from (filled in as "how did you hear about us" on the booking form). #}
+<section class="trial-pitch panel">
+  <span class="kicker"><span class="jp">体験</span> Free trial lesson</span>
+  <h2>{{ heading|default:"Ready to speak it, not just read it?" }}</h2>
+  <p class="muted">A relaxed {{ trial_minutes }}-minute video call. No account, no payment, no pressure. In it we'll:</p>
+  <ol class="steps">
+    {% if items %}{% for item in items %}<li>{{ item }}</li>{% endfor %}
+    {% else %}<li>Find out where you are now</li><li>Try a short piece of a real lesson together</li><li>Make a plan to get you where you want to go</li>{% endif %}
+  </ol>
+  <p class="pitch-actions"><a class="btn primary" href="{% url 'trial_book' %}{% if from %}?from={{ from|urlencode }}{% endif %}">Book your free trial</a></p>
+</section>
