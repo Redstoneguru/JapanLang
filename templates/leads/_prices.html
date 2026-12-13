@@ -1,0 +1,18 @@
+{# Lessons after the trial, so nobody wonders what it costs. Edit in leads/profile.py. #}
+{% if tutor.plans %}
+<section class="prices" id="prices">
+  <h2>After your free trial</h2>
+  <p class="muted">No contract. Pick what suits you after the trial, or don't.</p>
+  <div class="plan-grid">
+    {% for plan in tutor.plans %}
+    <div class="plan panel{% if plan.featured %} featured{% endif %}">
+      {% if plan.featured %}<span class="tag accent">Most popular</span>{% endif %}
+      <h3>{{ plan.name }}</h3>
+      <p class="plan-price"><b>{{ plan.price }}</b> <span class="faint">{{ plan.per }}</span></p>
+      <ul class="plan-details">{% for line in plan.details %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
+    {% endfor %}
+  </div>
+  {% include "leads/_sample_note.html" with what="prices" %}
+</section>
+{% endif %}

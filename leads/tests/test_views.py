@@ -140,12 +140,12 @@ def test_whats_next_page_repeats_the_pdfs_headline_and_links_to_a_tagged_trial(c
 
 
 # ---------- free flashcards on the public pages ----------
-def test_home_page_leads_with_free_flashcards(client):
+def test_home_page_shows_the_free_flashcards(client):
     from flashcards.models import Deck
     deck = Deck.objects.create(title="Hiragana", is_library=True, is_default=True)
     deck.cards.create(front="あ", back="a")
     page = client.get("/").content.decode()
-    assert "Start learning free" in page and reverse("deck_picker") in page
+    assert "Or start free with flashcards" in page and reverse("deck_picker") in page
     assert "Hiragana" in page and "1 cards" in page and 'class="demo-card"' in page and "demo_cards.js" in page
     assert page.index(reverse("deck_picker")) < page.index('id="guides"')
 

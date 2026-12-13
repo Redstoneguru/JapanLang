@@ -14,6 +14,7 @@ from .forms import GuideRequestForm
 from .guides import GUIDES, Guide, find_guide
 from .limits import RateLimit
 from .models import Lead
+from .profile import TUTOR
 from .showcase import demo_cards, library_decks
 from .tracking import remember_utm, utm_for
 
@@ -22,8 +23,9 @@ SENT_TO = "guide_sent_to"
 
 
 def _page(request, template: str, status: int = 200, **context):
-    """Every public page knows the trial length and the other guides to offer."""
+    """Every public page knows the trial length, the tutor and the other guides to offer."""
     context.setdefault("guides", GUIDES)
+    context["tutor"] = TUTOR
     context["trial_minutes"] = BookingSettings.load().trial_minutes
     return render(request, template, context, status=status)
 

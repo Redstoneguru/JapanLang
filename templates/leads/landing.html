@@ -2,25 +2,34 @@
 {% load static %}
 {% block title %}Learn Japanese through manga{% endblock %}
 {% block content %}
+{# Ordered by how ready a visitor is: the trial for those ready now, then free flashcards, then a free guide. #}
 <section class="hero">
-  <span class="kicker"><span class="jp">日本語</span> Flashcards, free guides and a real tutor</span>
-  <h1>Learn Japanese from the manga you love</h1>
-  <p class="hero-lead">Start with free flashcards today. No credit card, no tutor needed. When you're ready to speak, book a free {{ trial_minutes }}-minute trial lesson.</p>
+  <span class="kicker"><span class="jp">日本語</span> One-to-one lessons, free flashcards and guides</span>
+  <h1>Learn Japanese from the manga you love, with a real tutor</h1>
+  <p class="hero-lead">Book a free {{ trial_minutes }}-minute lesson: we'll find your level and make a plan to get you reading and speaking.</p>
   <div class="row">
-    <a class="btn primary big" href="{% url 'deck_picker' %}">Start learning free</a>
-    <a class="btn big" href="#guides">Get a free guide</a>
+    <a class="btn primary big" href="{% url 'trial_book' %}?from=Home%20page">Book a free {{ trial_minutes }}-min lesson</a>
+    <a class="btn big" href="{% url 'deck_picker' %}">Or start free with flashcards</a>
   </div>
+  <p class="faint hero-note">No payment, no account needed. Just browsing? <a href="#guides">Take a free guide</a>.</p>
 </section>
+
+<section>{% include "leads/_tutor_intro.html" %}</section>
+
+{% include "leads/_trial_pitch.html" with heading="What happens in your free lesson" from="Home page" %}
+{% include "leads/_testimonials.html" %}
 
 <section class="flashcards-showcase" id="flashcards">
   <div>
-    <h2>Free flashcards that remember for you</h2>
+    <span class="kicker"><span class="jp">単語帳</span> Free flashcards</span>
+    <h2>Not ready to talk yet? Start with free flashcards</h2>
     <p class="muted">Each card comes back just before you'd forget it, so a few minutes a day is enough. Make your own decks too, and add notes to any card.</p>
     <ul class="deck-list">
       {% for deck in decks %}<li><span>{{ deck.title }}</span><span class="faint">{{ deck.card_count }} cards</span></li>{% endfor %}
       <li><span>Your own decks</span><span class="faint">as many as you like</span></li>
     </ul>
     <a class="btn primary" href="{% url 'deck_picker' %}">Create a free account</a>
+    <p class="faint showcase-trial">Flashcards help you recognise words. <a href="{% url 'trial_book' %}?from=Home%20page">A lesson gets you saying them →</a></p>
   </div>
   <div class="demo">
     <p class="faint demo-hint">Try it: tap a card to flip it</p>
@@ -36,12 +45,12 @@
 </section>
 
 <section id="guides">
-  <h2>Not ready to sign up? Start with a free guide</h2>
+  <h2>Just browsing? Take a free guide</h2>
   <p class="muted">Short PDFs you can read in one sitting. Pick one and we'll email it to you.</p>
   <div class="guide-grid">{% for guide in guides %}{% include "leads/_guide_card.html" %}{% endfor %}</div>
 </section>
 
-<section>{% include "leads/_tutor_intro.html" %}</section>
+{% include "leads/_prices.html" %}
 {% include "leads/_trial_pitch.html" with heading="Ready to speak it, not just recognise it?" from="Home page" %}
 <p class="faint landing-foot">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
 {% endblock %}

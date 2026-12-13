@@ -1,0 +1,8 @@
+{# What students say. Edit in leads/profile.py. Optional: items (defaults to every testimonial). #}
+{% with list=items|default:tutor.testimonials %}{% if list %}
+<section class="testimonials">
+  <h2>{{ heading|default:"What students say" }}</h2>
+  <div class="testimonial-grid">{% for item in list %}{% include "leads/_testimonial.html" %}{% endfor %}</div>
+  {% include "leads/_sample_note.html" with what="testimonials" %}
+</section>
+{% endif %}{% endwith %}

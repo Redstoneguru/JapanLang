@@ -1,0 +1,2 @@
+{# A dashed label on sample text, until leads/profile.py has your real details (is_sample=False). #}
+{% if tutor.is_sample %}<p class="sample-note">Sample {{ what|default:"text" }}: edit in <code>leads/profile.py</code></p>{% endif %}

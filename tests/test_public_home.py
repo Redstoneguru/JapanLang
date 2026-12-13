@@ -11,7 +11,7 @@ pytestmark = pytest.mark.django_db
 
 def test_visitors_get_the_public_home_page_instead_of_the_login_page(client):
     response = client.get("/")
-    assert response.status_code == 200 and "Get a free guide" in response.content.decode()
+    assert response.status_code == 200 and "Take a free guide" in response.content.decode()
 
 
 def test_logged_in_students_still_get_their_dashboard():
@@ -19,7 +19,7 @@ def test_logged_in_students_still_get_their_dashboard():
     c = Client()
     c.force_login(student)
     page = c.get("/").content.decode()
-    assert "Get a free guide" not in page and "Decks" in page
+    assert "Take a free guide" not in page and "Decks" in page
 
 
 def test_trial_form_fills_in_where_the_visitor_came_from(client):

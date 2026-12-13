@@ -1,0 +1,71 @@
+"""The home page, ordered by readiness: free trial, then flashcards, then a free guide."""
+
+import dataclasses
+
+import pytest
+from django.urls import reverse
+
+from leads import views
+from leads.profile import TUTOR
+
+pytestmark = pytest.mark.django_db
+SLUG = "manga-sound-effects"
+
+
+def home(client) -> str:
+    return client.get("/").content.decode()
+
+
+@pytest.fixture
+def real_profile(monkeypatch):
+    """The profile once the tutor has filled in their own details."""
+    tutor = dataclasses.replace(TUTOR, is_sample=False, video_url="https://www.youtube.com/embed/abc")
+    monkeypatch.setattr(views, "TUTOR", tutor)
+    return tutor
+
+
+def test_the_trial_button_comes_before_the_flashcards_and_guides(client):
+    page = home(client)
+    trial = page.index("Book a free 15-min lesson")
+    assert trial < page.index("Or start free with flashcards") < page.index("Just browsing? Take a free guide")
+
+
+def test_the_tutor_comes_before_the_flashcards(client):
+    page = home(client)
+    assert page.index(f"Hi, I'm {TUTOR.name}") < page.index("Not ready to talk yet?")
+
+
+def test_testimonials_credentials_and_prices_are_shown(client):
+    page = home(client)
+    for text in (TUTOR.testimonials[1].name, TUTOR.credentials[0], TUTOR.plans[0].price, "Most popular"):
+        assert text in page
+
+
+def test_trial_links_say_they_came_from_the_home_page(client):
+    assert f'{reverse("trial_book")}?from=Home%20page' in home(client)
+
+
+def test_sample_details_are_labelled_with_where_to_edit_them(client):
+    page = home(client)
+    assert "Sample prices" in page and "leads/profile.py" in page and "intro video goes here" in page
+
+
+def test_real_details_hide_the_sample_labels_and_embed_the_video(client, real_profile):
+    page = home(client)
+    assert "sample-note" not in page and "intro video goes here" not in page
+    assert f'src="{real_profile.video_url}"' in page
+
+
+def test_guide_pages_show_a_compact_intro_without_the_video(client):
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    assert TUTOR.bio[:30] in page and "tutor-video" not in page and "credentials" not in page
+
+
+def test_the_header_offers_a_free_trial_to_visitors(client):
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    assert f'{reverse("trial_book")}?from=Site%20header' in page
+
+
+def test_check_your_inbox_offers_flashcards_before_the_trial(client):
+    page = client.get(reverse("guide_sent", args=[SLUG])).content.decode()
+    assert page.index("try the free flashcards") < page.index("Or go straight to a free lesson")

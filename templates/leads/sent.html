@@ -17,6 +17,7 @@
       <li>The link works for 7 days. Wrong address? <a href="{% url 'guide_page' guide.slug %}">Try again</a>.</li>
     </ul>
   </div>
-  <div class="trial-section">{% include "leads/_trial_pitch.html" with heading="While you wait: want to try a lesson?" from=guide.title %}</div>
+  <div class="trial-section">{% include "leads/_flashcards_pitch.html" with heading="While you wait, try the free flashcards" %}</div>
+  <div class="trial-section">{% include "leads/_trial_pitch.html" with heading="Or go straight to a free lesson" from=guide.title %}</div>
 </div>
 {% endblock %}

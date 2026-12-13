@@ -8,7 +8,7 @@
     <p class="hero-lead">You've finished <b>{{ guide.title }}</b>. The fastest way to keep going is to practise with a real person.</p>
   </section>
   {% include "leads/_trial_pitch.html" with heading="Book your free trial lesson" items=guide.trial_items from=guide.title %}
-  <section>{% include "leads/_tutor_intro.html" %}</section>
+  <section>{% include "leads/_tutor_intro.html" with compact=True %}</section>
   {% include "leads/_flashcards_pitch.html" with heading="Not ready for a lesson? Practise with free flashcards" %}
   {% if guides %}
   <section>
