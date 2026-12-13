@@ -19,18 +19,7 @@
   </section>
   <section class="panel">
     <h2>Create your free account</h2>
-    <form method="post" novalidate>{% csrf_token %}
-      {{ form.non_field_errors }}
-      <div class="field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
-      <div class="field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}
-        {% if form.email_taken %}<p class="taken-hint"><a class="btn small primary" href="{{ login_then_study }}">Log in instead</a> {% if picked %}<span class="faint">Your picked decks will be added to your account.</span> {% endif %}<a class="faint" href="{% url 'password_reset' %}">Forgot your password?</a></p>{% endif %}</div>
-      <div class="field">{{ form.password.label_tag }}{{ form.password }}<span class="helptext">{{ form.password.help_text }}</span>{{ form.password.errors }}</div>
-      <div class="field"><label class="checkbox">{{ form.marketing_consent }} {{ form.marketing_consent.label }}</label></div>
-      <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
-      <button class="btn primary big full" type="submit">Create account and start studying</button>
-    </form>
-    <p class="faint">Already have an account? <a href="{{ login_then_study }}">Log in</a></p>
-    <p class="faint">Privacy: we use your email for your account and, only if you tick the box, lessons and tips. We never share it. Reply to any of our emails to stop them or have your account deleted.</p>
+    {% include "accounts/_signup_form.html" %}
   </section>
 </div>
 {% endblock %}

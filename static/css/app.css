@@ -634,3 +634,9 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .deck-chips { display: flex; flex-wrap: wrap; gap: .4rem .5rem; align-items: center; margin-bottom: 1.25rem; }
 .deck-chips .tag { font-size: .85rem; padding: .2rem .65rem; }
 .taken-hint { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .5rem 0 0; }
+
+/* Study preview behind the sign-up pop-up (/start/study/) */
+.study-preview [inert] { filter: blur(1.5px); opacity: .75; user-select: none; }
+.preview-locked { text-align: center; margin-top: 1.25rem; }
+.preview-locked p { margin-bottom: .75rem; }
+dialog.modal .deck-chips { margin-bottom: 1rem; }

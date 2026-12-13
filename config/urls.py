@@ -39,6 +39,7 @@ urlpatterns = [
         name="welcome",
     ),
     path("start/", accounts.deck_picker, name="deck_picker"),
+    path("start/study/", accounts.study_preview, name="study_preview"),
     path("start/account/", accounts.signup, name="signup"),
     path(
         "password/reset/",

@@ -49,7 +49,7 @@ def test_picker_lists_library_decks_with_the_default_ticked(client, hiragana, ka
 
 def test_picking_keeps_the_choice_in_the_session_only(client, hiragana, katakana):
     response = pick(client, katakana)
-    assert response.url == reverse("signup") and client.session[SESSION_KEY] == [katakana.pk]
+    assert response.url == reverse("study_preview") and client.session[SESSION_KEY] == [katakana.pk]
     assert not User.objects.exists() and not DeckEnrollment.objects.exists()
     assert count(FunnelCount.Event.PICKED_DECKS) == 1
 

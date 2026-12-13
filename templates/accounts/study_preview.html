@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Your first cards{% endblock %}
+{% block content %}
+<div class="study-wrap study-preview">
+  <div inert aria-hidden="true">
+    <div class="study-top">
+      <span class="btn ghost small">✕ End</span>
+      <div class="progress"><span style="width:0"></span></div>
+      <span class="faint">{{ new_count }} left</span>
+    </div>
+    <div class="row faint" style="margin-bottom:.6rem"><span>{{ deck_names }} · New cards</span></div>
+    <div class="flashcard">
+      <span class="badge">New</span>
+      <span class="deck-label">{{ card.deck.title }}</span>
+      <div class="front jp">{{ card.front }}</div>
+      <div class="hint">Click or press <span class="kbd">Space</span> to flip</div>
+    </div>
+    <div class="ratings two show">
+      <span class="btn again">Forgot</span>
+      <span class="btn good">Got it</span>
+    </div>
+  </div>
+
+  <div class="preview-locked panel">
+    <p><b>Your first {{ new_count }} cards are ready.</b> Create a free account to start studying.</p>
+    <div class="row" style="justify-content:center">
+      <button type="button" class="btn primary" data-open-signup>Create free account</button>
+      <a class="btn ghost" href="{% url 'deck_picker' %}">Change decks</a>
+    </div>
+  </div>
+</div>
+
+{# Open without scripts (a plain box); with scripts it's reopened as a pop-up over the page. #}
+<dialog class="modal" data-signup-dialog open aria-labelledby="signup-title">
+  <div class="modal-body">
+    <div class="modal-head">
+      <h2 id="signup-title">First, create your free account</h2>
+      <button type="button" class="modal-close" data-close aria-label="Close">×</button>
+    </div>
+    <p class="muted">Your account saves your progress, so each card comes back just before you'd forget it. No credit card.</p>
+    <div class="deck-chips">
+      {% for deck in decks %}<span class="tag accent">{{ deck.title }}</span>{% endfor %}
+      <a href="{% url 'deck_picker' %}">Change</a>
+    </div>
+    {% include "accounts/_signup_form.html" %}
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/signup_modal.js' %}"></script>{% endblock %}

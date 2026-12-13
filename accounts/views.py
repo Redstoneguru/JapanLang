@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -7,7 +8,7 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from dashboard.stats import students_overview
-from flashcards.models import Deck
+from flashcards.models import Card, Deck
 from flashcards.services import enrolled_decks
 from leads.limits import RateLimit
 from leads.showcase import library_decks
@@ -153,7 +154,7 @@ def deck_picker(request):
     if request.method == "POST" and form.is_valid():
         DeckChoice(request).save([d.pk for d in form.cleaned_data["decks"]])
         FunnelCount.add(FunnelCount.Event.PICKED_DECKS)
-        return redirect("signup")
+        return redirect("study_preview")
     return render(request, "accounts/deck_picker.html", {"form": form, "decks": library_decks(), "chosen": _chosen(form)})
 
 
@@ -171,16 +172,40 @@ def _picked_or_default(request):
 
 
 def signup(request):
-    """Step 2 of "Start free": a free flashcard account (no tutor needed), then straight to studying."""
+    """A free flashcard account (no tutor needed), on its own page."""
+    return _signup_page(request, "accounts/signup.html")
+
+
+def study_preview(request):
+    """Step 2 of "Start free": the study page with their first card, locked behind a
+    sign-up pop-up that opens by itself. Signing up starts the real session."""
+    if not request.user.is_authenticated and not DeckChoice(request).exists():
+        return redirect("deck_picker")
+    return _signup_page(request, "accounts/study_preview.html", **_preview(request))
+
+
+def _preview(request) -> dict:
+    """The first card of their first picked deck, and how many new cards today's session will have."""
+    decks = list(DeckChoice(request).decks())
+    cards = Card.objects.filter(deck__in=decks, is_active=True)
+    first = cards.filter(deck=decks[0]).order_by("position", "id").first() if decks else None
+    return {"card": first, "new_count": min(cards.count(), settings.FLASHCARDS_NEW_PER_DAY),
+            "deck_names": ", ".join(d.title for d in decks)}
+
+
+def _signup_page(request, template: str, **extra):
     if request.user.is_authenticated:
         return redirect("home")
     form = LearnerSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid() and _take_signup(request, form):
         messages.success(request, "Welcome! Your decks are ready. Here are your first new cards.")
         return redirect(STUDY_NEW)
-    context = {"form": form, "decks": _picked_or_default(request), "picked": DeckChoice(request).exists(),
-               "login_then_study": reverse("login") + "?" + urlencode({"next": STUDY_NEW})}
-    return render(request, "accounts/signup.html", context)
+    return render(request, template, {**_signup_context(request, form), **extra})
+
+
+def _signup_context(request, form) -> dict:
+    return {"form": form, "decks": _picked_or_default(request), "picked": DeckChoice(request).exists(),
+            "login_then_study": reverse("login") + "?" + urlencode({"next": STUDY_NEW})}
 
 
 def _take_signup(request, form) -> bool:
