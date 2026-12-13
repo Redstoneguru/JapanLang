@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block title %}{% if lesson %}Change lesson{% else %}Book a lesson{% endif %}{% endblock %}
-{% block head %}{% include "scheduling/_calendar_assets.html" %}{% endblock %}
 {% block content %}
 {% if trial %}
   <p class="faint"><a href="{% url 'trial_manage' lesson.manage_token %}">← Your booking</a></p>

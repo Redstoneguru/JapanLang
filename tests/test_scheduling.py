@@ -305,14 +305,21 @@ def test_booking_page_shows_errors(hours, student):
 def test_my_lessons_page_is_simple(hours, student):
     soon, later = lesson_for(student, at(2, 8)), lesson_for(student, at(3, 16))
     page = client_for(student).get("/lessons/").content.decode()
-    assert "Next lesson" in page and 'data-picker-calendar' not in page  # no calendar here
+    assert "Next lesson" in page and "data-slot-picker" not in page  # no picker here
     assert f"/lessons/{later.pk}/change/" in page and f"/lessons/{soon.pk}/change/" not in page
     assert "message your tutor" in page
 
 
-def test_booking_page_has_the_calendar_picker(hours, student):
+def test_booking_page_has_the_time_picker(hours, student):
     page = client_for(student).get("/lessons/book/").content.decode()
-    assert "data-picker-calendar" in page and "dist/calendar" in page and "kind=lesson" in page
+    assert "data-slot-picker" in page and "js/slot_weeks.js" in page and "kind=lesson" in page
+    assert "dist/calendar" not in page  # the big calendar is only for the tutor
+
+
+def test_trial_page_has_the_time_picker_with_a_soonest_time_button(hours):
+    page = Client().get("/book/").content.decode()
+    assert "data-slot-picker" in page and "data-soonest" in page and "kind=trial" in page
+    assert "last 15 minutes" in page and "dist/calendar" not in page
 
 
 def test_student_changes_and_cancels(hours, student, mailoutbox):

@@ -1,9 +1,17 @@
-{% comment %}Calendar picker: clicking a free time opens a window with the booking form.
+{% comment %}Time picker: a column of free times per day, a week at a time. Clicking a time opens a window with the booking form.
 Needs: slots_url, minutes, button_label, dialog_title.{% endcomment %}
 <div class="picker" id="picker" data-slots-url="{{ slots_url }}" data-minutes="{{ minutes }}"{% if form.errors %} data-reopen{% endif %}>
-  <p class="faint">Times are shown in your time zone (<span data-tz-name></span>). Click a free time to choose it.</p>
   <p class="picker-status" data-picker-status>Loading available times…</p>
-  <div class="panel calendar-panel"><div data-picker-calendar></div></div>
+  <div class="panel slot-picker" data-slot-picker hidden>
+    <button type="button" class="slot-soonest" data-soonest><span>Soonest free time</span> <b></b> <span aria-hidden="true">→</span></button>
+    <div class="slot-nav">
+      <button type="button" class="btn" data-week-prev aria-label="Earlier week">‹ Earlier</button>
+      <h2 class="slot-week-title" data-week-title aria-live="polite"></h2>
+      <button type="button" class="btn" data-week-next aria-label="Later week">Later ›</button>
+    </div>
+    <p class="faint slot-help">Pick a time. All times are in your time zone (<span data-tz-name></span>) and last {{ minutes }} minutes.</p>
+    <div class="slot-days" data-days></div>
+  </div>
   <dialog class="modal" data-picker-dialog aria-labelledby="picker-dialog-title">
     <form method="post" class="modal-body">
       {% csrf_token %}

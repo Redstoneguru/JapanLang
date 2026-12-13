@@ -1,5 +1,5 @@
-{% load static %}<script type="module">
-  import { mountCalendar } from "{% static 'dist/calendar.js' %}";
-  import { initPicker } from "{% static 'js/slot_picker.js' %}?v=2";
-  initPicker(mountCalendar, document.getElementById("picker"));
+{% load static %}<script src="{% static 'js/slot_weeks.js' %}?v=1"></script>
+<script type="module">
+  import { initPicker } from "{% static 'js/slot_picker.js' %}?v=4";
+  initPicker(document.getElementById("picker"));
 </script>

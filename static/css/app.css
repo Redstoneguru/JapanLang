@@ -687,3 +687,45 @@ img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
 .trial-result { font-size: 1rem; }
 dialog.modal .deck-chips { margin-bottom: 1rem; }
 
+/* ---------- booking picker: free times as buttons, a column per day ---------- */
+.slot-picker { padding: 1.25rem; margin-bottom: 1.25rem; }
+.slot-soonest {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; width: 100%; margin-bottom: 1.25rem;
+  padding: .85rem 1.1rem; font: inherit; font-size: 1.02rem; text-align: left; cursor: pointer; color: var(--ink);
+  background: var(--good-soft); border: 1px solid var(--good); border-radius: 10px; transition: background .15s;
+}
+.slot-soonest span:first-child { color: var(--good); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+.slot-soonest span:last-child { margin-left: auto; color: var(--good); font-weight: 700; }
+.slot-soonest:hover { background: #d3e9da; }
+.slot-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.slot-week-title { margin: 0; font-size: 1.35rem; text-align: center; }
+.slot-nav .btn:disabled { opacity: .4; cursor: default; }
+.slot-help { text-align: center; margin: .4rem 0 1.1rem; }
+.slot-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; }
+.slot-day { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.slot-day-head {
+  display: flex; flex-direction: column; align-items: center; margin: 0; padding: .45rem 0;
+  border-bottom: 2px solid var(--line); font-family: var(--sans);
+}
+.slot-weekday { font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+.slot-date { font-size: 1.1rem; font-weight: 600; }
+.slot-day.is-today .slot-day-head { border-bottom-color: var(--accent); }
+.slot-day.is-today .slot-weekday { color: var(--accent); }
+.slot-day.is-empty .slot-day-head { opacity: .5; }
+.slot-times { display: flex; flex-direction: column; gap: .45rem; }
+.slot-btn {
+  font: inherit; font-size: 1.02rem; font-weight: 600; padding: .65rem .3rem; cursor: pointer; white-space: nowrap;
+  color: var(--good); background: var(--card); border: 1.5px solid var(--good); border-radius: 9px;
+  transition: background .12s, color .12s, transform .12s;
+}
+.slot-btn:hover, .slot-btn:focus-visible { background: var(--good); color: #fff; transform: translateY(-1px); }
+.slot-btn.is-chosen { background: var(--accent); border-color: var(--accent); color: #fff; }
+.slot-none { text-align: center; color: var(--ink-faint); font-size: .85rem; padding: .6rem 0; }
+@media (max-width: 899px) {
+  .slot-days { grid-template-columns: 1fr; gap: 1rem; }
+  .slot-day.is-empty { display: none; }
+  .slot-day-head { flex-direction: row; justify-content: flex-start; gap: .5rem; align-items: baseline; }
+  .slot-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+  .slot-picker { padding: .9rem; }
+  .slot-week-title { font-size: 1.1rem; }
+}

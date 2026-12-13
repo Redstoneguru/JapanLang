@@ -1,32 +1,23 @@
-// Calendar picker for booking or changing a lesson. Fetches free start times and shows
-// them as events. Clicking one opens a window (<dialog>) with the chosen time and the
-// booking form, right where the person is looking.
+// Picker for booking or changing a lesson. Fetches free start times and shows them as
+// big time buttons, one column per day, a week at a time (weeks with no free times are
+// skipped). Clicking a time opens a window (<dialog>) with the booking form.
+// Needs window.slotWeeks (static/js/slot_weeks.js) and window.api.
 const DAY = { weekday: "long", day: "numeric", month: "long" };
+const WEEKDAY = { weekday: "short" };
+const DATE = { day: "numeric", month: "short" };
 const TIME = { hour: "numeric", minute: "2-digit" };
 const MINUTE = 60000;
+const W = window.slotWeeks;
 
-const LAYOUTS = {
-  phone: { initialView: "listWeek", headerToolbar: { left: "prev,next", center: "title", right: "" } },
-  wide: { initialView: "timeGridWeek", headerToolbar: { left: "prev,next today", center: "title", right: "" } },
-};
-
-function toEvents(slots, minutes) {
-  return slots.map((iso, i) => {
-    const start = new Date(iso);
-    return { id: String(i), start, end: new Date(start.getTime() + minutes * MINUTE), title: "Available", className: "slot-event" };
-  });
-}
-
-// Show only the hours that have free times (in the visitor's own time zone).
-function hourRange(events) {
-  const hours = events.flatMap((e) => [e.start.getHours(), e.end.getHours() + (e.end.getMinutes() ? 1 : 0)]);
-  const pad = (h) => String(Math.max(0, Math.min(24, h))).padStart(2, "0") + ":00";
-  return { slotMinTime: pad(Math.min(...hours)), slotMaxTime: pad(Math.max(...hours)) };
-}
+const time = (date) => date.toLocaleTimeString(undefined, TIME);
+const day = (date, format) => date.toLocaleDateString(undefined, format);
 
 function describe(start, end) {
-  const day = start.toLocaleDateString(undefined, DAY);
-  return `${day}, ${start.toLocaleTimeString(undefined, TIME)}–${end.toLocaleTimeString(undefined, TIME)}`;
+  return `${day(start, DAY)}, ${time(start)}–${time(end)}`;
+}
+
+function weekTitle(monday) {
+  return `${day(monday, DATE)} – ${day(W.addDays(monday, 6), DATE)}`;
 }
 
 // The booking window: shows a chosen time with the form, closes on × / "Pick a different
@@ -52,29 +43,82 @@ function reopenAfterErrors(root, booking) {
   if (root.hasAttribute("data-reopen") && start) booking.open(new Date(start), { keepErrors: true });
 }
 
-export function initPicker(mountCalendar, root) {
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function timeButton(slot, picker) {
+  const button = el("button", "slot-btn", time(slot));
+  button.type = "button";
+  button.dataset.start = slot.toISOString();
+  button.classList.toggle("is-chosen", picker.chosen?.getTime() === slot.getTime());
+  button.addEventListener("click", () => picker.choose(slot));
+  return button;
+}
+
+function dayColumn({ day: date, slots }, picker) {
+  const column = el("div", "slot-day" + (slots.length ? "" : " is-empty"));
+  if (W.sameDay(date, new Date())) column.classList.add("is-today");
+  const head = el("h3", "slot-day-head");
+  head.append(el("span", "slot-weekday", day(date, WEEKDAY)), el("span", "slot-date", day(date, DATE)));
+  const times = el("div", "slot-times");
+  times.append(...(slots.length ? slots.map((s) => timeButton(s, picker)) : [el("span", "slot-none", "No times")]));
+  column.append(head, times);
+  return column;
+}
+
+function render(picker) {
+  const { root, weeks, index, slots } = picker;
+  const monday = weeks[index];
+  root.querySelector("[data-week-title]").textContent = weekTitle(monday);
+  root.querySelector("[data-week-prev]").disabled = index === 0;
+  root.querySelector("[data-week-next]").disabled = index === weeks.length - 1;
+  root.querySelector("[data-days]").replaceChildren(...W.weekDays(monday, slots).map((d) => dayColumn(d, picker)));
+}
+
+function showSoonest(picker) {
+  const button = picker.root.querySelector("[data-soonest]");
+  const soonest = picker.slots[0];
+  button.querySelector("b").textContent = `${day(soonest, DAY)}, ${time(soonest)}`;
+  button.addEventListener("click", () => picker.choose(soonest));
+}
+
+function wireWeekButtons(picker) {
+  const move = (step) => { picker.index += step; render(picker); };
+  picker.root.querySelector("[data-week-prev]").addEventListener("click", () => move(-1));
+  picker.root.querySelector("[data-week-next]").addEventListener("click", () => move(1));
+}
+
+function makePicker(root, booking, slots) {
+  const picker = { root, slots, weeks: W.weeksWithSlots(slots), index: 0, chosen: null };
+  picker.choose = (slot) => {
+    picker.chosen = slot;
+    picker.index = picker.weeks.findIndex((w) => w.getTime() === W.weekStart(slot).getTime());
+    render(picker);
+    booking.open(slot);
+  };
+  return picker;
+}
+
+function showSlots(root, booking, status, slots) {
+  status.textContent = slots.length ? "" : "There are no free times right now. Please check back soon.";
+  if (!slots.length) return;
+  const picker = makePicker(root, booking, slots);
+  root.querySelector("[data-slot-picker]").hidden = false;
+  showSoonest(picker);
+  wireWeekButtons(picker);
+  render(picker);
+}
+
+export function initPicker(root) {
   const booking = bookingDialog(root);
   if (booking.form.elements.time_zone) booking.form.elements.time_zone.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
   const status = root.querySelector("[data-picker-status]");
   reopenAfterErrors(root, booking);
   api.get(root.dataset.slotsUrl)
-    .then((data) => showSlots(mountCalendar, root, booking, status, toEvents(data.slots, data.minutes)))
+    .then((data) => showSlots(root, booking, status, data.slots.map((iso) => new Date(iso)).sort((a, b) => a - b)))
     .catch(() => { status.textContent = "Couldn't load the available times. Please reload the page."; });
-}
-
-function showSlots(mountCalendar, root, booking, status, events) {
-  status.textContent = events.length ? "" : "There are no free times right now. Please check back soon.";
-  if (!events.length) return;
-  let chosen = null;
-  const choose = (event) => {
-    if (chosen) chosen.setProp("className", "slot-event");
-    event.setProp("className", "slot-event is-chosen");
-    chosen = event;
-    booking.open(event.start);
-  };
-  mountCalendar(root.querySelector("[data-picker-calendar]"), {
-    events, initialDate: events[0].start, ...hourRange(events),
-    noEventsText: "No free times this week. Try the next week.",
-    eventClick: (info) => { info.jsEvent.preventDefault(); choose(info.event); },
-  }, LAYOUTS);
 }

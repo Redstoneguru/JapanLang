@@ -1,4 +1,5 @@
-"""Runs the browser-side trial rule's tests (accounts/tests/js/) with Node, if it's installed."""
+"""Runs the browser-side JavaScript tests (accounts/tests/js/: the trial rule and the booking
+picker's week helpers) with Node, if it's installed."""
 
 import shutil
 import subprocess
