@@ -42,9 +42,10 @@ def sign_up(request, data: dict) -> User:
     """Creates the learner with the decks they picked on /start/ (or the default deck), logs
     them in, records the lead and sends the welcome email."""
     user = create_learner(data["first_name"], data["email"], data["password"])
-    _start_with_picked_decks(request, user)  # before login, so the login signal finds no picks
+    utm = utm_for(request)  # read the session before login, which clears it if an old login is in it
+    _start_with_picked_decks(request, user)  # also before login, so the login signal finds no picks
     login(request, user, backend=BACKEND)
-    lead = Lead.record(user.email, Lead.APP_SIGNUP, user.first_name, data["marketing_consent"], utm_for(request))
+    lead = Lead.record(user.email, Lead.APP_SIGNUP, user.first_name, data["marketing_consent"], utm)
     send_welcome(user, lead)
     return user
 

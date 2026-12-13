@@ -16,6 +16,8 @@
   --shadow: 0 1px 2px rgba(43, 38, 32, .06), 0 4px 16px rgba(43, 38, 32, .05);
   --sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, -apple-system, "Segoe UI", sans-serif;
   --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  /* Japanese study text: a plain gothic face, easier for learners to read than Mincho. */
+  --jp: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -37,7 +39,7 @@ h3 { font-size: 1.05rem; }
 p { margin: 0 0 1em; }
 .muted { color: var(--ink-soft); }
 .faint { color: var(--ink-faint); font-size: .9rem; }
-.jp { font-family: var(--serif); }
+.jp { font-family: var(--jp); }
 
 /* ---------- layout ---------- */
 .topbar {
@@ -52,7 +54,7 @@ p { margin: 0 0 1em; }
 .brand { display: flex; align-items: baseline; gap: .5rem; color: var(--ink); font-weight: 700; }
 .brand:hover { text-decoration: none; }
 .brand .mark {
-  font-family: var(--serif); background: var(--accent); color: #fff;
+  font-family: var(--jp); background: var(--accent); color: #fff;
   border-radius: 8px; padding: .05rem .45rem; font-size: 1.05rem;
 }
 .nav { display: flex; gap: .25rem; flex: 1; flex-wrap: wrap; }
@@ -179,11 +181,11 @@ form.inline { display: inline; margin: 0; }
 }
 .flashcard:focus { outline: none; }
 .flashcard:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
-.flashcard .front { font-family: var(--serif); font-size: clamp(2.4rem, 8vw, 4.5rem); line-height: 1.2; word-break: keep-all; }
+.flashcard .front { font-family: var(--jp); font-weight: 500; font-size: clamp(2.4rem, 8vw, 4.5rem); line-height: 1.2; word-break: keep-all; }
 .flashcard .front.long { font-size: clamp(1.5rem, 4.5vw, 2.4rem); }
 .flashcard .answer { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); width: 100%; display: none; }
 .flashcard.flipped .answer { display: block; }
-.flashcard .reading { font-family: var(--serif); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); }
+.flashcard .reading { font-family: var(--jp); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); }
 .flashcard .back { font-size: 1.5rem; font-weight: 600; margin-top: .25rem; }
 .flashcard .notes { margin-top: .8rem; color: var(--ink-soft); font-size: .95rem; white-space: pre-wrap; }
 /* A student's own note on a card (study page, under the card; deck page, under each meaning). */
@@ -198,7 +200,7 @@ form.inline { display: inline; margin: 0; }
 .flashcard .hint { position: absolute; bottom: .9rem; color: var(--ink-faint); font-size: .82rem; }
 .flashcard.flipped .hint { display: none; }
 /* Reading revealed on the front before flipping; the answer shows it once flipped. */
-.flashcard .front-reading { font-family: var(--serif); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); margin-top: .5rem; }
+.flashcard .front-reading { font-family: var(--jp); font-size: clamp(1.8rem, 5vw, 2.6rem); color: var(--ink-soft); margin-top: .5rem; }
 .flashcard.flipped .front-reading { display: none; }
 .study-options { gap: 1rem; }
 .study-options .checkbox { font-size: .85rem; margin: 0; }
@@ -272,7 +274,7 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
   background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem; margin-bottom: .6rem;
 }
 .card-row::before { counter-increment: card; content: counter(card); color: var(--ink-faint); font-size: .85rem; padding-top: .55rem; text-align: center; }
-.card-row input.front { font-family: var(--serif); font-size: 1.1rem; }
+.card-row input.front { font-family: var(--jp); font-size: 1.1rem; }
 .card-row .notes { grid-column: 2 / 5; }
 .card-row .remove { background: none; border: none; color: var(--ink-faint); cursor: pointer; font-size: 1.2rem; padding-top: .35rem; }
 .card-row .remove:hover { color: #b42318; }
@@ -565,7 +567,7 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
   background: repeating-conic-gradient(from 0deg at 50% 45%, var(--accent) 0 4deg, #a8380b 4deg 8deg);
 }
 .cover-card.small { flex: none; width: 84px; margin: 0; padding: .5rem; border-radius: 7px; }
-.cover-word { font-family: var(--serif); font-weight: 600; font-size: 2.2rem; line-height: 1.1; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.cover-word { font-family: var(--jp); font-weight: 600; font-size: 2.2rem; line-height: 1.1; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
 .cover-card.small .cover-word { font-size: 1rem; }
 .cover-tag { font-size: .8rem; font-weight: 700; background: rgba(0,0,0,.25); border-radius: 6px; padding: .2rem .45rem; align-self: flex-start; }
 .cover-card.small .cover-tag { font-size: .6rem; padding: .1rem .3rem; }
@@ -635,8 +637,15 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .deck-chips .tag { font-size: .85rem; padding: .2rem .65rem; }
 .taken-hint { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .5rem 0 0; }
 
-/* Study preview behind the sign-up pop-up (/start/study/) */
-.study-preview [inert] { filter: blur(1.5px); opacity: .75; user-select: none; }
-.preview-locked { text-align: center; margin-top: 1.25rem; }
-.preview-locked p { margin-bottom: .75rem; }
+
+/* Free trial on /start/study/: first cards before an account (static/js/trial_page.js) */
+.trial-banner {
+  max-width: 680px; margin: 0 auto 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center;
+  justify-content: space-between; background: var(--accent-soft); border-radius: 9px; padding: .6rem .9rem; font-size: .92rem;
+}
+.trial-banner .link-btn { color: var(--accent); font-weight: 600; }
+.when-finished { display: none; }
+.trial-finished .when-finished { display: revert; }
+.trial-finished .when-not-finished { display: none; }
+.trial-result { font-size: 1rem; }
 dialog.modal .deck-chips { margin-bottom: 1rem; }

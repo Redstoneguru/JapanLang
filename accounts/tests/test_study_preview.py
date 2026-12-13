@@ -1,24 +1,28 @@
-"""After picking decks: the study page with their first card, behind a sign-up pop-up."""
+"""After picking decks: a free trial of the first cards, then a sign-up pop-up that saves them."""
+
+import json
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from accounts.deck_choice import SESSION_KEY
-from flashcards.models import Deck, DeckEnrollment
+from accounts.deck_choice import SESSION_KEY as PICKS
+from accounts.trial_cards import SESSION_KEY as TRIAL
+from flashcards.models import CardState, Deck, DeckEnrollment, Review, StudySession
 
 from .conftest import client_for
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
 SIGNUP = {"first_name": "Mia", "email": "mia@example.com", "password": "Kana-2027!", "website": ""}
+FORGOT, GOT_IT = 1, 3
 
 
 @pytest.fixture
 def katakana(db):
     deck = Deck.objects.create(title="Katakana", is_library=True)
-    deck.cards.create(front="イ", back="i", position=1)
-    deck.cards.create(front="ア", back="a", position=0)
+    for n, front in enumerate("アイウエオカキ"):
+        deck.cards.create(front=front, back=str(n), position=n)
     return deck
 
 
@@ -26,58 +30,142 @@ def pick(client, *decks):
     return client.post(reverse("deck_picker"), {"decks": [d.pk for d in decks]})
 
 
-def preview(client) -> str:
-    return client.get(reverse("study_preview")).content.decode()
+def trial_page(client):
+    return client.get(reverse("study_preview"))
 
 
-def test_picking_decks_goes_to_the_study_preview(client, katakana):
+def trial_cards(response) -> list[dict]:
+    return response.context["trial_cards"]
+
+
+def answers_learning(card_ids, extra=()) -> str:
+    """Two "Got it"s for each card (all learned), after any extra answers."""
+    items = list(extra) + [{"card": c, "rating": GOT_IT, "response_ms": 2000} for c in card_ids for _ in range(2)]
+    return json.dumps(items)
+
+
+# ---------- the trial page ----------
+def test_picking_decks_goes_to_the_trial(client, katakana):
     assert pick(client, katakana).url == reverse("study_preview")
 
 
-def test_preview_shows_the_first_card_locked_behind_the_sign_up_popup(client, katakana):
+def test_trial_page_is_the_real_study_page_with_the_first_five_cards(client, katakana):
     pick(client, katakana)
-    page = preview(client)
-    assert '<div class="front jp">ア</div>' in page and "inert" in page and "2 left" in page
-    assert "data-signup-dialog open" in page and "First, create your free account" in page
-    assert 'name="password"' in page and "signup_modal.js" in page and "Katakana" in page
+    response = trial_page(client)
+    page = response.content.decode()
+    assert [c["front"] for c in trial_cards(response)] == list("アイウエオ")
+    assert 'id="trial-cards"' in page and 'id="card"' in page and 'data-rating="3"' in page
+    assert "trial_source.js" in page and "study.js" in page and "Try your first 5 cards free" in page
+    assert client.session[TRIAL] == [c["id"] for c in trial_cards(response)]
 
 
-def test_first_card_comes_from_the_first_picked_deck(client, hiragana, katakana):
+def test_scripts_load_in_the_order_the_trial_needs(client, katakana):
+    pick(client, katakana)
+    page = trial_page(client).content.decode()
+    order = [page.index(s) for s in ("trial_rule.js", "trial_source.js", "window.STUDY", "trial_page.js", "study.js?v=3")]
+    assert order == sorted(order)
+
+
+def test_trial_cards_come_from_the_first_picked_deck(client, hiragana, katakana):
     pick(client, hiragana, katakana)
-    assert '<div class="front jp">あ</div>' in preview(client)
+    assert [c["front"] for c in trial_cards(trial_page(client))] == ["あ"]
 
 
-def test_new_count_is_capped_at_the_daily_limit(client, katakana, settings):
-    settings.FLASHCARDS_NEW_PER_DAY = 1
+def test_signup_popup_is_on_the_page_and_holds_the_answers_field(client, katakana):
     pick(client, katakana)
-    assert "Your first 1 cards are ready" in preview(client)
+    page = trial_page(client).content.decode()
+    assert "data-signup-dialog open" in page and 'name="trial_answers"' in page and "You learned" in page
 
 
-def test_without_picks_the_preview_sends_them_to_the_picker(client):
-    assert client.get(reverse("study_preview")).url == reverse("deck_picker")
+def test_without_picks_the_trial_sends_them_to_the_picker(client):
+    assert trial_page(client).url == reverse("deck_picker")
 
 
 def test_logged_in_users_go_home(learner):
     assert client_for(learner).get(reverse("study_preview")).url == reverse("home")
 
 
-def test_signing_up_in_the_popup_starts_the_real_session_with_the_picks(client, hiragana, katakana, mailoutbox):
+def test_decks_without_cards_still_offer_sign_up(client):
+    empty = Deck.objects.create(title="Empty", is_library=True)
+    pick(client, empty)
+    page = trial_page(client).content.decode()
+    assert "have no cards yet" in page and 'name="password"' in page and "trial_source.js" not in page
+
+
+# ---------- signing up saves the trial ----------
+def test_signing_up_records_the_trial_as_real_reviews_due_tomorrow(client, katakana, mailoutbox):
     pick(client, katakana)
-    response = client.post(reverse("study_preview"), SIGNUP)
+    ids = [c["id"] for c in trial_cards(trial_page(client))]
+    forgot_first = [{"card": ids[0], "rating": FORGOT, "response_ms": 4000}]
+    response = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": answers_learning(ids, forgot_first)})
     user = User.objects.get(email="mia@example.com")
-    assert response.url == "/study/?mode=new" and SESSION_KEY not in client.session
+    assert response.url == reverse("home")
+    assert Review.objects.filter(student=user).count() == 11
+    states = CardState.objects.filter(student=user)
+    assert states.count() == 5 and all(s.fsrs_state == CardState.FSRSState.REVIEW for s in states)
+    assert all(0 < s.interval_days <= 1 for s in states)  # due the next study day
+    assert StudySession.objects.get(student=user).mode == StudySession.Mode.NEW
+    assert TRIAL not in client.session and PICKS not in client.session
+
+
+def test_the_home_page_says_the_progress_was_saved(client, katakana, mailoutbox):
+    pick(client, katakana)
+    ids = [c["id"] for c in trial_cards(trial_page(client))]
+    response = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": answers_learning(ids)}, follow=True)
+    assert "Progress saved: 5 cards learned" in response.content.decode()
+
+
+def test_signing_up_before_finishing_starts_a_normal_session(client, katakana, mailoutbox):
+    pick(client, katakana)
+    trial_page(client)
+    response = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": ""})
+    user = User.objects.get(email="mia@example.com")
+    assert response.url == "/study/?mode=new" and not Review.objects.filter(student=user).exists()
     assert set(DeckEnrollment.objects.filter(student=user, active=True).values_list("deck__title", flat=True)) == {"Katakana"}
 
 
-def test_mistakes_show_the_preview_again_with_the_popup_and_errors(client, katakana, mailoutbox):
+def test_answers_for_cards_outside_the_trial_are_ignored(client, katakana, hiragana, mailoutbox):
     pick(client, katakana)
-    response = client.post(reverse("study_preview"), {**SIGNUP, "password": "123"})
+    trial_page(client)
+    sneaky = answers_learning([hiragana.cards.get().pk])
+    client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": sneaky})
+    assert not Review.objects.exists()
+
+
+def test_mistakes_reopen_the_popup_with_the_errors(client, katakana, mailoutbox):
+    pick(client, katakana)
+    trial_page(client)
+    response = client.post(reverse("study_preview"), {**SIGNUP, "password": "123", "trial_answers": "[]"})
     page = response.content.decode()
-    assert response.status_code == 200 and "data-signup-dialog open" in page and "errorlist" in page
+    assert response.status_code == 200 and "data-has-errors" in page and "errorlist" in page
     assert not User.objects.exists()
 
 
-def test_a_taken_email_offers_log_in_in_the_popup(client, learner, katakana):
+def test_a_taken_email_offers_log_in_and_records_nothing(client, learner, katakana):
     pick(client, katakana)
-    page = client.post(reverse("study_preview"), SIGNUP).content.decode()
-    assert "Log in instead" in page and "Your picked decks will be added" in page
+    ids = [c["id"] for c in trial_cards(trial_page(client))]
+    page = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": answers_learning(ids)}).content.decode()
+    assert "Log in instead" in page and not Review.objects.exists()
+
+
+def stale_login(client):
+    """A session that still names an account that's gone (deleted, or its password changed elsewhere).
+    Django's login() clears such a session, which used to lose the trial and the UTM tags."""
+    session = client.session
+    session["_auth_user_id"] = "99999"
+    session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
+    session["_auth_user_hash"] = "x"
+    session.save()
+
+
+def test_the_trial_and_utm_tags_survive_an_old_login_in_the_session(client, katakana, mailoutbox):
+    from leads.models import Lead
+    client.get("/?utm_source=tiktok")
+    pick(client, katakana)
+    ids = [c["id"] for c in trial_cards(trial_page(client))]
+    stale_login(client)
+    client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": answers_learning(ids)})
+    user = User.objects.get(email="mia@example.com")
+    assert Review.objects.filter(student=user).count() == 10
+    assert set(DeckEnrollment.objects.filter(student=user, active=True).values_list("deck__title", flat=True)) == {"Katakana"}
+    assert Lead.objects.get().utm_source == "tiktok"

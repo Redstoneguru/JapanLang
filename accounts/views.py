@@ -1,4 +1,5 @@
-from django.conf import settings
+from functools import partial
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -8,7 +9,7 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from dashboard.stats import students_overview
-from flashcards.models import Card, Deck
+from flashcards.models import Deck
 from flashcards.services import enrolled_decks
 from leads.limits import RateLimit
 from leads.showcase import library_decks
@@ -24,6 +25,7 @@ from .invites import send_invite
 from .learners import learner_with_email, make_student, sign_up
 from .models import User
 from .permissions import tutor_required
+from .trial_cards import TrialCards, trial_card_json
 from .usernames import suggest_username
 
 SIGNUPS = RateLimit("learner-signups", per_hour=5)
@@ -177,29 +179,42 @@ def signup(request):
 
 
 def study_preview(request):
-    """Step 2 of "Start free": the study page with their first card, locked behind a
-    sign-up pop-up that opens by itself. Signing up starts the real session."""
+    """Step 2 of "Start free": study the first few cards of their picks with no account
+    (the free trial). Afterwards a sign-up pop-up saves that progress to a new account."""
     if not request.user.is_authenticated and not DeckChoice(request).exists():
         return redirect("deck_picker")
-    return _signup_page(request, "accounts/study_preview.html", **_preview(request))
+    page = _trial(request)
+    trial = TrialCards(request)  # reads the session now: logging in can clear it (an old login in it)
+    return _signup_page(request, "accounts/study_preview.html", on_signed_up=partial(_save_trial, trial=trial), **page)
 
 
-def _preview(request) -> dict:
-    """The first card of their first picked deck, and how many new cards today's session will have."""
+def _trial(request) -> dict:
     decks = list(DeckChoice(request).decks())
-    cards = Card.objects.filter(deck__in=decks, is_active=True)
-    first = cards.filter(deck=decks[0]).order_by("position", "id").first() if decks else None
-    return {"card": first, "new_count": min(cards.count(), settings.FLASHCARDS_NEW_PER_DAY),
-            "deck_names": ", ".join(d.title for d in decks)}
+    cards = TrialCards(request).pick(decks) if decks else []
+    return {"trial_cards": [trial_card_json(c) for c in cards], "deck_names": ", ".join(d.title for d in decks),
+            "start_url": reverse("deck_picker")}
 
 
-def _signup_page(request, template: str, **extra):
+def _save_trial(request, form, trial: TrialCards):
+    learned = trial.save_to(request.user, form.cleaned_data["trial_answers"])
+    if not learned:
+        return _welcome(request, form)
+    plural = "" if learned == 1 else "s"
+    messages.success(request, f"Progress saved: {learned} card{plural} learned. They'll come back for review tomorrow.")
+    return redirect("home")
+
+
+def _welcome(request, form):
+    messages.success(request, "Welcome! Your decks are ready. Here are your first new cards.")
+    return redirect(STUDY_NEW)
+
+
+def _signup_page(request, template: str, on_signed_up=_welcome, **extra):
     if request.user.is_authenticated:
         return redirect("home")
     form = LearnerSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid() and _take_signup(request, form):
-        messages.success(request, "Welcome! Your decks are ready. Here are your first new cards.")
-        return redirect(STUDY_NEW)
+        return on_signed_up(request, form)
     return render(request, template, {**_signup_context(request, form), **extra})
 
 

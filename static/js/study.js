@@ -3,6 +3,21 @@
   const browserZone = () => {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; }
   };
+  const csrf = () => (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
+
+  // Where cards come from and answers go. Normally the server; the free trial on
+  // /start/study/ passes its own (static/js/trial_source.js) that keeps everything
+  // in the browser. Each method returns a promise like the server's replies.
+  const serverSource = {
+    notes: true,
+    start: () => api.post("/api/study/", { mode, ...(deckId ? { deck: deckId } : {}), time_zone: browserZone() }),
+    answer: (card, answer) => api.post("/api/reviews/", { card: card.id, ...answer }),
+    end: (session) => (session ? api.post(`/api/sessions/${session}/end/`) : Promise.resolve(null)),
+    leave: (session) => fetch(`/api/sessions/${session}/end/`, {
+      method: "POST", keepalive: true, credentials: "same-origin", headers: { "X-CSRFToken": csrf() },
+    }),
+  };
+  const source = window.STUDY.source || serverSource;
   const $ = (id) => document.getElementById(id);
   const cardEl = $("card"), ratingsEl = $("ratings");
   const autoReadingBox = $("auto-reading");
@@ -70,6 +85,7 @@
 
   function mountNote(c) {
     noteEl.hidden = true;
+    if (!source.notes) return;
     cardNotes.mount(noteEl, c.id, c.my_note, (text) => { c.my_note = text; rememberNote(c.id, text); });
   }
 
@@ -106,7 +122,7 @@
   function flip() {
     if (!current || flipped) return;
     flipped = true;
-    noteEl.hidden = false;
+    noteEl.hidden = !source.notes;
     cardEl.classList.add("flipped");
     ratingsEl.classList.add("show");
   }
@@ -122,8 +138,8 @@
     if (rating >= 2) stats.correct++;
     if (rating === 1) stats.forgot++;
     if (!firstTry.has(card.id)) firstTry.set(card.id, rating >= 2);
-    const req = api
-      .post("/api/reviews/", { card: card.id, session, rating, response_ms: responseMs, reading_shown: readingShown })
+    const req = source
+      .answer(card, { session, rating, response_ms: responseMs, reading_shown: readingShown })
       .then((res) => {
         // The server decides: forgotten cards, and new cards still in their
         // learning steps, come back later in this session.
@@ -150,14 +166,13 @@
     $("study").hidden = true;
     $("done").hidden = false;
     let minutes = Math.max(1, Math.round((Date.now() - stats.started) / 60000));
-    if (session) {
-      try {
-        const r = await api.post(`/api/sessions/${session}/end/`);
-        minutes = Math.max(1, Math.round(r.duration_seconds / 60));
-      } catch (e) {}
-    }
+    try {
+      const r = await source.end(session);
+      if (r) minutes = Math.max(1, Math.round(r.duration_seconds / 60));
+    } catch (e) {}
     const unique = firstTry.size;
     const right = [...firstTry.values()].filter(Boolean).length;
+    document.dispatchEvent(new CustomEvent("study:finished", { detail: { unique, right, forgot: stats.forgot, minutes } }));
     const tiles = [
       [unique, "cards studied"],
       [unique ? Math.round((100 * right) / unique) + "%" : "–", "right first try"],
@@ -176,6 +191,7 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.target.closest && e.target.closest("dialog")) return; // e.g. the free trial's sign-up pop-up
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
     // 1 / ← = Forgot, 2 / → = Got it
     else if (e.key === "1" || e.key === "ArrowLeft") rate(1);
@@ -184,12 +200,7 @@
   });
   window.addEventListener("pagehide", () => {
     // Leaving mid-session still records when they stopped.
-    if (session && current) {
-      fetch(`/api/sessions/${session}/end/`, {
-        method: "POST", keepalive: true, credentials: "same-origin",
-        headers: { "X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "" },
-      });
-    }
+    if (session && current) source.leave(session);
   });
 
   const EMPTY = {
@@ -205,13 +216,13 @@
     $("counter").textContent = "";
   }
 
-  api
-    .post("/api/study/", { mode, ...(deckId ? { deck: deckId } : {}), time_zone: browserZone() })
+  source
+    .start()
     .then((data) => {
       session = data.session;
       queue = data.cards;
       initialCount = queue.length;
-      if (!queue.length) return showEmpty(EMPTY[mode]);
+      if (!queue.length) return data.finished ? finish() : showEmpty(EMPTY[mode]);
       next();
     })
     .catch((e) => showEmpty(e.message));

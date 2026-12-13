@@ -77,6 +77,8 @@ class LearnerSignupForm(forms.Form):
     )
     # Hidden from people; bots tend to fill every field.
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
+    # The free trial's answers (JSON from static/js/trial_source.js), checked in accounts/trial_cards.py.
+    trial_answers = forms.CharField(required=False, max_length=20000, widget=forms.HiddenInput)
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
