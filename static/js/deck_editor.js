@@ -33,6 +33,16 @@
       .filter((c) => c.front || c.back);
   }
 
+  // A plain sentence instead of the server's raw reply.
+  function saveError(e) {
+    if (!e.status) return "Couldn't save: no connection. Your changes are still here; try again in a moment.";
+    if (e.status === 403) return "Couldn't save: you may have been logged out. Log in again in another tab, then save.";
+    if (e.status >= 500) return "Couldn't save: something went wrong on our side. Please try again in a minute.";
+    const detail = e.data && e.data.detail;
+    if (detail) return "Couldn't save: " + detail;
+    return "Couldn't save: please check that every card has a front and a meaning, and that none is very long.";
+  }
+
   async function save() {
     const cards = collect();
     const bad = cards.find((c) => !c.front || !c.back);
@@ -50,7 +60,7 @@
       dirty = false;
       statusEl.textContent = `Saved ${saved.length} card${saved.length === 1 ? "" : "s"} ✓`;
     } catch (e) {
-      statusEl.textContent = "Couldn't save: " + e.message;
+      statusEl.textContent = saveError(e);
     }
   }
 
@@ -70,12 +80,8 @@
     if (last && !last.querySelector(".front").value && !last.querySelector(".back").value) last.remove();
     let n = 0;
     box.value.split(/\r?\n/).forEach((line) => {
-      if (!line.trim()) return;
-      const parts = (line.includes("\t") ? line.split("\t") : line.split(",")).map((s) => s.trim());
-      if (parts.length >= 3) addRow({ front: parts[0], reading: parts[1], back: parts.slice(2).join(", ") });
-      else if (parts.length === 2) addRow({ front: parts[0], back: parts[1] });
-      else return;
-      n++;
+      const card = parseBulkLine(line);
+      if (card) { addRow(card); n++; }
     });
     addRow();
     box.value = "";

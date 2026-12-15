@@ -128,6 +128,20 @@ The app needs a host that supports WebSockets and runs a long-lived process (Rai
 
 To scale beyond one process, run several Daphne workers behind a load balancer. Redis keeps live-edit rooms in sync between them, and document saves merge safely.
 
+## Abuse limits
+
+Anyone can book a trial, ask for a guide or sign up, so the public side is limited:
+
+- Wrong passwords: 10 per connection or per account in 15 minutes, on the login page and `/admin/` (`accounts/login_limits.py`).
+- Emails strangers can trigger (trial and guide confirmations, welcome emails, password resets): never to an address that bounced, at most 5 a day to one address and `UNASKED_EMAIL_DAILY_CAP` a day in all (`deliverability/guard.py`).
+- Only confirmed trials count toward the weekly trial limit, and `name+tag@` or Gmail-dot spellings count as one person (`scheduling/email_keys.py`).
+- Free accounts: up to 50 decks and 2,000 cards a deck (`flashcards/limits.py`).
+- Optional Cloudflare Turnstile on the public forms when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (`config/bot_check.py`).
+
+A link sent for a trial or a guide only confirms an account's email when that account is logged in, and deleting an account only removes records under its email when the email is confirmed, so signing up with someone else's address gains nothing.
+
+JavaScript tests: `node --test static/js/tests/*.test.js`.
+
 ## Admin
 
 `/admin/` (tutor only) lets you edit anything directly: students, decks, cards, reviews and documents. It's also where you reset a student's password.

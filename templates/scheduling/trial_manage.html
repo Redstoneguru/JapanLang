@@ -5,6 +5,7 @@
   {% if lesson.is_pending %}
     <h1>Almost done: check your email</h1>
     <p class="muted">We've sent a confirmation link to <b>{{ lesson.prospect.email }}</b>. Click it within {{ hold_minutes }} minutes to keep this time. Can't find it? Check your spam folder.</p>
+    <p class="muted">Typed the wrong address? <a href="{% url 'trial_cancel' lesson.manage_token %}">Cancel this booking</a> and book again with the right one.</p>
   {% elif just_confirmed %}
     <div class="booked-hero">
       <span class="booked-tick" aria-hidden="true">✓</span>

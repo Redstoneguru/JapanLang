@@ -38,6 +38,7 @@ def test_a_coming_trial_must_be_cancelled_first(learner):
 
 
 def test_deleting_removes_the_account_and_everything_under_its_email(learner, hiragana):
+    learner.confirm_email()
     DeckEnrollment.enroll(learner, hiragana)
     Lead.objects.create(email="mia@example.com", first_name="Mia", guide="manga-sound-effects")
     trial("Mia@example.com", -3)
@@ -77,3 +78,12 @@ def test_the_tutor_viewing_as_a_learner_cant_delete_it(learner, tutor):
     c.post(reverse("impersonate_start", args=[learner.pk]))
     page = c.post(URL, {"password": "Kana-2027!"}).content.decode()
     assert "Only they can delete" in page and User.objects.filter(pk=learner.pk).exists()
+
+
+def test_an_unconfirmed_account_leaves_records_under_its_email_alone(learner):
+    """Anyone can sign up with someone else's address; deleting that account must not wipe their records."""
+    Lead.objects.create(email="mia@example.com", first_name="Mia", guide="manga-sound-effects")
+    trial("mia@example.com", -3)
+    delete_account(learner)
+    assert not User.objects.filter(pk=learner.pk).exists()
+    assert Lead.objects.count() == 1 and Prospect.objects.count() == 1 and Lesson.objects.count() == 1

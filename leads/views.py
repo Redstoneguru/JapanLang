@@ -6,11 +6,12 @@ from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.verification import confirm_email_owner
+from accounts.verification import confirm_email_owner, confirm_signed_in_owner
+from config import bot_check
 from scheduling.models import BookingSettings
 from scheduling.remembered_trial import remembered_trial
 
-from .confirm import lead_for_code
+from .confirm import expired_lead, lead_for_code
 from .emails import send_confirmation
 from .forms import GuideRequestForm
 from .guides import GUIDES, Guide, find_guide
@@ -57,14 +58,24 @@ def _take_request(request, form, guide: Guide) -> bool:
     """Saves the lead and emails the link. Bots are quietly shown the same success page."""
     if form.is_bot():
         return True
-    if not REQUESTS.allows(request):
-        form.add_error(None, "Sorry, too many requests from your connection. Please try again later.")
+    refusal = _refusal(request)
+    if refusal:
+        form.add_error(None, refusal)
         return False
     data = form.cleaned_data
     lead = Lead.record(data["email"], guide.slug, data["first_name"], data["marketing_consent"], utm_for(request))
     send_confirmation(lead, guide)
     request.session[SENT_TO] = lead.email
     return True
+
+
+def _refusal(request) -> str:
+    """Why this request can't go ahead (failed bot check, too many from one connection), or ""."""
+    if not bot_check.passes(request):
+        return bot_check.FAILED
+    if not REQUESTS.allows(request):
+        return "Sorry, too many requests from your connection. Please try again later."
+    return ""
 
 
 def guide_sent(request, slug):
@@ -77,13 +88,22 @@ def confirm(request, code):
     page opens, so link checkers that open every link in an email can't confirm anything."""
     lead = lead_for_code(code)
     if lead is None:
-        return _page(request, "leads/confirm.html", lead=None, status=404)
+        old = expired_lead(code)
+        return _page(request, "leads/confirm.html", lead=None, signup=bool(old and old.guide == Lead.APP_SIGNUP), status=404)
     if request.method == "POST" or lead.is_confirmed:
         lead.confirm()
-        confirm_email_owner(lead.email)
+        _confirm_account(request, lead)
         return _after_confirm(request, lead)
     guide = None if lead.guide == Lead.APP_SIGNUP else find_guide(lead.guide)
     return _page(request, "leads/confirm.html", lead=lead, guide=guide)
+
+
+def _confirm_account(request, lead: Lead) -> None:
+    """A sign-up's welcome link is the account's own; a guide link only counts for the logged-in account."""
+    if lead.guide == Lead.APP_SIGNUP:
+        confirm_email_owner(lead.email)
+    else:
+        confirm_signed_in_owner(request, lead.email)
 
 
 def _after_confirm(request, lead: Lead):

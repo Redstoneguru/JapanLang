@@ -68,4 +68,10 @@
     <p class="faint" style="margin-top:.75rem">To reset their password, use the <a href="{% url 'admin:accounts_user_change' student.pk %}">admin page</a>.</p>
   </form>
 </section>
+<form method="post" action="{% url 'tutor_delete_user' student.pk %}" class="panel danger-zone">
+  {% csrf_token %}
+  <h2>Delete this account</h2>
+  <p class="faint">If they ask to be forgotten: deletes the account, their lessons, notes, decks and study history, and their trial and free-guide records{% if not student.email_confirmed %} (records under their email are kept, as it isn't confirmed){% endif %}.</p>
+  <button class="btn danger small" type="submit" data-confirm="Delete {{ student.name }}'s account and everything in it? This can't be undone.">Delete account</button>
+</form>
 {% endblock %}

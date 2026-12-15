@@ -16,7 +16,7 @@
 <div class="panel" style="margin-bottom:1rem">
   <details>
     <summary style="cursor:pointer;font-weight:600">Bulk import (paste from a spreadsheet or Quizlet export)</summary>
-    <p class="faint" style="margin:.5rem 0">One card per line: <code>front, reading, meaning</code> or <code>front, meaning</code>. Tabs or commas both work.</p>
+    <p class="faint" style="margin:.5rem 0">One card per line: <code>front, reading, meaning</code> or <code>front, meaning</code>. Pasting from a spreadsheet (tab-separated) works best; with commas, the middle part counts as the reading only when it's written in kana.</p>
     <textarea id="bulk" rows="5" placeholder="食べる	たべる	to eat&#10;猫, cat"></textarea>
     <button class="btn small" id="bulk-add" type="button" style="margin-top:.5rem">Add these cards</button>
   </details>
@@ -46,5 +46,6 @@
 {% endblock %}
 {% block scripts %}
 <script>window.DECK_ID = {{ deck.pk }};</script>
-<script src="{% static 'js/deck_editor.js' %}"></script>
+<script src="{% static 'js/bulk_import.js' %}"></script>
+<script src="{% static 'js/deck_editor.js' %}?v=2"></script>
 {% endblock %}

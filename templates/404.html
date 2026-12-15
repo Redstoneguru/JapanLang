@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="narrow error-page">
+  <h1>We couldn't find that page</h1>
+  <p class="muted">The link may be mistyped, or it may be from an old email: booking and download links stop working after a while.</p>
+  <ul class="ready-list">
+    {% if user.is_authenticated %}
+      <li><a href="{% url 'home' %}">Go to your home page</a></li>
+      {% if not user.is_tutor and not user.is_learner %}<li><a href="{% url 'my_lessons' %}">See or book your lessons</a></li>{% endif %}
+    {% else %}
+      <li>Booked a trial or a lesson? Use the link in your <b>most recent</b> email from us.</li>
+      <li>Have an account? <a href="{% url 'login' %}">Log in</a> to see your lessons and flashcards.</li>
+      <li>New here? <a href="{% url 'trial_book' %}">Book a free trial lesson</a> or <a href="{% url 'home' %}">see the home page</a>.</li>
+    {% endif %}
+    <li>Still stuck? Just {% include "_contact.html" %} and we'll sort it out.</li>
+  </ul>
+</div>
+{% endblock %}

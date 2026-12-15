@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from config.branded_email import BrandedEmail
 from config.mail import tagged
+from deliverability.guard import UnaskedEmailGuard
 from leads.confirm import confirm_url
 from leads.models import FunnelCount, Lead
 from leads.tracking import utm_for
@@ -69,6 +70,8 @@ def welcome_email(user: User, lead: Lead) -> EmailMessage:
 
 
 def send_welcome(user: User, lead: Lead) -> None:
+    if not UnaskedEmailGuard(user.email).allows():
+        return
     try:
         welcome_email(user, lead).send()
     except Exception:  # the account works anyway; the error is in the log

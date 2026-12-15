@@ -755,3 +755,14 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 
 /* Bounce / spam-complaint warning on student and prospect pages */
 .email-problem { background: #fdecea; color: #a12a1d; margin: .6rem 0 0; font-weight: 500; }
+
+/* ---------- footer, error pages, no-free-times ---------- */
+.site-footer { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; justify-content: center; padding: 2rem 1rem 2.5rem; color: var(--ink-faint); font-size: .85rem; }
+.site-footer a { color: inherit; }
+.error-page .ready-list { margin-top: 1rem; }
+.prose-page h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+.no-times { margin-top: .5rem; }
+.connection-banner { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 50; background: #fff4e5; border: 1px solid #f0c27b; color: #6b4600; padding: .6rem 1rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.1); }
+.danger-zone { margin-top: 1.5rem; border-color: #f0c9c0; }
+.danger-zone h2 { font-size: 1rem; }
+.time-off-clashes { background: #fff4e5; border-radius: 6px; padding: .5rem .7rem; gap: .6rem; }

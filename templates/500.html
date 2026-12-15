@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+{# Standalone on purpose: no database, no context processors, so it shows even when those are what broke. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong · JapanLang</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand"><span class="mark">日本語</span> JapanLang</div>
+    <div class="panel">
+      <h1 style="font-size:1.3rem">Something went wrong on our side</h1>
+      <p class="muted">Sorry about that. We've been told about it automatically. Please try again in a minute.</p>
+      <p class="muted">If you were booking or changing a lesson, check your email before trying again: it may have gone through.</p>
+      <p><a class="btn primary" href="/">Go to the home page</a></p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

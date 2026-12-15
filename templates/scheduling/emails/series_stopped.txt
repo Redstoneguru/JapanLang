@@ -1,0 +1,12 @@
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
+
+Your weekly lessons have stopped, so these lessons are cancelled ({{ tz|zone_name }}):
+{% for t in times %}
+- {{ t|date:"l j F, H:i" }}{% endfor %}
+
+If that's unexpected, or you'd like to book a lesson anyway, just reply to this email. Your lessons page:
+{{ lessons_url }}
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because you take lessons with {{ brand_name }}.
+{% endlocaltime %}{% endautoescape %}

@@ -23,9 +23,24 @@ def confirmed(user: User) -> None:
 
 
 def confirm_email_owner(email: str) -> None:
-    """The account with this address (if any) has now proved it owns it."""
+    """The account with this address (if any) has now proved it owns it.
+
+    Only for links that belong to the account itself (its welcome email). A link sent for
+    something else (a trial, a free guide) uses confirm_signed_in_owner instead.
+    """
     user = User.objects.filter(email__iexact=email.strip()).exclude(email="").first() if email else None
     if user:
+        confirmed(user)
+
+
+def confirm_signed_in_owner(request, email: str) -> None:
+    """A trial or free-guide link proves the address, but only for the account that is logged in.
+
+    Anyone can sign up with someone else's address; if that person later clicks a trial or
+    guide link in their own inbox, it must not confirm the stranger's account.
+    """
+    user = request.user
+    if user.is_authenticated and email and user.email.lower() == email.strip().lower():
         confirmed(user)
 
 

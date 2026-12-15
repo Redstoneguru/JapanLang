@@ -3,7 +3,11 @@
 {% block title %}Getting your guide{% endblock %}
 {% block content %}
 <div class="narrow">
-  {% if lead is None %}
+  {% if lead is None and signup %}
+    <h1>This confirmation link has expired</h1>
+    <p class="muted">Links to confirm your email work for 7 days. Your account is fine: log in and we'll send you a fresh link from the banner at the top of the page.</p>
+    {% if user.is_authenticated %}<form method="post" action="{% url 'resend_my_confirmation' %}">{% csrf_token %}<button class="btn primary" type="submit">Send me a new link</button></form>{% else %}<p><a class="btn primary" href="{% url 'login' %}">Log in</a></p>{% endif %}
+  {% elif lead is None %}
     <h1>This link doesn't work</h1>
     <p class="muted">It may be mistyped or more than 7 days old. You can ask for the guide again and we'll send a fresh link.</p>
     <p><a class="btn primary" href="{% url 'home' %}#guides">See the free guides</a></p>

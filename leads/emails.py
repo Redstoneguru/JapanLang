@@ -10,6 +10,7 @@ from django.core.mail import EmailMessage
 
 from config.branded_email import BrandedEmail
 from config.mail import tagged
+from deliverability.guard import UnaskedEmailGuard
 from scheduling.emails import reply_to_addresses, tutor_name
 
 from .confirm import confirm_url
@@ -28,6 +29,8 @@ def confirmation_email(lead: Lead, guide: Guide) -> EmailMessage:
 
 
 def send_confirmation(lead: Lead, guide: Guide) -> None:
+    if not UnaskedEmailGuard(lead.email).allows():
+        return
     try:
         confirmation_email(lead, guide).send()
     except Exception:  # the visitor still sees "check your inbox"; the error is in the log

@@ -6,6 +6,7 @@ The same error is emailed at most once an hour, so a job failing every 15 minute
 can't use up the month's Postmark allowance.
 """
 
+import hashlib
 import logging
 from collections.abc import Mapping
 
@@ -28,7 +29,8 @@ class OncePerHour(logging.Filter):
     """Lets each distinct error through once per THROTTLE_SECONDS (by logger, place and message)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        key = f"error-alert:{record.name}:{record.pathname}:{record.lineno}:{record.msg}"[:240]
+        place = f"{record.name}:{record.pathname}:{record.lineno}:{record.msg}"
+        key = "error-alert:" + hashlib.sha256(place.encode()).hexdigest()
         try:
             return cache.add(key, 1, THROTTLE_SECONDS)
         except Exception:  # a broken cache must not hide the error

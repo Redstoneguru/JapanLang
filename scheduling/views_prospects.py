@@ -5,13 +5,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.deletion import TutorDeletion
 from accounts.signup_links import ProspectAccount, send_signup_link
 from accounts.student_accounts import EmailNotConfirmed, link_trials, take_on_learner
 from config.email_config import email_is_set_up
 
 from .email_preview import all_previews
 from .forms import ProspectForm
-from .models import Lesson
+from .models import Lesson, Prospect
 from .prospect_table import ProspectTable
 from .prospects import confirmed_prospects
 from .views_tutor import tutor_page
@@ -66,6 +67,19 @@ def _make_student(request, account, prospect):
 def _link(student, prospect) -> str:
     link_trials(student, prospect)
     return f"Linked {prospect.name}'s trial lessons to {student.name}'s student account."
+
+
+@require_POST
+@tutor_page
+def prospect_delete(request, pk):
+    prospect = get_object_or_404(Prospect, pk=pk)
+    reason = TutorDeletion.why_not_prospect(prospect)
+    if reason:
+        messages.error(request, reason)
+        return redirect("prospect_detail", pk=pk)
+    TutorDeletion.delete_prospect(prospect)
+    messages.success(request, f"Deleted {prospect.name} and their trial history.")
+    return redirect("prospect_list")
 
 
 @require_POST

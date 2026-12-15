@@ -8,7 +8,8 @@
   <div class="field"><label class="checkbox">{{ form.marketing_consent }} {{ form.marketing_consent.label }}</label></div>
   <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
 {{ form.trial_answers }}
+  {% load bot_check %}{% bot_check %}
   <button class="btn primary big full" type="submit">{% if trial %}<span class="when-not-finished">Create account and start studying</span><span class="when-finished">Save my progress</span>{% else %}Create account and start studying{% endif %}</button>
 </form>
 <p class="faint">Already have an account? <a href="{{ login_then_study }}">Log in</a></p>
-<p class="faint">Privacy: we use your email for your account and, only if you tick the box, lessons and tips. We never share it. Reply to any of our emails to stop them, and delete your account any time in Settings.</p>
+<p class="faint">Privacy: we use your email for your account and, only if you tick the box, lessons and tips. We never share it. Reply to any of our emails to stop them, and delete your account any time in Settings. <a href="{% url 'privacy' %}">More about privacy</a>.</p>

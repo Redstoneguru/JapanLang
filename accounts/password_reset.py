@@ -14,12 +14,15 @@ from django.urls import reverse
 
 from config.branded_email import BrandedEmail
 from config.mail import tagged
+from deliverability.guard import UnaskedEmailGuard
+from leads.limits import RateLimit
 from scheduling.emails import reply_to_addresses
 
 logger = logging.getLogger(__name__)
 SUBJECT_TEMPLATE = "accounts/emails/password_reset_subject.txt"
 BODY_TEMPLATE = "accounts/emails/password_reset"
 TAG = "password-reset"
+RESETS = RateLimit("password-resets", per_hour=5)  # per connection
 
 
 def reset_email(context: dict, to_email: str, from_email: str | None = None) -> EmailMultiAlternatives:
@@ -44,8 +47,16 @@ class TaggedPasswordResetForm(PasswordResetForm):
     def get_users(self, email):
         return get_user_model()._default_manager.filter(email__iexact=email, is_active=True).exclude(email="")
 
+    def save(self, *args, request=None, **kwargs):
+        """Nothing is sent once a connection has asked too often; the page looks the same either way."""
+        if request is not None and not RESETS.allows(request):
+            return None
+        return super().save(*args, request=request, **kwargs)
+
     def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
                   html_email_template_name=None):
+        if not UnaskedEmailGuard(to_email).allows():
+            return
         try:
             reset_email(context, to_email, from_email).send()
         except Exception:

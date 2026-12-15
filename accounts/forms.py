@@ -13,15 +13,22 @@ def email_in_use(email: str, exclude_pk=None) -> User | None:
     return User.objects.filter(email__iexact=email).exclude(pk=exclude_pk).first() if email else None
 
 
-class StudentNotesForm(forms.ModelForm):
+class ChangingEmailMixin:
+    """A changed email must be free, and isn't trusted until it's confirmed again."""
+
+    taken_message = "{name} already uses this email."
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         other = email_in_use(email, self.instance.pk)
         if other:
-            raise forms.ValidationError(f"{other.name} already uses this email.")
+            raise forms.ValidationError(self.taken_message.format(name=other.name))
         if email != (self.instance.email or "").lower():
             self.instance.email_confirmed_at = None  # a new address hasn't been proved yet
         return email
+
+
+class StudentNotesForm(ChangingEmailMixin, forms.ModelForm):
 
     class Meta:
         model = User
@@ -30,12 +37,22 @@ class StudentNotesForm(forms.ModelForm):
         widgets = {"notes": forms.Textarea(attrs={"rows": 5})}
 
 
-class SettingsForm(forms.ModelForm):
+class SettingsForm(ChangingEmailMixin, forms.ModelForm):
+    """Their own email (confirmed again by a new link if changed) and daily card limit. Names
+    can't be changed here (tests/test_app.py, test_students_cannot_change_their_name)."""
+
+    taken_message = "Another account already uses this email."
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].required = True
+
     class Meta:
         model = User
-        fields = ("new_cards_per_day",)
-        labels = {"new_cards_per_day": "New cards per day"}
+        fields = ("email", "new_cards_per_day")
+        labels = {"email": "Email", "new_cards_per_day": "New cards per day"}
         help_texts = {
+            "email": "You log in with this. If you change it, we'll email the new address a link to confirm it.",
             "new_cards_per_day": "The most new cards you'll learn in a day, shared across all your decks. "
             "Each new card adds a few reviews over the following weeks, so 10–20 is a good pace. 0 pauses new cards.",
         }

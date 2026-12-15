@@ -20,6 +20,7 @@ from scheduling.feed import site_url
 from scheduling.models import Prospect
 
 from .models import User
+from .student_accounts import take_on_learner
 
 logger = logging.getLogger(__name__)
 SUBJECT = "Your next step: create your JapanLang account"
@@ -79,12 +80,22 @@ class ProspectAccount:
         return self.READY if self.account.email_confirmed else self.UNCONFIRMED
 
 
-def invite_after_first_lesson(prospect: Prospect) -> bool:
-    """Booking a first paid lesson sends the sign-up link once, unless they already have an account.
+INVITED, JOINED, NOTHING = "invited", "joined", "nothing"
 
-    It counts as the tutor's invitation, so confirming their email makes them a student by itself.
-    True if the link was sent now.
+
+def welcome_after_first_lesson(prospect: Prospect) -> str:
+    """Booking a first paid lesson brings them into an account:
+
+    - no account: the sign-up link, once (it counts as the tutor's invitation, so confirming
+      their email makes them a student by itself) → INVITED;
+    - their own confirmed account: it becomes a student account now, with this lesson → JOINED;
+    - an unconfirmed account: nothing automatic, since anyone can sign up with any address;
+      the tutor sees it on the prospect's page → NOTHING.
     """
-    if prospect.signup_link_sent_at or ProspectAccount(prospect).state != ProspectAccount.NO_ACCOUNT:
-        return False
-    return send_signup_link(prospect)
+    path = ProspectAccount(prospect)
+    if path.state == ProspectAccount.READY:
+        take_on_learner(path.account, prospect)
+        return JOINED
+    if path.state == ProspectAccount.NO_ACCOUNT and not prospect.signup_link_sent_at:
+        return INVITED if send_signup_link(prospect) else NOTHING
+    return NOTHING

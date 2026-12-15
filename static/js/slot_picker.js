@@ -103,9 +103,15 @@ function makePicker(root, booking, slots) {
   return picker;
 }
 
+function showNoTimes(root, status) {
+  status.textContent = "There are no free times right now. Please check back soon.";
+  const fallback = root.querySelector("[data-no-times]");
+  if (fallback) fallback.hidden = false;
+}
+
 function showSlots(root, booking, status, slots) {
-  status.textContent = slots.length ? "" : "There are no free times right now. Please check back soon.";
-  if (!slots.length) return;
+  if (!slots.length) return showNoTimes(root, status);
+  status.textContent = "";
   const picker = makePicker(root, booking, slots);
   root.querySelector("[data-slot-picker]").hidden = false;
   showSoonest(picker);

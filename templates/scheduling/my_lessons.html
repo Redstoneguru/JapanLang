@@ -16,7 +16,7 @@
       {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join</a>{% endif %}
       {% if lesson.changeable %}
         <a class="btn" href="{% url 'change_lesson' lesson.pk %}">Change</a>
-        <form method="post" action="{% url 'cancel_lesson' lesson.pk %}">{% csrf_token %}<button class="btn ghost" type="submit">Cancel</button></form>
+        <form method="post" action="{% url 'cancel_lesson' lesson.pk %}">{% csrf_token %}<button class="btn ghost" type="submit" data-confirm="Cancel this lesson? The time will be offered to others.">Cancel</button></form>
       {% else %}
         <span class="faint">Less than {{ config.notice_hours }} hours away: message your tutor to change it.</span>
       {% endif %}

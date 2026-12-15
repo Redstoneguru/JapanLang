@@ -1,9 +1,11 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
+from django.views.generic import TemplateView
 from rest_framework.routers import DefaultRouter
 
 from accounts import views as accounts
+from accounts.login_limits import LimitedAdminLoginForm, LimitedLoginForm
 from accounts import views_confirmation as confirmation
 from accounts.password_reset import TaggedPasswordResetForm
 from accounts.verification import ConfirmingSetPasswordForm
@@ -14,6 +16,8 @@ from flashcards import api as flashcards_api
 from flashcards import views as flashcards
 from leads import urls as leads_urls
 from scheduling import urls as scheduling_urls
+
+admin.site.login_form = LimitedAdminLoginForm  # wrong passwords are limited there too
 
 router = DefaultRouter()
 router.register("decks", flashcards_api.DeckViewSet, basename="deck")
@@ -32,8 +36,10 @@ api_patterns = [
 
 urlpatterns = [
     path("", dashboard.home, name="home"),
-    path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html"), name="login"),
+    path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html", authentication_form=LimitedLoginForm),
+         name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("privacy/", TemplateView.as_view(template_name="privacy.html"), name="privacy"),
     path("start/", accounts.deck_picker, name="deck_picker"),
     path("start/study/", accounts.study_preview, name="study_preview"),
     path("start/account/", accounts.signup, name="signup"),
@@ -89,6 +95,7 @@ urlpatterns = [
     path("students/", accounts.student_list, name="student_list"),
     path("students/<int:pk>/", accounts.student_detail, name="student_detail"),
     path("students/<int:pk>/make-student/", accounts.make_learner_a_student, name="make_learner_a_student"),
+    path("students/<int:pk>/delete/", accounts.tutor_delete_user, name="tutor_delete_user"),
     path("students/<int:pk>/resend-confirmation/", confirmation.resend_confirmation_for, name="resend_confirmation_for"),
     path("students/<int:pk>/impersonate/", accounts.impersonate_start, name="impersonate_start"),
     path("impersonate/stop/", accounts.impersonate_stop, name="impersonate_stop"),

@@ -1,5 +1,3 @@
-import csv
-
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
@@ -8,15 +6,18 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
+from accounts.learner_lists import recently_active_learners
 from accounts.models import User
 from accounts.permissions import tutor_required
 from documents.models import Document
 from flashcards.models import Deck, Review
 from flashcards.services import deck_progress, enrolled_decks, study_summary
+from leads.learner_trial import LearnerTrial
 from leads.nudges import Nudges
 from leads.views import landing
 from scheduling.summary import next_lesson, todays_lessons
 
+from .review_export import write_reviews
 from .stats import student_stats, students_overview
 
 
@@ -35,7 +36,7 @@ def tutor_home(request):
     recent_docs = Document.objects.filter(archived=False).select_related("student").order_by("-updated_at")[:6]
     return render(request, "dashboard/tutor_home.html", {
         "rows": students_overview(_active(User.Role.STUDENT)), "recent_docs": recent_docs,
-        "today_lessons": todays_lessons(), "learner_rows": students_overview(_active(User.Role.LEARNER)),
+        "today_lessons": todays_lessons(), "learner_rows": students_overview(recently_active_learners()),
     })
 
 
@@ -47,6 +48,7 @@ def student_home(request):
     return render(request, "dashboard/student_home.html", {
         "decks": decks, "docs": docs, "stats": stats, "summary": study_summary(user), "next_lesson": next_lesson(user),
         "nudge": Nudges.for_request(request).on_home() if user.is_learner else None,
+        "my_trial_lesson": LearnerTrial(user).upcoming if user.is_learner else None,
     })
 
 
@@ -85,26 +87,13 @@ def stats_api(request, pk=None):
 @login_required
 @tutor_required
 def export_reviews_csv(request, pk=None):
-    """Every review as CSV: for spreadsheets now, ML training data later."""
+    """Every review as CSV (dashboard/review_export.py)."""
     qs = Review.objects.select_related("student", "card", "deck").order_by("reviewed_at")
     name = "all-students"
     if pk is not None:
         student = get_object_or_404(User, pk=pk)
-        qs = qs.filter(student=student)
-        name = student.username
+        qs, name = qs.filter(student=student), student.username
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="reviews-{name}-{timezone.localdate()}.csv"'
-    writer = csv.writer(response)
-    writer.writerow(
-        ["reviewed_at", "student", "deck", "card_id", "front", "reading", "back", "rating", "correct",
-         "response_ms", "was_new", "is_practice", "interval_before", "interval_after", "stability_before", "stability_after",
-         "difficulty_before", "difficulty_after", "predicted_recall", "ease_before", "ease_after", "session_id", "reading_shown"]
-    )
-    for r in qs.iterator():
-        writer.writerow(
-            [timezone.localtime(r.reviewed_at).isoformat(), r.student.username, r.deck.title, r.card_id,
-             r.card.front, r.card.reading, r.card.back, r.get_rating_display(), int(r.correct), r.response_ms,
-             int(r.was_new), int(r.is_practice), r.interval_before, r.interval_after, r.stability_before, r.stability_after,
-             r.difficulty_before, r.difficulty_after, r.retrievability, r.ease_before, r.ease_after, r.session_id, int(r.reading_shown)]
-        )
+    write_reviews(response, qs)
     return response

@@ -15,6 +15,7 @@
   <div class="auth-card">
     <div class="brand"><span class="mark">日本語</span> JapanLang</div>
     <div class="panel">
+      {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
       <h1 style="font-size:1.3rem">Welcome back</h1>
       <p class="muted">Log in with your email.</p>
       <form method="post">

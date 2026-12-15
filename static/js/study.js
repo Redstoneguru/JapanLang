@@ -11,7 +11,7 @@
   const serverSource = {
     notes: true,
     start: () => api.post("/api/study/", { mode, ...(deckId ? { deck: deckId } : {}), time_zone: browserZone() }),
-    answer: (card, answer) => api.post("/api/reviews/", { card: card.id, ...answer }),
+    answer: (card, answer) => withRetry(() => api.post("/api/reviews/", { card: card.id, ...answer })),
     end: (session) => (session ? api.post(`/api/sessions/${session}/end/`, { finished: true }) : Promise.resolve(null)),
     leave: (session) => fetch(`/api/sessions/${session}/end/`, {
       method: "POST", keepalive: true, credentials: "same-origin", headers: { "X-CSRFToken": csrf() },
@@ -149,7 +149,7 @@
           initialCount++;
         }
       })
-      .catch((e) => console.error("Review not saved", e))
+      .catch((e) => { console.error("Review not saved", e); showSaveFailed(); })
       .finally(() => {
         pending.delete(req);
         if (current) updateProgress();
@@ -157,6 +157,13 @@
     pending.add(req);
     busy = false;
     next();
+  }
+
+  function showSaveFailed() {
+    const el = document.getElementById("connection-banner");
+    if (!el) return;
+    el.textContent = "Some answers couldn't be saved. Check your connection; cards you answered may come up again.";
+    el.hidden = false;
   }
 
   async function finish() {

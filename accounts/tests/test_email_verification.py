@@ -41,11 +41,28 @@ def test_a_new_learner_is_not_confirmed_until_they_click_the_welcome_link(client
     assert user.email_confirmed
 
 
-def test_confirming_a_free_guide_confirms_the_account_with_that_email(client, learner):
+def test_confirming_a_free_guide_confirms_the_logged_in_account_with_that_email(client, learner):
     lead = Lead.record("MIA@example.com", "manga-sound-effects", "Mia", False, {})
+    client.force_login(learner)
     client.post(urlsplit(confirm_url(lead)).path)
     learner.refresh_from_db()
     assert learner.email_confirmed
+
+
+def test_a_guide_link_never_confirms_someone_elses_account(client, learner):
+    """Someone signed up with Mia's address; Mia confirming her guide must not confirm their account."""
+    lead = Lead.record("mia@example.com", "manga-sound-effects", "Mia", False, {})
+    client.post(urlsplit(confirm_url(lead)).path)
+    learner.refresh_from_db()
+    assert not learner.email_confirmed
+
+
+def test_a_guide_link_doesnt_confirm_a_different_logged_in_account(client, learner, student):
+    lead = Lead.record("mia@example.com", "manga-sound-effects", "Mia", False, {})
+    client.force_login(student)
+    client.post(urlsplit(confirm_url(lead)).path)
+    learner.refresh_from_db()
+    assert not learner.email_confirmed
 
 
 def test_resetting_a_password_from_the_email_confirms_it(client, learner, mailoutbox):

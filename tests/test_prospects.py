@@ -120,12 +120,21 @@ def test_the_link_page_confirms_itself_but_a_plain_fetch_does_not(hours, mailout
     assert Lesson.objects.get().is_scheduled
 
 
-def test_confirming_a_trial_confirms_a_free_account_with_that_email(hours, mailoutbox):
+def test_confirming_a_trial_confirms_the_logged_in_account_with_that_email(hours, mailoutbox):
     learner = User.objects.create_user("mia", email="MIA@example.com", password="pw", role=User.Role.LEARNER)
     client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
-    client_for().post(link_path(mailoutbox[0], "/book/confirm/"))
+    client_for(learner).post(link_path(mailoutbox[0], "/book/confirm/"))
     learner.refresh_from_db()
     assert learner.email_confirmed
+
+
+def test_confirming_a_trial_never_confirms_someone_elses_account(hours, mailoutbox):
+    """Someone signed up with Mia's address. Mia confirming her trial must not confirm their account."""
+    squatter = User.objects.create_user("eve", email="mia@example.com", password="pw", role=User.Role.LEARNER)
+    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    client_for().post(link_path(mailoutbox[0], "/book/confirm/"))
+    squatter.refresh_from_db()
+    assert not squatter.email_confirmed
 
 
 def test_a_booking_keeps_the_tags_of_the_link_it_came_from(hours, mailoutbox):
@@ -430,3 +439,21 @@ def test_signup_link_email_is_tagged(hours, tutor, mailoutbox):
     mailoutbox.clear()
     client_for(tutor).post(f"/prospects/{lesson.prospect.pk}/signup-link/")
     assert mailoutbox[0].tags == ["signup-link"]
+
+
+# ---------- copy that keeps people from getting stuck ----------
+def test_a_pending_trial_offers_a_way_out_of_a_wrong_address(hours, mailoutbox):
+    response = client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"},
+                                 follow=True)
+    assert "Typed the wrong address?" in response.content.decode()
+
+
+def test_a_confirmed_trial_says_reminders_come_48_hours_before(hours, mailoutbox):
+    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    page = client_for().post(link_path(mailoutbox[0], "/book/confirm/"), follow=True).content.decode()
+    assert "about 48 hours before" in page
+
+
+def test_the_booking_page_has_a_fallback_for_a_full_calendar(hours):
+    page = client_for().get("/book/").content.decode()
+    assert "data-no-times" in page and "try the free flashcards" in page

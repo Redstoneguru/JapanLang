@@ -11,6 +11,7 @@ The one planning doc for the site. It replaces `lead-funnel-proposal.md`, `postm
 - **Funnel**: public home page, free PDF guides (three manga guides and "Learn Hiragana in 7 Days") with double opt-in, UTM tracking from link to student, in-app trial nudges, and the funnel stats page (`/funnel/`).
 - **Email**: Postmark on the `japanlang-transactional` stream from mail.japanlang.com, replies to the japanlang.com inbox, branded HTML with plain text, a tag per email type, no open or link tracking. DKIM, Return-Path and DMARC (`p=none`) are set for japanlang.com, mail. and news.; mail.japanlang.com scored 10/10 on mail-tester.com.
 - **Bounces and complaints**: `/webhooks/postmark/` records hard bounces and spam complaints and warns on the student's or prospect's page. It refuses every request until the webhook username and password are set.
+- **Security and UX pass** (15 December 2026, every item in the "Security and user experience fixes" doc): trial and guide links only confirm the logged-in account with that email; deleting an unconfirmed account keeps records under its email; wrong-password limits on login and admin; daily caps and bounce checks on emails strangers can trigger; optional Turnstile; only confirmed trials fill the weekly cap; email variants count as one person; caps on free accounts' decks and cards; spreadsheet-safe review export. People can change their email in Settings; booking a first lesson makes a confirmed account a student; branded 404/403/500 pages; trial-aware learner menu and home bar; series start/stop emails; time-off clash warning with one-click cancel; confirmations on destructive buttons; study answers retried on a bad connection; plain deck-editor errors and safer bulk import; tutor delete buttons for students and prospects; privacy page and footer.
 - **Running it**: Docker Compose with two app copies for no-downtime deploys, a `scheduler` service (reminders every 15 minutes, prospect purge daily) and a `backup` service (nightly, 14 days kept on the server). Error alerts by email, at most once an hour per error. HSTS at 1 hour.
 
 ## Open: before real students or traffic
@@ -21,6 +22,9 @@ The one planning doc for the site. It replaces `lead-funnel-proposal.md`, `postm
 - [ ] **Inbox checks**: send each email type to a Gmail and an Outlook address; "show original" should report DKIM, SPF and DMARC as passed.
 - [ ] **Sample tutor profile**: replace the made-up tutor and testimonials in `leads/profile.py` with your name, photo, bio and real quotes (or none), then set `is_sample=False`.
 - [ ] Two-factor sign-in on the Postmark account.
+- [ ] **Meeting link**: turn on the waiting room (or "only signed-in users") for the default meeting link, since it's the same link for every lesson and trial.
+- [ ] Optional: create a Cloudflare Turnstile widget and set `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` if fake bookings or sign-ups show up.
+- [ ] Set `REPLY_TO_EMAIL` in production so the footer, privacy page and help text show a contact address.
 - [ ] Later: raise `DJANGO_HSTS_SECONDS` to a year (`31536000`) once the site has run well over HTTPS. After a few weeks of clean DMARC reports, tighten DMARC beyond `p=none`.
 - [ ] After launch: keep Postmark's spam complaint rate well under 0.1%.
 

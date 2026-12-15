@@ -13,11 +13,11 @@
   </div>
 </div>
 {% if booked and not changeable %}
-  <p>It's less than {{ config.notice_hours }} hours away, so it can't be moved here any more. Reply to your booking email if something has come up.</p>
+  <p>It's less than {{ config.notice_hours }} hours away, so it can't be moved here any more. If something has come up, {% include "_contact.html" %}.</p>
 {% else %}
   {% if booked %}<h2>Need a different time?</h2>{% endif %}
   {% include "scheduling/_picker.html" with button_label=booked|yesno:"Move to this time,Book this lesson" dialog_title=booked|yesno:"Move your lesson to this time?,Book your first lesson?" %}
 {% endif %}
-<p class="faint">You'll get an email with the meeting link and a calendar file. We'll arrange payment by email before the lesson. Lessons can be moved up to {{ config.notice_hours }} hours before they start; to cancel, just reply to the email.</p>
+<p class="faint">You'll get an email with the meeting link and a calendar file. We'll arrange payment by email before the lesson. Lessons can be moved up to {{ config.notice_hours }} hours before they start; to cancel, just {% include "_contact.html" %}.</p>
 {% endblock %}
 {% block scripts %}{% if not booked or changeable %}{% include "scheduling/_picker_script.html" %}{% endif %}{% endblock %}

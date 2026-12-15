@@ -10,7 +10,12 @@
 </div>
 
 {% if user.is_learner %}
-  {% if nudge %}{% include "leads/_nudge.html" %}{% endif %}
+  {% if my_trial_lesson %}
+  <a class="next-lesson-bar" href="{% url 'trial_manage' my_trial_lesson.manage_token %}">
+    <span><b>{% if my_trial_lesson.is_pending %}Your trial (waiting for you to confirm it):{% else %}Your free trial:{% endif %}</b> {% include "scheduling/_time.html" with start=my_trial_lesson.start end=my_trial_lesson.end %}</span>
+    <span class="faint">View or change →</span>
+  </a>
+  {% elif nudge %}{% include "leads/_nudge.html" %}{% endif %}
 {% elif next_lesson %}
   <a class="next-lesson-bar" href="{% url 'my_lessons' %}">
     <span><b>Next lesson:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>

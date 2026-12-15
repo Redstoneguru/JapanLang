@@ -6,6 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import services
+from .limits import TOO_MANY_DECKS, may_make_deck
 from .models import CardNote, Deck, DeckEnrollment, StudySession
 from .services import deck_progress
 
@@ -24,8 +25,8 @@ def deck_list(request):
             mine.append(item)
         elif deck.is_library or deck.owner_id == user.id:
             available.append(item)
-        else:
-            students.append(item)  # the tutor sees decks students made
+        elif deck.owner and deck.owner.role == deck.owner.Role.STUDENT:
+            students.append(item)  # the tutor sees decks their students made (not every free learner's)
     return render(
         request, "flashcards/deck_list.html", {"mine": mine, "available": available, "students": students}
     )
@@ -33,18 +34,23 @@ def deck_list(request):
 
 @login_required
 def deck_new(request):
+    if not may_make_deck(request.user):
+        messages.error(request, TOO_MANY_DECKS)
+        return redirect("deck_list")
     if request.method == "POST":
-        title = request.POST.get("title", "").strip() or "Untitled deck"
-        deck = Deck.objects.create(
-            title=title,
-            description=request.POST.get("description", "").strip(),
-            category=request.POST.get("category", "").strip(),
-            owner=request.user,
-            is_library=request.user.is_tutor and request.POST.get("is_library") == "on",
-        )
+        deck = _create_deck(request)
         DeckEnrollment.enroll(request.user, deck)
         return redirect("deck_edit", pk=deck.pk)
     return render(request, "flashcards/deck_new.html")
+
+
+def _create_deck(request) -> Deck:
+    post = request.POST
+    return Deck.objects.create(
+        title=post.get("title", "").strip() or "Untitled deck", description=post.get("description", "").strip(),
+        category=post.get("category", "").strip(), owner=request.user,
+        is_library=request.user.is_tutor and post.get("is_library") == "on",
+    )
 
 
 def _get_visible(request, pk):

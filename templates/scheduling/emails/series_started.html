@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}{% load tz zone_names %}
+{% block preheader %}Your regular lesson times are in the calendar.{% endblock %}
+{% block content %}{% localtime off %}
+<h1>Your weekly lessons are set up</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>Here are your next lessons ({{ tz|zone_name }}):</p>
+<ul>{% for t in times %}<li>{{ t|date:"l j F, H:i" }}</li>{% endfor %}</ul>
+<p>More are added automatically each week.</p>
+{% include "emails/_button.html" with url=lessons_url label="See my lessons" %}
+<p>Questions? Just reply to this email.</p>
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}You're receiving this email because you take lessons with {{ brand_name }}.{% endblock %}

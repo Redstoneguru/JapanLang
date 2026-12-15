@@ -1,5 +1,7 @@
 """JSON for the calendars: free start times (pickers) and the tutor's events."""
 
+import uuid
+
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_datetime
 from rest_framework import status
@@ -27,12 +29,20 @@ def _parse(value: str | None, name: str):
 
 
 def _lesson_being_changed(request):
-    """When changing a booking, its current time should count as free."""
-    if request.GET.get("token"):
-        return Lesson.objects.filter(manage_token=request.GET["token"]).first()
-    if request.GET.get("lesson") and request.user.is_authenticated:
-        return Lesson.objects.filter(pk=request.GET["lesson"], student=request.user).first()
+    """When changing a booking, its current time should count as free. Malformed values are ignored."""
+    token, pk = _as_uuid(request.GET.get("token")), request.GET.get("lesson", "")
+    if token:
+        return Lesson.objects.filter(manage_token=token).first()
+    if pk.isdigit() and request.user.is_authenticated:
+        return Lesson.objects.filter(pk=int(pk), student=request.user).first()
     return None
+
+
+def _as_uuid(value: str | None) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(value) if value else None
+    except ValueError:
+        return None
 
 
 def _may_see_lesson_times(request) -> bool:

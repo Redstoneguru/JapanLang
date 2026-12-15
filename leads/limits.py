@@ -2,7 +2,7 @@
 
 from django.core.cache import cache
 
-from scheduling.views_public import client_ip
+from config.client_ip import client_ip
 
 
 class RateLimit:

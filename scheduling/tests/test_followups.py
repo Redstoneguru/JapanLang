@@ -216,3 +216,33 @@ def test_the_tutor_can_write_a_recap_and_pause():
            {"status": "new", "notes": "", "recap": "Great start!", "followups_paused": "on"})
     trial.prospect.refresh_from_db()
     assert trial.prospect.recap == "Great start!" and trial.prospect.followups_paused
+
+
+# ---------- a first lesson brings them into their account ----------
+def test_a_first_lesson_makes_their_confirmed_account_a_student(mailoutbox):
+    learner = User.objects.create_user("mia", email="mia@example.com", password="pw-12345-x", role="learner")
+    learner.confirm_email()
+    trial = had_trial()
+    response = Client().post(page(trial), {"start": TUESDAY_4PM.isoformat()}, follow=True)
+    learner.refresh_from_db()
+    assert learner.is_student and Lesson.objects.get(kind=Lesson.Kind.LESSON).student == learner
+    assert "in your account now" in response.content.decode()  # shown on the login page it ends at
+
+
+def test_an_unconfirmed_account_is_not_made_a_student(mailoutbox):
+    """Anyone can sign up with someone else's address: an unconfirmed account gets nothing."""
+    squatter = User.objects.create_user("eve", email="mia@example.com", password="pw-12345-x", role="learner")
+    Client().post(page(had_trial()), {"start": TUESDAY_4PM.isoformat()})
+    squatter.refresh_from_db()
+    assert squatter.is_learner and SIGNUP_SUBJECT not in subjects(mailoutbox)
+
+
+def test_an_old_first_lesson_link_sends_a_student_to_their_lessons():
+    student = User.objects.create_user("mia", email="mia@example.com", password="pw-12345-x", role="student")
+    trial = had_trial(student=student)
+    response = Client().get(page(trial))
+    assert response.status_code == 302 and response.url == reverse("my_lessons")
+
+
+def test_an_unknown_first_lesson_link_is_a_404():
+    assert Client().get("/book/00000000-0000-0000-0000-000000000000/first-lesson/").status_code == 404

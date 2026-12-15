@@ -41,4 +41,10 @@
     <button class="btn primary" type="submit">Save</button>
   </form>
 </section>
+<form method="post" action="{% url 'prospect_delete' prospect.pk %}" class="panel danger-zone">
+  {% csrf_token %}
+  <h2>Delete this prospect</h2>
+  <p class="faint">If they ask to be forgotten: deletes their details, their trial lessons and their free-guide requests.</p>
+  <button class="btn danger small" type="submit" data-confirm="Delete {{ prospect.name }} and their trial history? This can't be undone.">Delete prospect</button>
+</form>
 {% endblock %}

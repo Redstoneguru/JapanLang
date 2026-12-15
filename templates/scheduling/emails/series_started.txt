@@ -1,0 +1,14 @@
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
+
+Your weekly Japanese lessons are set up. Here are the next ones ({{ tz|zone_name }}):
+{% for t in times %}
+- {{ t|date:"l j F, H:i" }}{% endfor %}
+
+More are added automatically each week. You can see, move or cancel them here:
+{{ lessons_url }}
+
+Questions? Just reply to this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because you take lessons with {{ brand_name }}.
+{% endlocaltime %}{% endautoescape %}

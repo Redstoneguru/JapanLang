@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
+from config import bot_check
 from dashboard.stats import students_overview
 from flashcards.models import Deck
 from flashcards.services import enrolled_decks
@@ -21,10 +22,11 @@ from scheduling.feed import site_url
 from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
-from .deletion import delete_account as delete_learner, why_not_deletable
+from .deletion import TutorDeletion, delete_account as delete_learner, why_not_deletable
 from .forms import EMAIL_TAKEN, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
 from .email_confirmation import send_confirmation
+from .learner_lists import LIST_LIMIT, newest_learners
 from .learners import sign_up
 from .models import User
 from .permissions import tutor_required
@@ -44,10 +46,10 @@ ONLY_THEY_CAN_DELETE = "You're viewing as this learner. Only they can delete the
 def student_list(request):
     """Everyone who studies here. Students sign up themselves; the tutor makes confirmed learners students."""
     students = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "display_name", "username")
-    learners = User.objects.filter(role=User.Role.LEARNER, is_active=True).order_by("-date_joined")
+    learners, learner_count = newest_learners()
     return render(request, "accounts/student_list.html", {
         "rows": students_overview(students), "learner_rows": students_overview(learners),
-        "signup_url": site_url(reverse("signup")),
+        "learner_count": learner_count, "learner_limit": LIST_LIMIT, "signup_url": site_url(reverse("signup")),
     })
 
 
@@ -112,9 +114,33 @@ def settings_view(request):
     form = SettingsForm(request.POST or None, instance=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Settings saved.")
+        messages.success(request, _own_settings_message(request.user, form))
         return redirect("settings")
     return render(request, "accounts/settings.html", {"form": form})
+
+
+def _own_settings_message(user, form) -> str:
+    """A new email gets a confirmation link, like the tutor changing it from the student's page."""
+    if "email" not in form.changed_data:
+        return "Settings saved."
+    if send_confirmation(user):
+        return f"Saved. We've sent a link to {user.email}: click it to confirm your new email."
+    return "Saved, but we couldn't send the confirmation email. Please try “Resend it” in a few minutes."
+
+
+@require_POST
+@login_required
+@tutor_required
+def tutor_delete_user(request, pk):
+    """The tutor deletes a student or learner who asked to be forgotten."""
+    person = get_object_or_404(User, pk=pk, role__in=[User.Role.STUDENT, User.Role.LEARNER])
+    reason = TutorDeletion.why_not_user(person)
+    if reason:
+        messages.error(request, reason)
+        return redirect("student_detail", pk=pk)
+    TutorDeletion.delete_user(person)
+    messages.success(request, f"Deleted {person.name}'s account.")
+    return redirect("student_list")
 
 
 @login_required
@@ -236,6 +262,9 @@ def _signup_context(request, form) -> dict:
 def _take_signup(request, form) -> bool:
     """Bots are quietly shown the form again; too many sign-ups from one connection are refused."""
     if form.is_bot():
+        return False
+    if not bot_check.passes(request):
+        form.add_error(None, bot_check.FAILED)
         return False
     if not SIGNUPS.allows(request):
         form.add_error(None, TOO_MANY)

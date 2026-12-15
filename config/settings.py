@@ -94,6 +94,8 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.impersonation",
+                "accounts.context_processors.contact",
+                "leads.learner_trial.learner_nav",
             ],
         },
     },
@@ -189,6 +191,12 @@ SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 MAILERS = mailers(os.environ)
 ANYMAIL = anymail_settings(os.environ)  # webhook secret for Postmark's bounce reports
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "JapanLang <lessons@localhost>")
+# Most emails a day that strangers can make the site send (trial and guide confirmations,
+# welcome emails, password resets), so a flood can't use up the Postmark allowance (deliverability/guard.py).
+UNASKED_EMAIL_DAILY_CAP = int(os.environ.get("UNASKED_EMAIL_DAILY_CAP", "200"))
+# Optional Cloudflare Turnstile bot check on the public forms (config/bot_check.py). Off when unset.
+TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
+TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 # Where replies to emails sent to students, prospects and learners go. Empty: the tutor's account email.
 REPLY_TO_EMAIL = os.environ.get("REPLY_TO_EMAIL", "")
 

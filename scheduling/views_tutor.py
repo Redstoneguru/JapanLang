@@ -18,6 +18,8 @@ from .feed import site_url, tutor_feed
 from .forms import BookingSettingsForm, LessonSeriesForm, TimeOffForm, TutorLessonForm, WeeklyAvailabilityForm
 from .models import BookingSettings, Lesson, LessonSeries, TimeOff, WeeklyAvailability
 from .series import SeriesExtender, stop_series
+from .series_emails import SeriesMailer
+from .time_off import cancel_clashes, clash_warning, with_clashes
 from .zones import their_time
 
 
@@ -117,7 +119,7 @@ def _settings_context(settings_form) -> dict:
     return {
         "settings_form": settings_form, "hours_form": WeeklyAvailabilityForm(), "off_form": TimeOffForm(),
         "series_form": LessonSeriesForm(), "hours": WeeklyAvailability.objects.all(),
-        "time_off": TimeOff.objects.filter(end__gt=timezone.now()),
+        "time_off": with_clashes(TimeOff.objects.filter(end__gt=timezone.now())),
         "series": LessonSeries.objects.filter(active=True).select_related("student"),
         "tutor_zone": BookingSettings.load().time_zone,
     }
@@ -143,7 +145,18 @@ def hours_add(request):
 @require_POST
 @tutor_page
 def time_off_add(request):
-    _add(request, TimeOffForm, "Time off")
+    block = _add(request, TimeOffForm, "Time off")
+    warning = clash_warning(block) if block else ""
+    if warning:
+        messages.warning(request, warning)
+    return redirect("schedule_settings")
+
+
+@require_POST
+@tutor_page
+def time_off_cancel_clashes(request, pk):
+    cancelled = cancel_clashes(get_object_or_404(TimeOff, pk=pk))
+    messages.success(request, f"Cancelled {cancelled} lesson(s) and emailed everyone affected.")
     return redirect("schedule_settings")
 
 
@@ -153,7 +166,9 @@ def series_add(request):
     series = _add(request, LessonSeriesForm, "Weekly lesson")
     if series:
         made = SeriesExtender(BookingSettings.load()).extend(series)
-        messages.info(request, f"{made} lesson{'s' if made != 1 else ''} added to the calendar.")
+        emailed = SeriesMailer(series, series.lessons.scheduled().order_by("start")[:4]).send("started")
+        messages.info(request, f"{made} lesson{'s' if made != 1 else ''} added to the calendar."
+                               + (" The student has been emailed the times." if emailed else ""))
     return redirect("schedule_settings")
 
 
@@ -171,6 +186,9 @@ def delete_item(request, kind, pk):
 @require_POST
 @tutor_page
 def series_stop(request, pk):
-    cancelled = stop_series(get_object_or_404(LessonSeries, pk=pk, active=True))
-    messages.success(request, f"Weekly lesson stopped. {cancelled} future lesson(s) cancelled.")
+    series = get_object_or_404(LessonSeries, pk=pk, active=True)
+    cancelled = stop_series(series)
+    emailed = SeriesMailer(series, cancelled).send("stopped")
+    messages.success(request, f"Weekly lesson stopped. {len(cancelled)} future lesson(s) cancelled"
+                              + (", and the student has been emailed the dates." if emailed else "."))
     return redirect("schedule_settings")

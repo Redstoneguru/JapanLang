@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not available{% endblock %}
+{% block content %}
+<div class="narrow error-page">
+  <h1>This page isn't available to you</h1>
+  <p class="muted">{% if user.is_authenticated %}It belongs to another account, or to the tutor's side of the site.{% else %}You may need to log in first.{% endif %}</p>
+  <p>{% if user.is_authenticated %}<a class="btn primary" href="{% url 'home' %}">Go to your home page</a>{% else %}<a class="btn primary" href="{% url 'login' %}">Log in</a>{% endif %}</p>
+</div>
+{% endblock %}

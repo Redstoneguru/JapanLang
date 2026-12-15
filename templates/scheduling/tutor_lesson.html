@@ -49,7 +49,7 @@
         {% csrf_token %}
         <h2>Cancel lesson</h2>
         <p class="faint">{{ lesson.attendee_name }} will get an email. You can cancel at any time.</p>
-        <button class="btn danger" type="submit">Cancel this lesson</button>
+        <button class="btn danger" type="submit" data-confirm="Cancel this lesson? {{ lesson.attendee_name }} will be emailed.">Cancel this lesson</button>
       </form>
     {% endif %}
   </div>

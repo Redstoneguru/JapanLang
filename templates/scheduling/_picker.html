@@ -2,6 +2,10 @@
 Needs: slots_url, minutes, button_label, dialog_title.{% endcomment %}
 <div class="picker" id="picker" data-slots-url="{{ slots_url }}" data-minutes="{{ minutes }}"{% if form.errors %} data-reopen{% endif %}>
   <p class="picker-status" data-picker-status>Loading available times…</p>
+  <div class="panel no-times" data-no-times hidden>
+    <p>The calendar is full for now; new times open up regularly. Questions in the meantime? Just {% include "_contact.html" %}.</p>
+    {% if bot %}<p class="muted">While you wait: <a href="{% url 'signup' %}">try the free flashcards</a> or <a href="{% url 'home' %}#guides">get a free guide</a>.</p>{% endif %}
+  </div>
   <div class="panel slot-picker" data-slot-picker hidden>
     <button type="button" class="slot-soonest" data-soonest><span>Soonest free time</span> <b></b> <span aria-hidden="true">→</span></button>
     <div class="slot-nav">
@@ -28,6 +32,7 @@ Needs: slots_url, minutes, button_label, dialog_title.{% endcomment %}
       {% for field in form.visible_fields %}
         <div class="field field-{{ field.name }}"{% if field.name == "website" %} aria-hidden="true"{% endif %}>{{ field.label_tag }}{{ field }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}{{ field.errors }}</div>
       {% endfor %}
+      {% if bot %}{% load bot_check %}{% bot_check %}{% endif %}
       <div class="modal-actions">
         <button class="btn primary" type="submit">{{ button_label }}</button>
         <button class="btn ghost" type="button" data-close>Pick a different time</button>

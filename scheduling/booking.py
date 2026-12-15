@@ -102,6 +102,8 @@ class BookingService:
                 raise BookingError("This booking was cancelled. Please book a new time.")
             if lesson.hold_until <= self.now:
                 self._recheck_expired_hold(config, lesson)
+            else:  # the weekly cap counts confirmed trials, so it may have filled up meanwhile
+                self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
             return self._schedule(lesson)
 
     def _recheck_expired_hold(self, config, lesson):

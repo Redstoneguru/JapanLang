@@ -18,6 +18,17 @@ def confirm_url(lead: Lead) -> str:
     return site_url(reverse("lead_confirm", args=[code]))
 
 
+def expired_lead(code: str) -> Lead | None:
+    """The lead behind a genuine link that's too old (so the page can say what it was for)."""
+    try:
+        signing.loads(code, salt=SALT, max_age=LINK_WORKS_FOR)
+    except signing.SignatureExpired:
+        return Lead.objects.filter(token=signing.loads(code, salt=SALT)).first()
+    except signing.BadSignature:
+        pass
+    return None
+
+
 def lead_for_code(code: str) -> Lead | None:
     """The lead a confirmation code is for, or None if the code is wrong or too old."""
     try:

@@ -191,7 +191,7 @@ def test_series_times_are_not_bookable(hours, student):
 def test_stop_series_cancels_future_lessons(student, config):
     series = make_series(student)
     SeriesExtender(config).extend(series)
-    assert stop_series(series) == 6
+    assert len(stop_series(series)) == 6
     assert not series.lessons.scheduled().exists()
     series.refresh_from_db()
     assert not series.active and series.ends_on == date(2027, 3, 1)

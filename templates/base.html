@@ -40,7 +40,7 @@
       {% else %}
         {% if not user.is_learner %}<a href="{% url 'my_lessons' %}" class="{% if 'lesson' in name %}active{% endif %}">Lessons</a>{% endif %}
         <a href="{% url 'my_progress' %}" class="{% if name == 'my_progress' %}active{% endif %}">My progress</a>
-        {% if user.is_learner %}<a href="{% url 'trial_book' %}?utm_source=app&amp;utm_medium=nav&amp;utm_campaign=nav&amp;from=Flashcard%20app" class="nav-trial">Free trial lesson</a>{% endif %}
+        {% if user.is_learner and trial_nav %}<a href="{{ trial_nav.1 }}" class="nav-trial">{{ trial_nav.0 }}</a>{% endif %}
       {% endif %}
     </nav>
     <div class="userbox">
@@ -57,7 +57,7 @@
 <main>
   {% if user.is_authenticated and not user.is_tutor and user.email and not user.email_confirmed %}
   <div class="notice confirm-banner">
-    <span>Please confirm your email address. We sent a link to <b>{{ user.email }}</b>.</span>
+    <span>Please confirm your email address. We sent a link to <b>{{ user.email }}</b>. <a href="{% url 'settings' %}">Wrong address?</a></span>
     <form method="post" action="{% url 'resend_my_confirmation' %}">{% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
       <button class="link-btn" type="submit">Resend it</button>
@@ -70,9 +70,17 @@
   {% if my_trial %}{% include "scheduling/_my_trial_bar.html" with lesson=my_trial %}{% endif %}
   {% block content %}{% endblock %}
 </main>
+{% block footer %}
+<footer class="site-footer">
+  <span>日本語 JapanLang</span>
+  <a href="{% url 'privacy' %}">Privacy</a>
+  {% if reply_to %}<a href="mailto:{{ reply_to }}">Contact: {{ reply_to }}</a>{% endif %}
+</footer>
+{% endblock %}
 <script src="{% static 'js/api.js' %}"></script>
 {% if user.is_authenticated %}<script>try { sessionStorage.removeItem("jl-trial-answers"); } catch (e) {}</script>{% endif %}
 <script src="{% static 'js/local_times.js' %}?v=2"></script>
+<script src="{% static 'js/confirm_buttons.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

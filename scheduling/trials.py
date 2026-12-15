@@ -13,6 +13,7 @@ from django.utils import timezone
 from accounts.models import User
 
 from .feed import site_url
+from .email_keys import domain_filter, same_person_emails
 from .models import BookingSettings, Lesson, Prospect
 
 HOLD = timedelta(minutes=30)
@@ -26,14 +27,22 @@ class TrialNotAllowed(Exception):
 
 
 def _trials_for(email: str):
-    return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__email__iexact=email)
+    """Trials booked with this email or another spelling of it (scheduling/email_keys.py)."""
+    candidates = Prospect.objects.filter(domain_filter("email", email)).values_list("email", flat=True)
+    emails = same_person_emails(set(candidates), email)
+    return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__email__in=emails)
+
+
+def _is_student_email(email: str) -> bool:
+    students = User.objects.filter(domain_filter("email", email), role=User.Role.STUDENT)
+    return bool(same_person_emails(students.values_list("email", flat=True), email))
 
 
 def check_email_may_book(config: BookingSettings, email: str, now: datetime) -> None:
-    """Raise TrialNotAllowed if this email belongs to a student, has a trial coming up,
-    or (unless the tutor allows repeats) has already had one. Someone who missed their
-    only trial may book one more."""
-    if User.objects.filter(role=User.Role.STUDENT, email__iexact=email).exists():
+    """Raise TrialNotAllowed if this email (in any spelling) belongs to a student, has a trial
+    coming up, or (unless the tutor allows repeats) has already had one. Someone who missed
+    their only trial may book one more."""
+    if _is_student_email(email):
         raise TrialNotAllowed("That email belongs to a student account. Please log in to book a lesson.")
     if _trials_for(email).holding(now).filter(end__gt=now).exists():
         raise TrialNotAllowed(
@@ -82,7 +91,8 @@ class WeeklyTrialLimit:
         return {week for week, n in counts.items() if n >= self.config.max_trials_per_week}
 
     def _trial_starts(self):
-        trials = Lesson.objects.holding(self.now).filter(kind=Lesson.Kind.TRIAL, end__gt=self.now - timedelta(days=7))
+        """Confirmed trials only: unconfirmed holds don't count, so fake bookings can't fill a week."""
+        trials = Lesson.objects.scheduled().filter(kind=Lesson.Kind.TRIAL, end__gt=self.now - timedelta(days=7))
         if self.exclude is not None:
             trials = trials.exclude(pk=self.exclude.pk)
         return trials.values_list("start", flat=True)

@@ -12,6 +12,7 @@ from leads.nudges import Nudges
 from scheduling.zones import remember_zone
 
 from . import services
+from .limits import require_card_room, require_deck_room
 from .models import Card, CardNote, Deck, DeckEnrollment, Review, StudySession
 
 REQUEUE_WITHIN_SECONDS = 20 * 60
@@ -29,6 +30,7 @@ class DeckViewSet(viewsets.ModelViewSet):
         )
 
     def perform_create(self, serializer):
+        require_deck_room(self.request.user)
         deck = serializer.save(owner=self.request.user)
         DeckEnrollment.enroll(self.request.user, deck)  # your own decks go straight into My decks
 
@@ -55,6 +57,7 @@ class DeckViewSet(viewsets.ModelViewSet):
         self._require_edit(deck)
         serializer = CardSerializer(data=request.data, many=True)
         serializer.is_valid(raise_exception=True)
+        require_card_room(request.user, len(serializer.validated_data))
         with transaction.atomic():
             existing = {c.id: c for c in deck.cards.all()}
             keep_ids = set()

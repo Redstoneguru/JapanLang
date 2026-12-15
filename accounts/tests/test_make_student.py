@@ -22,9 +22,18 @@ def upgrade(user, learner):
     return client_for(user).post(reverse("make_learner_a_student", args=[learner.pk]))
 
 
-def test_tutor_home_lists_learners_separately(tutor, learner, student):
+def test_tutor_home_lists_recently_active_learners_separately(tutor, learner, student):
+    client_for(learner)  # a login sets last_login
+    learner.last_login = timezone.now()
+    learner.save(update_fields=["last_login"])
     page = client_for(tutor).get("/").content.decode()
     assert "Learners" in page and "mia@example.com" in page
+
+
+def test_tutor_home_leaves_out_learners_who_havent_logged_in_lately(tutor, learner):
+    learner.last_login = timezone.now() - timezone.timedelta(days=40)
+    learner.save(update_fields=["last_login"])
+    assert "mia@example.com" not in client_for(tutor).get("/").content.decode()
 
 
 def test_tutor_can_open_a_learners_page_with_a_make_student_button(tutor, learner):

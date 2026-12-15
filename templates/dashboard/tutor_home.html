@@ -31,7 +31,7 @@
 
 {% if learner_rows %}
 <section>
-  <h2>Learners <span class="faint">free flashcard accounts, no lessons yet</span></h2>
+  <h2>Learners <span class="faint">active in the last 30 days · <a href="{% url 'student_list' %}">all learners</a></span></h2>
   {% include "dashboard/_learners_table.html" %}
 </section>
 {% endif %}

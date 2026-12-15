@@ -9,7 +9,7 @@
   <div>
     {% include "dashboard/_students_table.html" %}
     <section class="learners-section">
-      <h2>Free learners <span class="faint">flashcards only, no lessons yet</span></h2>
+      <h2>Free learners <span class="faint">flashcards only, no lessons yet{% if learner_count > learner_limit %} · newest {{ learner_limit }} of {{ learner_count }}{% endif %}</span></h2>
       {% if learner_rows %}{% include "dashboard/_learners_table.html" with upgrade=True %}
       {% else %}<div class="empty">Nobody has signed up for the free flashcards yet.</div>{% endif %}
     </section>

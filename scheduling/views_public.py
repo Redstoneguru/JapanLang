@@ -7,7 +7,10 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from accounts.verification import confirm_email_owner
+from accounts.verification import confirm_signed_in_owner
+from config import bot_check
+from config.client_ip import client_ip
+from deliverability.guard import UnaskedEmailGuard
 from leads.tracking import booking_utm, count_visit
 
 from .booking import BookingError, BookingService
@@ -21,12 +24,6 @@ from .trials import HOLD, lesson_for_code
 from .zones import remember_zone
 
 BOOKINGS_PER_HOUR = 5
-
-
-def client_ip(request) -> str:
-    """Apache adds the visitor's address as the last X-Forwarded-For entry."""
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return forwarded.split(",")[-1].strip() or request.META.get("REMOTE_ADDR", "")
 
 
 def over_rate_limit(request) -> bool:
@@ -51,7 +48,8 @@ def trial_book(request):
     if request.method == "POST" and form.is_valid():
         lesson = _book_trial(request, form)
         if lesson:
-            LessonMailer(lesson).send("confirm", notify_tutor=False)
+            if UnaskedEmailGuard(lesson.prospect.email).allows():
+                LessonMailer(lesson).send("confirm", notify_tutor=False)
             return redirect("trial_manage", token=lesson.manage_token)
     return _trial_book_page(request, form)
 
@@ -79,7 +77,7 @@ def _trial_book_page(request, form):
 
 def _book_trial(request, form):
     data = form.cleaned_data
-    if data["website"] or over_rate_limit(request):
+    if data["website"] or not bot_check.passes(request) or over_rate_limit(request):
         form.add_error(None, "Sorry, we couldn't take that booking. Please try again later.")
         return None
     details = form.prospect_details() | booking_utm(request)
@@ -108,7 +106,7 @@ def _confirm(request, lesson):
         messages.error(request, str(e))
         return redirect("trial_book")
     if lesson.prospect:
-        confirm_email_owner(lesson.prospect.email)  # the link came to their inbox
+        confirm_signed_in_owner(request, lesson.prospect.email)  # the link came to their inbox
     return _booked(lesson) if was_pending else redirect("trial_manage", token=lesson.manage_token)
 
 
