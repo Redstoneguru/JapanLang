@@ -17,7 +17,7 @@ from .limits import RateLimit
 from .models import Lead
 from .profile import TUTOR
 from .showcase import demo_cards, library_decks
-from .tracking import remember_utm, utm_for
+from .tracking import count_visit, remember_utm, utm_for
 
 REQUESTS = RateLimit("guide-requests", per_hour=5)
 SENT_TO = "guide_sent_to"
@@ -36,12 +36,14 @@ def _others(guide: Guide) -> list[Guide]:
 
 
 def landing(request):
+    count_visit(request)
     remember_utm(request)
     return _page(request, "leads/landing.html", decks=library_decks(), demo_cards=demo_cards())
 
 
 def guide_page(request, slug):
     guide = find_guide(slug)
+    count_visit(request)
     remember_utm(request)
     form = GuideRequestForm(request.POST or None)
     if request.method == "POST" and form.is_valid() and _take_request(request, form, guide):
@@ -110,5 +112,6 @@ def download(request, token):
 def next_steps(request, slug):
     """Linked from the last page of each PDF."""
     guide = find_guide(slug)
+    count_visit(request)
     remember_utm(request)
     return _page(request, "leads/next.html", guide=guide, guides=_others(guide))

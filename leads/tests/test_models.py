@@ -1,6 +1,8 @@
+from datetime import date
+
 import pytest
 
-from leads.models import Lead
+from leads.models import FunnelCount, Lead, NudgeState
 
 pytestmark = pytest.mark.django_db
 UTM = {"utm_source": "tiktok", "utm_campaign": "sfx"}
@@ -75,9 +77,33 @@ def test_confirm_sets_the_time_once():
 
 
 def test_funnel_counts_add_up_per_day_and_event():
-    from leads.models import FunnelCount
     for _ in range(3):
         FunnelCount.add(FunnelCount.Event.PICKED_DECKS)
     FunnelCount.add(FunnelCount.Event.SIGNED_UP_WITH_PICKS)
     counts = dict(FunnelCount.objects.values_list("event", "count"))
     assert counts == {"picked_decks": 3, "signed_up_with_picks": 1}
+
+
+# ---------- FunnelCount with campaigns, and NudgeState ----------
+def test_funnel_counts_are_kept_per_campaign_in_lower_case():
+    FunnelCount.add(FunnelCount.Event.VISIT, {"utm_source": "TikTok", "utm_campaign": "sfx"})
+    FunnelCount.add(FunnelCount.Event.VISIT, {"utm_source": "tiktok", "utm_campaign": "sfx"})
+    FunnelCount.add(FunnelCount.Event.VISIT)
+    rows = {(r.utm_source, r.utm_campaign): r.count for r in FunnelCount.objects.all()}
+    assert rows == {("tiktok", "sfx"): 2, ("", ""): 1}
+
+
+def test_nudge_state_allows_one_kind_a_day(learner):
+    state, today = NudgeState.for_user(learner), date(2026, 12, 14)
+    assert state.may_show("home", today)
+    state.record("progress", today)
+    assert not state.may_show("home", today) and state.may_show("progress", today, repeatable=True)
+    assert not state.may_show("session-end", today, repeatable=True)
+    assert state.may_show("home", date(2026, 12, 15))
+
+
+def test_nudge_state_remembers_each_milestone_once(learner):
+    state = NudgeState.for_user(learner)
+    state.record("milestone-x", date(2026, 12, 14), milestone="x")
+    state.record("milestone-x", date(2026, 12, 15), milestone="x")
+    assert NudgeState.for_user(learner).milestones == ["x"]

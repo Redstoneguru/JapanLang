@@ -87,6 +87,8 @@ Rules: at most one nudge a day. None once their email has a trial booked or has 
 
 ### 4. Email sequence (about 2 weeks, then a newsletter every week or two)
 
+> **On hold (December 2026): not being worked on yet.** No marketing emails go out for now: no sequence, no newsletter, no broadcast stream. Consent is still collected (`Lead.marketing_consent`), so the list builds up for when this starts. Before the first marketing email: unsubscribe link, postal address, a separate Postmark broadcast stream, and a consent tick plus a new privacy note on the trial booking page.
+
 | Day | Email |
 |---|---|
 | 0 | The PDF, and "reply and tell me why you're learning Japanese" (replies also help deliverability) |
@@ -131,6 +133,6 @@ The weekly trial cap (`max_trials_per_week`) is the safety valve if a post takes
 
 1. Public home page plus PDF landing page. This alone stops social traffic hitting a login screen.
 2. Learner accounts and in-app nudges, including the `/book/` fix. Moved ahead of the email sequence: it only needs the email setup that already exists, and it gives the sequence something to point to.
-3. Email sequence (with the learner and non-learner versions of day 5).
+3. Email sequence (with the learner and non-learner versions of day 5). **On hold: not being worked on yet.**
 4. Better post-trial offer, and upgrading a learner to a student.
 5. Funnel stats.

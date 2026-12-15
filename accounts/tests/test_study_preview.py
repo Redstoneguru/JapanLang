@@ -62,7 +62,7 @@ def test_trial_page_is_the_real_study_page_with_the_first_five_cards(client, kat
 def test_scripts_load_in_the_order_the_trial_needs(client, katakana):
     pick(client, katakana)
     page = trial_page(client).content.decode()
-    order = [page.index(s) for s in ("trial_rule.js", "trial_source.js", "window.STUDY", "trial_page.js", "study.js?v=3")]
+    order = [page.index(s) for s in ("trial_rule.js", "trial_source.js", "window.STUDY", "trial_page.js", "study.js?v=4")]
     assert order == sorted(order)
 
 

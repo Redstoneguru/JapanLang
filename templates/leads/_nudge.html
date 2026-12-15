@@ -1,0 +1,12 @@
+{# A learner's nudge towards a free trial, or after one the quiet "regular lessons" link (leads/nudges.py). #}
+<div class="next-lesson-bar learner-nudge{% if nudge.quiet %} quiet{% endif %}">
+  <a class="nudge-link" href="{{ nudge.url }}">
+    <span>{% if nudge.quiet %}{{ nudge.text }}{% else %}<b>{{ nudge.text }}</b>{% endif %}</span>
+    <span class="faint">{{ nudge.cta }} →</span>
+  </a>
+  {% if nudge.closable %}
+  <form method="post" action="{% url 'close_nudge_bar' %}">{% csrf_token %}
+    <button class="link-btn faint" type="submit" title="Hide this for a week" aria-label="Hide this for a week">✕</button>
+  </form>
+  {% endif %}
+</div>

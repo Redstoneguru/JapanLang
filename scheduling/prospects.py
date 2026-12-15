@@ -12,7 +12,8 @@ from django.db.models import Max, Min, Q
 
 from .models import Lesson, Prospect
 from .trials import CONFIRM_LINK_WORKS_FOR
-DETAILS = ("name", "message", "level", "goals", "preferred_times", "heard_from", "time_zone")
+DETAILS = ("name", "message", "level", "goals", "preferred_times", "heard_from", "time_zone",
+           "utm_source", "utm_medium", "utm_campaign")  # the latest booking says what led to it
 _CONFIRMED = [Lesson.Status.SCHEDULED, Lesson.Status.CANCELLED]  # a pending booking is never cancelled, only removed
 
 

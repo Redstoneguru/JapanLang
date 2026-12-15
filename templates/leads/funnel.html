@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Funnel{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Funnel</h1>
+    <p class="muted">From a post to a paying student. People are matched by email and counted under the post that first brought them (its <code>utm_source</code> and <code>utm_campaign</code> tags).</p>
+  </div>
+  <form method="get" class="row">
+    <select name="days" style="width:auto" onchange="this.form.submit()">
+      {% for value, label in ranges %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn small" type="submit">Show</button></noscript>
+  </form>
+</div>
+
+<div class="stats">
+  {% for step in total %}
+    <div class="stat">
+      <div class="value">{{ step.n }}</div>
+      <div class="label">{{ step.label }}{% if step.rate is not None %} · {{ step.rate }}%{% endif %}</div>
+    </div>
+  {% endfor %}
+</div>
+<p class="faint">The % is each step's share of the step before it. People are those who first arrived in this period, with everything they've done since.</p>
+
+<section>
+  <h2>By campaign</h2>
+  {% if rows %}
+  <div class="panel" style="padding:.5rem 1rem;overflow-x:auto">
+    <table class="funnel-table">
+      <tr><th>Source</th><th>Campaign</th>{% for label in steps %}<th class="num">{{ label }}</th>{% endfor %}</tr>
+      {% for row in rows %}
+        <tr><td>{{ row.source }}</td><td>{{ row.campaign }}</td>{% for n in row.cells %}<td class="num">{{ n }}</td>{% endfor %}</tr>
+      {% endfor %}
+      <tr class="total"><td colspan="2">Total</td>{% for step in total %}<td class="num">{{ step.n }}</td>{% endfor %}</tr>
+    </table>
+  </div>
+  {% else %}<div class="empty">Nothing yet. Tag links in your posts, e.g. <code>/free/manga-sound-effects/?utm_source=tiktok&amp;utm_campaign=sfx-1</code>.</div>{% endif %}
+  <p class="faint">Visits are counted once per browser session on the public pages and <code>/book/</code>. Leads, learners and trials don't need a visit to count, so a row can have more leads than visits.</p>
+</section>
+
+<div class="grid grid-2">
+  <section class="panel">
+    <h2>Trials booked from the app</h2>
+    <p class="faint">Which nudge a learner clicked to book (the booking's own link, whatever post first brought them).</p>
+    {% if app_trials %}
+      <table>{% for t in app_trials %}<tr><td>{{ t.utm_campaign|default:"(none)" }}</td><td class="num">{{ t.n }}</td></tr>{% endfor %}</table>
+    {% else %}<div class="empty">No trials booked from the app yet.</div>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>“Start free” steps</h2>
+    <p class="faint">Counted before anyone signs up, so there are no names behind them.</p>
+    {% if start_steps %}
+      <table>{% for s in start_steps %}<tr><td>{{ s.label }}</td><td class="num">{{ s.n }}</td></tr>{% endfor %}</table>
+    {% else %}<div class="empty">Nobody has picked decks on /start/ yet.</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

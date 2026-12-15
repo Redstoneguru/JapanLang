@@ -4,5 +4,6 @@
 <div class="page-head">
   <div><h1>My progress</h1><p class="muted">Your tutor sees the same numbers, so they can plan lessons around what's tricky.</p></div>
 </div>
+{% if nudge %}{% include "leads/_nudge.html" %}{% endif %}
 {% include "dashboard/_stats_panel.html" %}
 {% endblock %}

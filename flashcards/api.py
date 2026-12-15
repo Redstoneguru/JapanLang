@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from accounts.impersonation import Impersonation
+from leads.nudges import Nudges
 from scheduling.zones import remember_zone
 
 from . import services
@@ -178,4 +179,12 @@ def end_session(request, pk):
     if not session.ended_at:
         session.ended_at = timezone.now()
         session.save(update_fields=["ended_at"])
-    return Response({"ok": True, "duration_seconds": round(session.duration_seconds)})
+    return Response({"ok": True, "duration_seconds": round(session.duration_seconds), "nudge": _finish_nudge(request)})
+
+
+def _finish_nudge(request) -> dict | None:
+    """Only for a session they finished (the summary is on screen), not one left half-way."""
+    if not request.data.get("finished"):
+        return None
+    nudge = Nudges.for_request(request).at_session_end()
+    return nudge.as_json() if nudge else None

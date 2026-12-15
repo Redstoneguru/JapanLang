@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=26">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=27">
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   {% block head %}{% endblock %}
 </head>
@@ -35,11 +35,12 @@
         <a href="{% url 'tutor_calendar' %}" class="{% if name|slice:':5' == 'tutor' or name == 'schedule_settings' %}active{% endif %}">Calendar</a>
         <a href="{% url 'prospect_list' %}" class="{% if name|slice:':8' == 'prospect' or name == 'email_previews' %}active{% endif %}">Prospects</a>
         <a href="{% url 'student_list' %}" class="{% if name|slice:':7' == 'student' %}active{% endif %}">Students</a>
+        <a href="{% url 'funnel_stats' %}" class="{% if name == 'funnel_stats' %}active{% endif %}">Funnel</a>
         <a href="{% url 'admin:index' %}">Admin</a>
       {% else %}
         {% if not user.is_learner %}<a href="{% url 'my_lessons' %}" class="{% if 'lesson' in name %}active{% endif %}">Lessons</a>{% endif %}
         <a href="{% url 'my_progress' %}" class="{% if name == 'my_progress' %}active{% endif %}">My progress</a>
-        {% if user.is_learner %}<a href="{% url 'trial_book' %}" class="nav-trial">Free trial lesson</a>{% endif %}
+        {% if user.is_learner %}<a href="{% url 'trial_book' %}?utm_source=app&amp;utm_medium=nav&amp;utm_campaign=nav&amp;from=Flashcard%20app" class="nav-trial">Free trial lesson</a>{% endif %}
       {% endif %}
     </nav>
     <div class="userbox">

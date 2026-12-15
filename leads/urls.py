@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_app
 
 urlpatterns = [
     path("free/confirm/<str:code>/", views.confirm, name="lead_confirm"),
@@ -9,4 +9,6 @@ urlpatterns = [
     path("free/<slug:slug>/", views.guide_page, name="guide_page"),
     path("free/<slug:slug>/sent/", views.guide_sent, name="guide_sent"),
     path("free/<slug:slug>/next/", views.next_steps, name="guide_next"),
+    path("nudges/close/", views_app.close_nudge_bar, name="close_nudge_bar"),
+    path("funnel/", views_app.funnel_stats, name="funnel_stats"),
 ]

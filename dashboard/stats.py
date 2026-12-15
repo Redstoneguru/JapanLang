@@ -45,6 +45,13 @@ def _streak(study_days, today):
     return streak
 
 
+def current_streak(student, now) -> int:
+    """Days in a row they've studied, ending today (or yesterday), on their own study days."""
+    zone = student.study_zone
+    days = _study_days(Review.objects.filter(student=student), zone)
+    return _streak(days, study_date(now, zone))
+
+
 def _daily_counts(reviews, zone) -> dict:
     """Reviews and correct answers per study day."""
     by_day = {}

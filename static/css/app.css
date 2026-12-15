@@ -441,6 +441,19 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
   margin-bottom: 1.25rem; color: var(--ink);
 }
 .next-lesson-bar:hover { border-color: var(--accent); text-decoration: none; }
+/* Learners' nudge towards a free trial (templates/leads/_nudge.html) */
+.learner-nudge { flex-wrap: nowrap; }
+.learner-nudge .nudge-link {
+  flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; color: inherit;
+}
+.learner-nudge .nudge-link:hover { text-decoration: none; }
+.learner-nudge form { margin: 0; }
+.learner-nudge.quiet { background: transparent; border-style: dashed; }
+.nudge-box { margin: 0 auto 1.5rem; max-width: 30rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.nudge-box p { margin: 0 0 .75rem; }
+/* The tutor's funnel page (templates/leads/funnel.html) */
+.funnel-table td.num, .funnel-table th.num { text-align: right; }
+.funnel-table tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
 .sidebar-layout { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
 input[type=time], input[type=datetime-local], input[type=number], input[type=url] {
   width: 100%; font: inherit; font-size: .96rem; color: var(--ink);

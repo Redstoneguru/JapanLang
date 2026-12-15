@@ -1,5 +1,7 @@
 import uuid
+from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -70,22 +72,69 @@ class FunnelCount(models.Model):
     personal details, so steps before sign-up (e.g. picking decks) can be measured."""
 
     class Event(models.TextChoices):
+        VISIT = "visit", "Visited a public page (once per browser session)"
         PICKED_DECKS = "picked_decks", "Picked decks on /start/"
         SIGNED_UP_WITH_PICKS = "signed_up_with_picks", "Signed up after picking decks"
         LOGGED_IN_WITH_PICKS = "logged_in_with_picks", "Logged in to an existing account after picking decks"
 
     day = models.DateField()
     event = models.CharField(max_length=30, choices=Event.choices)
+    utm_source = models.CharField(max_length=100, blank=True, default="")
+    utm_campaign = models.CharField(max_length=100, blank=True, default="")
     count = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["-day", "event"]
-        constraints = [models.UniqueConstraint(fields=["day", "event"], name="unique_funnel_count")]
+        constraints = [
+            models.UniqueConstraint(fields=["day", "event", "utm_source", "utm_campaign"], name="unique_funnel_count"),
+        ]
 
     def __str__(self):
         return f"{self.day} {self.get_event_display()}: {self.count}"
 
     @classmethod
-    def add(cls, event: str) -> None:
-        row, _ = cls.objects.get_or_create(day=timezone.localdate(), event=event)
+    def add(cls, event: str, utm: dict | None = None) -> None:
+        """One more of this event today, under the post (UTM tags) that brought them, if known."""
+        tags = {key: (utm or {}).get(key, "").lower() for key in ("utm_source", "utm_campaign")}
+        row, _ = cls.objects.get_or_create(day=timezone.localdate(), event=event, **tags)
         cls.objects.filter(pk=row.pk).update(count=models.F("count") + 1)
+
+
+class NudgeState(models.Model):
+    """What a free learner has been shown, so nudges to book a trial stay rare: one a day,
+    each milestone once, and the home page bar stays away for a week after it's closed."""
+
+    BAR_STAYS_CLOSED = timedelta(days=7)
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="nudge_state")
+    shown_on = models.DateField(null=True, blank=True, help_text="Their study day the last nudge was shown.")
+    shown_kind = models.CharField(max_length=30, blank=True, default="")
+    bar_closed_at = models.DateTimeField(null=True, blank=True)
+    milestones = models.JSONField(default=list, blank=True, help_text="Milestones already congratulated.")
+
+    def __str__(self):
+        return f"Nudges for {self.user}"
+
+    @classmethod
+    def for_user(cls, user) -> "NudgeState":
+        return cls.objects.get_or_create(user=user)[0]
+
+    def shown_today(self, today: date) -> bool:
+        return self.shown_on == today
+
+    def may_show(self, kind: str, today: date, repeatable: bool = False) -> bool:
+        """Nothing else shown today; a repeatable one (e.g. on a page they reload) may show again."""
+        return not self.shown_today(today) or (repeatable and self.shown_kind == kind)
+
+    def record(self, kind: str, today: date, milestone: str = "") -> None:
+        self.shown_on, self.shown_kind = today, kind
+        if milestone and milestone not in self.milestones:
+            self.milestones = [*self.milestones, milestone]
+        self.save()
+
+    def bar_closed(self, now: datetime) -> bool:
+        return self.bar_closed_at is not None and now < self.bar_closed_at + self.BAR_STAYS_CLOSED
+
+    def close_bar(self, now: datetime) -> None:
+        self.bar_closed_at = now
+        self.save(update_fields=["bar_closed_at"])

@@ -22,7 +22,7 @@ from scheduling.booking import BookingError, BookingService
 from scheduling.email_preview import all_previews
 from scheduling.emails import LessonMailer
 from scheduling.models import BookingSettings, Lesson, Prospect, WeeklyAvailability
-from scheduling.prospects import discard_unconfirmed
+from scheduling.prospects import discard_unconfirmed, merge_with_earlier
 from scheduling.reminders import send_due
 from scheduling.trials import confirm_url
 
@@ -126,6 +126,26 @@ def test_confirming_a_trial_confirms_a_free_account_with_that_email(hours, mailo
     client_for().post(link_path(mailoutbox[0], "/book/confirm/"))
     learner.refresh_from_db()
     assert learner.email_confirmed
+
+
+def test_a_booking_keeps_the_tags_of_the_link_it_came_from(hours, mailoutbox):
+    url = "/book/?utm_source=app&utm_medium=nudge&utm_campaign=session-end"
+    client_for().post(url, {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    p = Prospect.objects.get()
+    assert (p.utm_source, p.utm_medium, p.utm_campaign) == ("app", "nudge", "session-end")
+
+
+def test_a_booking_without_tags_keeps_the_first_visits(hours, mailoutbox):
+    c = client_for()
+    c.get("/book/?utm_source=tiktok&utm_campaign=sfx")
+    c.post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    assert (Prospect.objects.get().utm_source, Prospect.objects.get().utm_campaign) == ("tiktok", "sfx")
+
+
+def test_merging_records_keeps_the_latest_bookings_tags(hours, mailoutbox):
+    BookingService(now=NOW).cancel(confirmed(at(2, 16), utm_source="tiktok"))
+    merge_with_earlier(book(at(3, 16), utm_source="app", utm_campaign="home").prospect)
+    assert (Prospect.objects.get().utm_source, Prospect.objects.get().utm_campaign) == ("app", "home")
 
 
 def test_confirming_shows_the_booked_page(hours, tutor, mailoutbox):

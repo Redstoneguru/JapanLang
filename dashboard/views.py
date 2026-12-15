@@ -13,6 +13,7 @@ from accounts.permissions import tutor_required
 from documents.models import Document
 from flashcards.models import Deck, Review
 from flashcards.services import deck_progress, enrolled_decks, study_summary
+from leads.nudges import Nudges
 from leads.views import landing
 from scheduling.summary import next_lesson, todays_lessons
 
@@ -43,15 +44,24 @@ def student_home(request):
     decks = [{"deck": d, "enrolled": True, **deck_progress(d, user)} for d in enrolled_decks(user).order_by("enrollments__added_at")]
     docs = Document.objects.visible_to(user).filter(archived=False)[:5]
     stats = student_stats(user, days=30)["summary"]
-    return render(
-        request, "dashboard/student_home.html",
-        {"decks": decks, "docs": docs, "stats": stats, "summary": study_summary(user), "next_lesson": next_lesson(user)},
-    )
+    return render(request, "dashboard/student_home.html", {
+        "decks": decks, "docs": docs, "stats": stats, "summary": study_summary(user), "next_lesson": next_lesson(user),
+        "nudge": Nudges.for_request(request).on_home() if user.is_learner else None,
+    })
 
 
 @login_required
 def my_progress(request):
-    return render(request, "dashboard/progress.html", {"student": request.user, "api_url": "/api/me/stats/"})
+    return render(request, "dashboard/progress.html", {
+        "student": request.user, "api_url": "/api/me/stats/", "nudge": _progress_nudge(request),
+    })
+
+
+def _progress_nudge(request):
+    if not request.user.is_learner:
+        return None
+    recall = student_stats(request.user, days=7)["summary"]["estimated_recall"]
+    return Nudges.for_request(request).on_progress(recall)
 
 
 def _days(request):

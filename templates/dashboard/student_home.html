@@ -10,7 +10,7 @@
 </div>
 
 {% if user.is_learner %}
-  {% include "dashboard/_learner_trial_bar.html" %}
+  {% if nudge %}{% include "leads/_nudge.html" %}{% endif %}
 {% elif next_lesson %}
   <a class="next-lesson-bar" href="{% url 'my_lessons' %}">
     <span><b>Next lesson:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>

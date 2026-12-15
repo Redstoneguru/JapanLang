@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FunnelCount, Lead
+from .models import FunnelCount, Lead, NudgeState
 
 
 @admin.register(Lead)
@@ -13,6 +13,12 @@ class LeadAdmin(admin.ModelAdmin):
 
 @admin.register(FunnelCount)
 class FunnelCountAdmin(admin.ModelAdmin):
-    list_display = ("day", "event", "count")
-    list_filter = ("event",)
+    list_display = ("day", "event", "utm_source", "utm_campaign", "count")
+    list_filter = ("event", "utm_source")
     date_hierarchy = "day"
+
+
+@admin.register(NudgeState)
+class NudgeStateAdmin(admin.ModelAdmin):
+    list_display = ("user", "shown_on", "shown_kind", "bar_closed_at", "milestones")
+    search_fields = ("user__email", "user__username")

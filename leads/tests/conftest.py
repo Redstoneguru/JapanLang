@@ -1,5 +1,12 @@
+from datetime import timedelta
+
 import pytest
 from django.core.cache import cache
+from django.utils import timezone
+
+from accounts.models import User
+from flashcards.models import Deck, Review
+from scheduling.models import Lesson, Prospect
 
 
 @pytest.fixture(autouse=True)
@@ -17,3 +24,35 @@ def pdf_dir(tmp_path, settings):
     for guide in GUIDES:
         (tmp_path / guide.filename).write_bytes(b"%PDF-1.4 fake")
     return tmp_path
+
+
+# ---------- people, decks and trials for the nudge and funnel tests ----------
+@pytest.fixture
+def learner(db):
+    return User.objects.create_user("mia", email="mia@example.com", password="pw", role=User.Role.LEARNER,
+                                    display_name="Mia")
+
+
+@pytest.fixture
+def tutor(db):
+    return User.objects.create_user("sensei", email="sensei@example.com", password="pw", role=User.Role.TUTOR)
+
+
+@pytest.fixture
+def hiragana(db):
+    deck = Deck.objects.create(title="Hiragana", is_library=True, is_default=True)
+    for front in ("あ", "い"):
+        deck.cards.create(front=front, back="?")
+    return deck
+
+
+def make_trial(email: str, start, status="scheduled", **prospect):
+    """A trial for this email, starting at `start` (15 minutes long)."""
+    p = Prospect.objects.create(name=prospect.pop("name", "Mia"), email=email, **prospect)
+    return Lesson.objects.create(start=start, end=start + timedelta(minutes=15), kind=Lesson.Kind.TRIAL,
+                                 status=status, prospect=p, hold_until=timezone.now() + timedelta(minutes=30))
+
+
+def review(user, card, when=None):
+    return Review.objects.create(student=user, card=card, deck=card.deck, rating=Review.Rating.GOOD,
+                                 reviewed_at=when or timezone.now())

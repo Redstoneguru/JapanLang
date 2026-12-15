@@ -12,7 +12,7 @@
     notes: true,
     start: () => api.post("/api/study/", { mode, ...(deckId ? { deck: deckId } : {}), time_zone: browserZone() }),
     answer: (card, answer) => api.post("/api/reviews/", { card: card.id, ...answer }),
-    end: (session) => (session ? api.post(`/api/sessions/${session}/end/`) : Promise.resolve(null)),
+    end: (session) => (session ? api.post(`/api/sessions/${session}/end/`, { finished: true }) : Promise.resolve(null)),
     leave: (session) => fetch(`/api/sessions/${session}/end/`, {
       method: "POST", keepalive: true, credentials: "same-origin", headers: { "X-CSRFToken": csrf() },
     }),
@@ -169,6 +169,7 @@
     try {
       const r = await source.end(session);
       if (r) minutes = Math.max(1, Math.round(r.duration_seconds / 60));
+      if (r && r.nudge) showNudge(r.nudge);
     } catch (e) {}
     const unique = firstTry.size;
     const right = [...firstTry.values()].filter(Boolean).length;
@@ -182,6 +183,14 @@
     $("summary").innerHTML = tiles
       .map(([v, l]) => `<div class="stat"><div class="value">${escapeHtml(v)}</div><div class="label">${escapeHtml(l)}</div></div>`)
       .join("");
+  }
+
+  // A free learner's invitation to book a trial (leads/nudges.py decides if and which).
+  function showNudge(n) {
+    const slot = $("nudge-slot");
+    if (!slot) return;
+    slot.innerHTML = `<p>${escapeHtml(n.text)}</p><a class="btn primary" href="${escapeHtml(n.url)}">${escapeHtml(n.cta)}</a>`;
+    slot.hidden = false;
   }
 
   cardEl.addEventListener("click", flip);

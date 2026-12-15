@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from accounts.verification import confirm_email_owner
+from leads.tracking import booking_utm, count_visit
 
 from .booking import BookingError, BookingService
 from .emails import LessonMailer, tutor_name
@@ -44,6 +45,7 @@ def trial_book(request):
     """Tutored students book regular lessons instead; learners book a trial like anyone else."""
     if request.user.is_authenticated and request.user.is_student and not request.user.is_learner:
         return redirect("book_lesson")
+    count_visit(request)
     form = TrialBookingForm(request.POST or None, initial=_initial(request))
     if request.method == "POST" and form.is_valid():
         lesson = _book_trial(request, form)
@@ -74,7 +76,8 @@ def _book_trial(request, form):
     if data["website"] or over_rate_limit(request):
         form.add_error(None, "Sorry, we couldn't take that booking. Please try again later.")
         return None
-    return run_booking(form, lambda: BookingService().book_trial(data["start"], form.prospect_details()))
+    details = form.prospect_details() | booking_utm(request)
+    return run_booking(form, lambda: BookingService().book_trial(data["start"], details))
 
 
 def trial_confirm(request, code):
