@@ -56,11 +56,12 @@ def test_signing_up_makes_a_logged_in_learner_with_the_default_deck(client, hira
     assert "Hiragana" in client.get("/").content.decode()  # logged in: their dashboard, not the public page
 
 
-def test_signing_up_records_a_lead_with_consent_and_utm_tags(client, mailoutbox):
+def test_signing_up_records_a_lead_whose_consent_waits_for_the_email_link(client, mailoutbox):
     client.get("/?utm_source=tiktok&utm_campaign=hiragana")
     sign_up(client)
     lead = Lead.objects.get()
-    assert (lead.guide, lead.marketing_consent, lead.utm_source) == (Lead.APP_SIGNUP, True, "tiktok")
+    assert (lead.guide, lead.consent_pending, lead.utm_source) == (Lead.APP_SIGNUP, True, "tiktok")
+    assert not lead.marketing_consent
 
 
 def test_welcome_email_has_a_link_that_confirms_the_address(client, mailoutbox):

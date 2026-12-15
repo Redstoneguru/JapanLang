@@ -20,7 +20,7 @@
     {% if prospect %}
       <input type="hidden" name="prospect" value="{{ prospect.pk }}">
       <p class="faint">For {{ prospect.name }}, who booked a free trial. Their lessons will move to the account.</p>
-      {% if prospect_learner %}<p class="faint">They already have a free flashcard account, so it becomes a student account and keeps their progress.</p>{% endif %}
+      {% if prospect_learner %}<p class="faint">They already have a free flashcard account, so it becomes a student account and keeps their progress.{% if not prospect_learner.email_confirmed %} Its email was never confirmed, so they'll get a link to choose a new password first.{% endif %}</p>{% endif %}
     {% endif %}
     {% include "scheduling/_form_fields.html" %}
     <button class="btn primary" type="submit">Add student</button>

@@ -48,6 +48,11 @@ def tutor_emails() -> list[str]:
     return [u.email for u in tutors if u.is_tutor]
 
 
+def reply_to_addresses() -> list[str]:
+    """Where replies to the site's emails go: REPLY_TO_EMAIL if set, else the tutors' own emails."""
+    return [settings.REPLY_TO_EMAIL] if settings.REPLY_TO_EMAIL else tutor_emails()
+
+
 def tutor_name() -> str:
     tutor = next((u for u in User.objects.filter(is_active=True).order_by("pk") if u.is_tutor), None)
     return tutor.name if tutor else ""
@@ -59,7 +64,7 @@ def subject_for(event: str, lesson: Lesson) -> str:
 
 
 class LessonMailer:
-    """Builds and sends the emails about one lesson. Attendee emails reply to the tutor."""
+    """Builds and sends the emails about one lesson. Replies to attendee emails reach the tutor."""
 
     def __init__(self, lesson: Lesson):
         self.lesson = lesson
@@ -83,6 +88,9 @@ class LessonMailer:
 
     def tutor_recipients(self) -> list[str]:
         return tutor_emails()
+
+    def reply_to(self) -> list[str]:
+        return reply_to_addresses()
 
     def their_time(self) -> dict:
         theirs = self.lesson.attendee_time_zone
@@ -115,7 +123,7 @@ class LessonMailer:
         template = "scheduling/emails/" + TEMPLATES.get(event, "attendee.txt")
         body = render_to_string(template, self.context(event, self.attendee_zone()))
         msg = EmailMessage(subject_for(event, self.lesson), body, settings.DEFAULT_FROM_EMAIL,
-                           [self.lesson.attendee_email], reply_to=self.tutor_recipients())
+                           [self.lesson.attendee_email], reply_to=self.reply_to())
         if event not in NO_CALENDAR_FILE:
             msg.attach("lesson.ics", single_lesson(self.lesson), "text/calendar")
         return tagged(msg, event)

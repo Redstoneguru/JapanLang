@@ -53,13 +53,14 @@ def test_asking_saves_the_lead_emails_the_link_and_says_check_your_inbox(client,
     response = ask(client)
     assert response.status_code == 302 and response.url == reverse("guide_sent", args=[SLUG])
     lead = Lead.objects.get()
-    assert lead.marketing_consent and len(mailoutbox) == 1 and confirm_url(lead) in mailoutbox[0].body
+    assert lead.consent_pending and not lead.marketing_consent  # counts once they click the link
+    assert len(mailoutbox) == 1 and confirm_url(lead) in mailoutbox[0].body
     assert "mia@example.com" in client.get(response.url).content.decode()
 
 
 def test_the_consent_box_is_optional(client, mailoutbox):
     ask(client, {**FORM, "marketing_consent": ""})
-    assert not Lead.objects.get().marketing_consent
+    assert not Lead.objects.get().consent_pending
 
 
 def test_a_bad_email_shows_the_form_again(client, mailoutbox):

@@ -10,6 +10,7 @@ import logging
 from django.conf import settings
 from django.contrib.auth import login
 from django.core.mail import EmailMessage
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -17,7 +18,7 @@ from config.mail import tagged
 from leads.confirm import confirm_url
 from leads.models import FunnelCount, Lead
 from leads.tracking import utm_for
-from scheduling.emails import tutor_emails, tutor_name
+from scheduling.emails import reply_to_addresses, tutor_name
 from scheduling.feed import site_url
 from scheduling.models import Prospect
 from scheduling.prospects import convert_prospect
@@ -36,7 +37,8 @@ def create_learner(first_name: str, email: str, password: str) -> User:
     user = User(username=username, email=email.strip().lower(), first_name=first_name, display_name=first_name)
     user.role = User.Role.LEARNER
     user.set_password(password)
-    user.save()  # the flashcards signal adds the default deck (Hiragana)
+    with transaction.atomic():  # the unique-email rule can refuse it if two sign-ups race
+        user.save()  # the flashcards signal adds the default deck (Hiragana)
     return user
 
 
@@ -64,7 +66,7 @@ def welcome_email(user: User, lead: Lead) -> EmailMessage:
                "tutor_name": tutor_name()}
     body = render_to_string("accounts/emails/learner_welcome.txt", context)
     msg = EmailMessage("Welcome! Your free flashcards are ready", body, settings.DEFAULT_FROM_EMAIL,
-                       [user.email], reply_to=tutor_emails())
+                       [user.email], reply_to=reply_to_addresses())
     return tagged(msg, WELCOME_TAG)
 
 

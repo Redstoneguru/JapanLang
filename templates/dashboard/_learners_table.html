@@ -4,7 +4,7 @@
     <tr><th>Learner</th><th class="num">Reviews (7d)</th><th class="num">Correct (7d)</th><th>Last studied</th><th>Joined</th>{% if upgrade %}<th></th>{% endif %}</tr>
     {% for r in learner_rows %}
       <tr>
-        <td><a href="{% url 'student_detail' r.student.pk %}"><b>{{ r.student.name }}</b></a> <span class="faint">{{ r.student.email }}</span></td>
+        <td><a href="{% url 'student_detail' r.student.pk %}"><b>{{ r.student.name }}</b></a> <span class="faint">{{ r.student.email }}</span>{% if not r.student.email_confirmed %} <span class="tag" title="They haven't clicked the link in their welcome email">not confirmed</span>{% endif %}</td>
         <td class="num">{{ r.reviews_7d }}</td>
         <td class="num">{% if r.accuracy_7d is not None %}{{ r.accuracy_7d }}%{% else %}–{% endif %}</td>
         <td class="muted">{% if r.last_studied %}{{ r.last_studied|timesince }} ago{% else %}never{% endif %}</td>

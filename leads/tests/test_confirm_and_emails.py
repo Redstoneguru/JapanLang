@@ -58,3 +58,8 @@ def test_a_sending_failure_is_logged_not_raised(lead, caplog):
 
 def test_guide_email_is_tagged(lead):
     assert confirmation_email(lead, GUIDE).tags == ["guide-confirm"]
+
+
+def test_guide_email_replies_to_the_reply_to_address(lead, settings):
+    settings.REPLY_TO_EMAIL = "justin@japanlang.com"
+    assert confirmation_email(lead, GUIDE).reply_to == ["justin@japanlang.com"]

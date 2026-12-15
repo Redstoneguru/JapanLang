@@ -1,8 +1,10 @@
 from functools import partial
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -18,15 +20,20 @@ from scheduling.models import Prospect
 from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
-from .forms import AddStudentForm, DeckPickForm, LearnerSignupForm, SettingsForm, StudentNotesForm
+from .forms import EMAIL_TAKEN, AddStudentForm, DeckPickForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
-from .learners import learner_with_email, make_student, sign_up
+from .invites import send_invite
+from .learners import learner_with_email, sign_up
 from .models import User
 from .permissions import tutor_required
-from .student_accounts import add_student
+from .student_accounts import add_student, take_on_learner
 from .trial_cards import TrialCards, trial_card_json
 
 SIGNUPS = RateLimit("learner-signups", per_hour=5)
+# "There's already an account with this email" tells whoever sees it that the address is
+# registered, so one connection only gets a few such answers an hour.
+TAKEN_EMAIL_ANSWERS = RateLimit("signup-taken-email", per_hour=5)
+TOO_MANY = "Sorry, too many sign-ups from your connection. Please try again later."
 
 
 @login_required
@@ -124,8 +131,22 @@ def settings_view(request):
 @tutor_required
 def make_learner_a_student(request, pk):
     learner = get_object_or_404(User, pk=pk, role=User.Role.LEARNER)
-    make_student(learner)
-    messages.success(request, f"{learner.name} is now a student. Their flashcard progress is kept.")
+    messages.success(request, take_on_learner(learner).message)
+    return redirect("student_detail", pk=pk)
+
+
+@require_POST
+@login_required
+@tutor_required
+def resend_invite(request, pk):
+    """A fresh "choose your password" link, for someone whose invitation ran out or got lost."""
+    student = get_object_or_404(User, pk=pk, role__in=[User.Role.STUDENT, User.Role.LEARNER])
+    if not student.email or student.has_usable_password():
+        messages.error(request, f"{student.name} already has a password, or no email to send to.")
+    elif send_invite(student):
+        messages.success(request, f"Sent {student.name} a new link to choose a password. It works for 7 days.")
+    else:
+        messages.error(request, "The invitation email couldn't be sent. Check the email settings.")
     return redirect("student_detail", pk=pk)
 
 
@@ -200,7 +221,14 @@ def _signup_page(request, template: str, on_signed_up=_welcome, **extra):
     form = LearnerSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid() and _take_signup(request, form):
         return on_signed_up(request, form)
+    _limit_taken_email_answers(request, form)
     return render(request, template, {**_signup_context(request, form), **extra})
+
+
+def _limit_taken_email_answers(request, form) -> None:
+    if form.is_bound and form.email_taken and not TAKEN_EMAIL_ANSWERS.allows(request):
+        form.errors.pop("email")
+        form.add_error(None, TOO_MANY)
 
 
 def _signup_context(request, form) -> dict:
@@ -213,7 +241,15 @@ def _take_signup(request, form) -> bool:
     if form.is_bot():
         return False
     if not SIGNUPS.allows(request):
-        form.add_error(None, "Sorry, too many sign-ups from your connection. Please try again later.")
+        form.add_error(None, TOO_MANY)
         return False
-    sign_up(request, form.cleaned_data)
+    return _create_account(request, form)
+
+
+def _create_account(request, form) -> bool:
+    try:
+        sign_up(request, form.cleaned_data)
+    except IntegrityError:  # someone signed up with the same email a moment earlier
+        form.add_error("email", forms.ValidationError(EMAIL_TAKEN, code="taken"))
+        return False
     return True

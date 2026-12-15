@@ -2,6 +2,9 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator
 from django.db import models
+from django.db.models import Q
+from django.db.models.functions import Lower
+from django.utils import timezone
 
 from scheduling.zones import zone
 
@@ -34,6 +37,24 @@ class User(AbstractUser):
     time_zone = models.CharField(
         max_length=64, blank=True, db_default="", help_text="From their browser when they last logged in or booked."
     )
+    email_confirmed_at = models.DateTimeField(
+        null=True, blank=True, help_text="When they proved they own the email, by clicking a link we sent there.",
+    )
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            # Email login needs one account per address (blank emails are allowed for old accounts).
+            models.UniqueConstraint(Lower("email"), condition=~Q(email=""), name="unique_user_email"),
+        ]
+
+    @property
+    def email_confirmed(self) -> bool:
+        return self.email_confirmed_at is not None
+
+    def confirm_email(self) -> None:
+        if not self.email_confirmed:
+            self.email_confirmed_at = timezone.now()
+            self.save(update_fields=["email_confirmed_at"])
 
     @property
     def study_zone(self):

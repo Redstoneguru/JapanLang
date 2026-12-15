@@ -7,6 +7,8 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from accounts.verification import confirm_email_owner
+
 from .booking import BookingError, BookingService
 from .emails import LessonMailer, tutor_name
 from .feed import single_lesson
@@ -96,6 +98,8 @@ def _confirm(request, lesson):
     except BookingError as e:
         messages.error(request, str(e))
         return redirect("trial_book")
+    if lesson.prospect:
+        confirm_email_owner(lesson.prospect.email)  # the link came to their inbox
     return _booked(lesson) if was_pending else redirect("trial_manage", token=lesson.manage_token)
 
 

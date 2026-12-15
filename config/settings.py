@@ -187,6 +187,8 @@ SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 MAILERS = mailers(os.environ)
 ANYMAIL = anymail_settings(os.environ)  # webhook secret for Postmark's bounce reports
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "JapanLang <lessons@localhost>")
+# Where replies to emails sent to students, prospects and learners go. Empty: the tutor's account email.
+REPLY_TO_EMAIL = os.environ.get("REPLY_TO_EMAIL", "")
 
 # Where lead-magnets/build.py puts the free PDF guides offered on the public pages.
 LEAD_MAGNET_PDF_DIR = Path(os.environ.get("LEAD_MAGNET_PDF_DIR", BASE_DIR / "lead-magnets" / "pdf"))

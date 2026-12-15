@@ -120,6 +120,14 @@ def test_the_link_page_confirms_itself_but_a_plain_fetch_does_not(hours, mailout
     assert Lesson.objects.get().is_scheduled
 
 
+def test_confirming_a_trial_confirms_a_free_account_with_that_email(hours, mailoutbox):
+    learner = User.objects.create_user("mia", email="MIA@example.com", password="pw", role=User.Role.LEARNER)
+    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    client_for().post(link_path(mailoutbox[0], "/book/confirm/"))
+    learner.refresh_from_db()
+    assert learner.email_confirmed
+
+
 def test_confirming_shows_the_booked_page(hours, tutor, mailoutbox):
     client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com",
                                  "level": "kana", "goals": "Travel to Kyoto"})

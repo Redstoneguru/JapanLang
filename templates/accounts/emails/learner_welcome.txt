@@ -2,7 +2,7 @@
 
 Welcome to JapanLang! Your free flashcards are ready, starting with Hiragana.
 
-Please confirm this is your email address, so you can reset your password if you ever need to:
+Please confirm this is your email address, so your account is linked to you (and to any lessons you book):
 
 {{ confirm_url }}
 

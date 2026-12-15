@@ -29,15 +29,40 @@ def test_a_different_guide_is_a_separate_lead():
     assert Lead.objects.count() == 2
 
 
-def test_consent_is_recorded_with_a_time():
+def test_consent_only_counts_once_the_emailed_link_is_clicked():
     lead = record(consent=True)
-    assert lead.marketing_consent and lead.consent_at is not None
+    assert lead.consent_pending and not lead.marketing_consent
+    lead.confirm()
+    assert lead.marketing_consent and lead.consent_at is not None and not lead.consent_pending
 
 
 def test_not_ticking_the_box_later_keeps_an_earlier_yes():
     first = record(consent=True)
+    first.confirm()
     again = record(consent=False)
+    again.confirm()
     assert again.marketing_consent and again.consent_at == first.consent_at
+
+
+def test_a_stranger_cant_turn_on_consent_or_rename_a_confirmed_lead():
+    lead = record()
+    lead.confirm()
+    again = record(name="Someone else", consent=True)
+    assert not again.marketing_consent and again.consent_pending and again.first_name == "Mia"
+
+
+def test_clicking_a_new_link_on_a_confirmed_lead_applies_the_new_yes():
+    lead = record()
+    lead.confirm()
+    again = record(consent=True)
+    again.confirm()
+    assert again.marketing_consent and not again.consent_pending
+
+
+def test_a_box_ticked_after_saying_yes_changes_nothing():
+    lead = record(consent=True)
+    lead.confirm()
+    assert not record(consent=True).consent_pending
 
 
 def test_confirm_sets_the_time_once():

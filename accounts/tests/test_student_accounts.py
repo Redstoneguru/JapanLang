@@ -30,6 +30,7 @@ def test_a_new_student_has_no_password_and_logs_in_by_email(mailoutbox):
 
 
 def test_a_learner_with_that_email_is_upgraded_not_duplicated(learner, hiragana, mailoutbox):
+    learner.confirm_email()
     DeckEnrollment.enroll(learner, hiragana)
     added = add_student("Someone", "MIA@example.com")
     learner.refresh_from_db()

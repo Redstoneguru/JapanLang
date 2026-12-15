@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounts.models import User
 
 from .account_previews import account_previews, signup_previews
-from .emails import LessonMailer, tutor_emails
+from .emails import LessonMailer, reply_to_addresses, tutor_emails
 from .models import BookingSettings, Lesson, Prospect
 from .preview import Preview
 
@@ -19,10 +19,13 @@ PLACEHOLDER_TUTOR = "you@yourdomain.com"
 
 
 class PreviewMailer(LessonMailer):
-    """Sends to the tutor's real address if there is one, otherwise to a placeholder."""
+    """Uses the tutor's real addresses if there are any, otherwise a placeholder."""
 
     def tutor_recipients(self) -> list[str]:
         return tutor_emails() or [PLACEHOLDER_TUTOR]
+
+    def reply_to(self) -> list[str]:
+        return reply_to_addresses() or [PLACEHOLDER_TUTOR]
 
 
 def _start() -> datetime:

@@ -5,6 +5,8 @@ from flashcards.models import Deck
 
 from .models import User
 
+EMAIL_TAKEN = "There's already an account with this email."
+
 
 class AddStudentForm(forms.Form):
     """A new student: just their name and email. They log in with the email."""
@@ -21,7 +23,21 @@ class AddStudentForm(forms.Form):
         return email
 
 
+def email_in_use(email: str, exclude_pk=None) -> User | None:
+    """Another account with this email (email login needs one account per address)."""
+    return User.objects.filter(email__iexact=email).exclude(pk=exclude_pk).first() if email else None
+
+
 class StudentNotesForm(forms.ModelForm):
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        other = email_in_use(email, self.instance.pk)
+        if other:
+            raise forms.ValidationError(f"{other.name} already uses this email.")
+        if email != (self.instance.email or "").lower():
+            self.instance.email_confirmed_at = None  # a new address hasn't been proved yet
+        return email
+
     class Meta:
         model = User
         fields = ("email", "new_cards_per_day", "notes", "is_active")
@@ -59,7 +75,7 @@ class LearnerSignupForm(forms.Form):
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("There's already an account with this email.", code="taken")
+            raise forms.ValidationError(EMAIL_TAKEN, code="taken")
         return email
 
     def clean(self):

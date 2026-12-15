@@ -5,6 +5,7 @@ from rest_framework.routers import DefaultRouter
 
 from accounts import views as accounts
 from accounts.password_reset import TaggedPasswordResetForm
+from accounts.verification import ConfirmingSetPasswordForm
 from dashboard import views as dashboard
 from documents import views as documents
 from flashcards import api as flashcards_api
@@ -36,6 +37,7 @@ urlpatterns = [
         auth_views.PasswordResetConfirmView.as_view(
             template_name="accounts/welcome.html", post_reset_login=True,
             post_reset_login_backend="django.contrib.auth.backends.ModelBackend", success_url="/",
+            form_class=ConfirmingSetPasswordForm,
         ),
         name="welcome",
     ),
@@ -60,6 +62,7 @@ urlpatterns = [
         auth_views.PasswordResetConfirmView.as_view(
             template_name="accounts/password_reset_confirm.html", post_reset_login=True,
             post_reset_login_backend="django.contrib.auth.backends.ModelBackend", success_url="/",
+            form_class=ConfirmingSetPasswordForm,
         ),
         name="password_reset_confirm",
     ),
@@ -90,6 +93,7 @@ urlpatterns = [
     path("students/", accounts.student_list, name="student_list"),
     path("students/<int:pk>/", accounts.student_detail, name="student_detail"),
     path("students/<int:pk>/make-student/", accounts.make_learner_a_student, name="make_learner_a_student"),
+    path("students/<int:pk>/resend-invite/", accounts.resend_invite, name="resend_invite"),
     path("students/<int:pk>/impersonate/", accounts.impersonate_start, name="impersonate_start"),
     path("impersonate/stop/", accounts.impersonate_stop, name="impersonate_stop"),
     path("students/<int:pk>/reviews.csv", dashboard.export_reviews_csv, name="student_reviews_csv"),

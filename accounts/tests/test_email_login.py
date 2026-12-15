@@ -1,5 +1,6 @@
 import pytest
 from django.contrib.auth import authenticate, get_user_model
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 
 User = get_user_model()
@@ -18,10 +19,11 @@ def test_wrong_password_fails(learner):
     assert authenticate(username="mia@example.com", password="nope") is None
 
 
-def test_a_shared_email_cant_be_used_to_log_in(learner):
-    User.objects.create_user("mia2", email="mia@example.com", password="Kana-2027!")
-    assert authenticate(username="mia@example.com", password="Kana-2027!") is None
-    assert authenticate(username="mia2", password="Kana-2027!") is not None
+def test_two_accounts_cant_share_an_email_whatever_its_case(learner):
+    with pytest.raises(IntegrityError), transaction.atomic():
+        User.objects.create_user("mia2", email="MIA@example.com", password="Kana-2027!")
+    User.objects.create_user("old1", email="", password="pw")
+    User.objects.create_user("old2", email="", password="pw")  # blank emails are still allowed
 
 
 def test_login_page_accepts_an_email(client, learner):

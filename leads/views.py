@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
+from accounts.verification import confirm_email_owner
 from scheduling.models import BookingSettings
 
 from .confirm import lead_for_code
@@ -75,6 +76,7 @@ def confirm(request, code):
         return _page(request, "leads/confirm.html", lead=None, status=404)
     if request.method == "POST" or lead.is_confirmed:
         lead.confirm()
+        confirm_email_owner(lead.email)
         return _after_confirm(request, lead)
     guide = None if lead.guide == Lead.APP_SIGNUP else find_guide(lead.guide)
     return _page(request, "leads/confirm.html", lead=lead, guide=guide)
