@@ -1,0 +1,10 @@
+{# This browser booked a free trial (scheduling/remembered_trial.py): a way back to it from the public pages. #}
+<a class="next-lesson-bar my-trial-bar" href="{% url 'trial_manage' lesson.manage_token %}">
+  {% if lesson.is_scheduled %}
+    <span><b>You're booked for a free trial:</b> {% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+    <span class="faint">See details, change or cancel →</span>
+  {% else %}
+    <span><b>Almost there:</b> confirm your free trial on {% include "scheduling/_time.html" with start=lesson.start end=lesson.end %} with the link we emailed you.</span>
+    <span class="faint">See your booking →</span>
+  {% endif %}
+</a>

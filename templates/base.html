@@ -58,6 +58,7 @@
   {% if messages %}
     <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
   {% endif %}
+  {% if my_trial %}{% include "scheduling/_my_trial_bar.html" with lesson=my_trial %}{% endif %}
   {% block content %}{% endblock %}
 </main>
 <script src="{% static 'js/api.js' %}"></script>

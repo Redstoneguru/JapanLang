@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.verification import confirm_email_owner
 from scheduling.models import BookingSettings
+from scheduling.remembered_trial import remembered_trial
 
 from .confirm import lead_for_code
 from .emails import send_confirmation
@@ -28,6 +29,7 @@ def _page(request, template: str, status: int = 200, **context):
     context.setdefault("guides", GUIDES)
     context["tutor"] = TUTOR
     context["trial_minutes"] = BookingSettings.load().trial_minutes
+    context["my_trial"] = remembered_trial(request)
     return render(request, template, context, status=status)
 
 

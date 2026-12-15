@@ -16,6 +16,7 @@ from .feed import single_lesson
 from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
+from .remembered_trial import remember_trial, remembered_trial
 from .trials import HOLD, lesson_for_code
 from .zones import remember_zone
 
@@ -68,6 +69,7 @@ def _trial_book_page(request, form):
     config = BookingSettings.load()
     return render(request, "scheduling/trial_book.html", {
         "form": form, "minutes": config.trial_minutes, "config": config, "slots_url": slots_url(Lesson.Kind.TRIAL),
+        "my_trial": remembered_trial(request),
     })
 
 
@@ -115,11 +117,13 @@ def _booked(lesson):
 def trial_manage(request, token):
     lesson = _trial(token)
     config = BookingSettings.load()
-    return render(request, "scheduling/trial_manage.html", {
+    response = render(request, "scheduling/trial_manage.html", {
         "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": config,
         "hold_minutes": int(HOLD.total_seconds() // 60), "tutor_name": tutor_name(),
         "just_confirmed": lesson.is_scheduled and request.GET.get("confirmed") == "1",
     })
+    remember_trial(response, lesson)  # the public pages can now show "You're booked"
+    return response
 
 
 def trial_calendar_file(request, token):
