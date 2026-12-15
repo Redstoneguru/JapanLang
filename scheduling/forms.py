@@ -62,9 +62,18 @@ class TrialBookingForm(PickTimeForm):
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
 
     DETAILS = ("name", "email", "message", "level", "goals", "preferred_times", "heard_from", "time_zone")
+    FROM_THE_APP = "The flashcard app"
+
+    def __init__(self, *args, from_app: bool = False, **kwargs):
+        """from_app: a logged-in learner, who obviously found us through the app, so isn't asked."""
+        super().__init__(*args, **kwargs)
+        self.from_app = from_app
+        if from_app:
+            del self.fields["heard_from"]
 
     def prospect_details(self) -> dict:
-        return {name: self.cleaned_data[name] for name in self.DETAILS}
+        details = {name: self.cleaned_data.get(name, "") for name in self.DETAILS}
+        return details | ({"heard_from": self.FROM_THE_APP} if self.from_app else {})
 
 
 class ProspectForm(forms.ModelForm):

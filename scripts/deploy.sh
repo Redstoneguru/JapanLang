@@ -8,6 +8,7 @@
 # 3. Build the new image while the old app keeps serving.
 # 4. Run migrations once.
 # 5. Restart web, wait until it answers, then restart web2.
+# 6. Restart the scheduler and backup services on the new code.
 #    Apache sends traffic to whichever copy is up, so the site never goes down.
 #    If the new version doesn't come up, the script stops and the other copy
 #    keeps serving the old version.
@@ -66,6 +67,7 @@ main() {
   log "Running migrations"; "${COMPOSE[@]}" run --rm --no-deps web python manage.py migrate --noinput
   restart_copy web 8091
   restart_copy web2 8092
+  log "Restarting scheduler and backup"; "${COMPOSE[@]}" up -d --no-deps --force-recreate scheduler backup
   docker image prune -f > /dev/null
   log "Deploy finished: $(git log --oneline -1)"
 }

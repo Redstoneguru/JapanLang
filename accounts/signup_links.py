@@ -77,3 +77,14 @@ class ProspectAccount:
         if self.account is None:
             return self.NO_ACCOUNT
         return self.READY if self.account.email_confirmed else self.UNCONFIRMED
+
+
+def invite_after_first_lesson(prospect: Prospect) -> bool:
+    """Booking a first paid lesson sends the sign-up link once, unless they already have an account.
+
+    It counts as the tutor's invitation, so confirming their email makes them a student by itself.
+    True if the link was sent now.
+    """
+    if prospect.signup_link_sent_at or ProspectAccount(prospect).state != ProspectAccount.NO_ACCOUNT:
+        return False
+    return send_signup_link(prospect)

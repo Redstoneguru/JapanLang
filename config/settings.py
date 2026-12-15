@@ -12,6 +12,7 @@ from pathlib import Path
 import dj_database_url
 
 from config.email_config import anymail_settings, mailers
+from config.error_alerts import admins, logging_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -210,10 +211,14 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env_bool("DJANGO_SECURE_SSL_REDIRECT", True)
+    # Browsers remember to use HTTPS only. Hard to undo, so it starts at one hour and
+    # leaves subdomains alone; raise DJANGO_HSTS_SECONDS (e.g. 31536000) once all is well.
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    # Subdomains (mail., news.) are email-only, and the preload list is a long-term promise: both stay off.
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "root": {"handlers": ["console"], "level": "INFO"},
-}
+# Error alerts by email (config/error_alerts.py): to ERROR_EMAIL, else REPLY_TO_EMAIL.
+ADMINS = admins(os.environ)
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_SUBJECT_PREFIX = "[JapanLang error] "
+LOGGING = logging_config(alerts_on=bool(ADMINS) and not DEBUG)

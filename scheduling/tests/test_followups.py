@@ -140,6 +140,34 @@ def test_picking_a_time_books_a_lesson_and_emails_it(mailoutbox):
     assert "Your first lesson is booked" in Client().get(page(trial)).content.decode()
 
 
+SIGNUP_SUBJECT = "Your next step: create your JapanLang account"
+
+
+def test_a_first_lesson_emails_the_sign_up_link_once(mailoutbox):
+    trial = had_trial()
+    response = Client().post(page(trial), {"start": TUESDAY_4PM.isoformat()}, follow=True)
+    Client().post(page(trial), {"start": (TUESDAY_4PM + timedelta(days=1)).isoformat()})
+    assert subjects(mailoutbox).count(SIGNUP_SUBJECT) == 1
+    assert "emailed you a link to create your account" in response.content.decode()
+    trial.prospect.refresh_from_db()
+    assert trial.prospect.signup_link_sent_at is not None
+
+
+def test_no_sign_up_link_when_they_already_have_an_account(mailoutbox):
+    User.objects.create_user("mia", email="mia@example.com", password="pw-12345-x", role="learner")
+    Client().post(page(had_trial()), {"start": TUESDAY_4PM.isoformat()})
+    assert SIGNUP_SUBJECT not in subjects(mailoutbox)
+
+
+def test_signing_up_after_a_first_lesson_makes_them_a_student(mailoutbox):
+    trial = had_trial()
+    Client().post(page(trial), {"start": TUESDAY_4PM.isoformat()})
+    learner = User.objects.create_user("mia", email="mia@example.com", password="pw-12345-x", role="learner")
+    from accounts.student_accounts import join_if_invited
+    learner.email_confirmed_at = NOW
+    assert join_if_invited(learner) and learner.is_student
+
+
 def test_picking_again_moves_the_lesson():
     trial = had_trial()
     Client().post(page(trial), {"start": TUESDAY_4PM.isoformat()})

@@ -1,7 +1,7 @@
 """Delete prospects who never became students and haven't had a lesson for a year
 (the booking page promises this). Their trial lessons are deleted with them.
 
-Run it monthly from cron, or by hand:
+Runs daily in the "scheduler" service (see scheduling/job_runner.py), or by hand:
     python manage.py purge_old_prospects --dry-run
 """
 

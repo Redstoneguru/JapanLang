@@ -4,8 +4,7 @@
 - follow-ups 2 hours, 3 days and 10 days after a free trial (or a no-show email)
 - removes trial bookings nobody confirmed (after the 2-day confirmation link runs out)
 
-Run it every 15 minutes from cron:
-    */15 * * * * docker compose -f docker-compose.prod.yml exec -T web python manage.py send_lesson_reminders
+Runs every 15 minutes in the "scheduler" service (see scheduling/job_runner.py).
 """
 
 from django.core.management.base import BaseCommand

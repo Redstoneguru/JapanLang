@@ -2,12 +2,14 @@
 in their follow-up emails (the trial's own manage token): no account needed.
 
 They can hold one upcoming lesson at a time. Once it's booked the page shows it and the
-same calendar moves it. Payment is arranged by email for now (see lead-funnel-proposal.md).
+same calendar moves it. Payment is arranged by email for now (see planning.md).
 """
 
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
+
+from accounts.signup_links import invite_after_first_lesson
 
 from .booking import BookingService
 from .emails import tutor_name
@@ -42,9 +44,16 @@ def first_lesson(request, token):
         lesson = run_booking(form, lambda: _book_or_move(trial, booked, form.cleaned_data["start"]))
         if lesson:
             remember_zone(trial.prospect, form.cleaned_data["time_zone"])
-            event, text = ("changed", "Your lesson has moved.") if booked else ("booked", "Your first lesson is booked!")
+            event, text = ("changed", "Your lesson has moved.") if booked else ("booked", _booked_text(trial))
             return finish(request, lesson, event, text, "first_lesson", token=token)
     return _page(request, form, trial, booked)
+
+
+def _booked_text(trial: Lesson) -> str:
+    """A first lesson also brings the invitation to make their account (once, if they have none)."""
+    if invite_after_first_lesson(trial.prospect):
+        return "Your first lesson is booked! We've also emailed you a link to create your account."
+    return "Your first lesson is booked!"
 
 
 def _page(request, form, trial, booked):

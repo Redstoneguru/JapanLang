@@ -47,7 +47,7 @@ def trial_book(request):
     if request.user.is_authenticated and request.user.is_student and not request.user.is_learner:
         return redirect("book_lesson")
     count_visit(request)
-    form = TrialBookingForm(request.POST or None, initial=_initial(request))
+    form = TrialBookingForm(request.POST or None, initial=_initial(request), from_app=_is_learner(request))
     if request.method == "POST" and form.is_valid():
         lesson = _book_trial(request, form)
         if lesson:
@@ -56,11 +56,15 @@ def trial_book(request):
     return _trial_book_page(request, form)
 
 
+def _is_learner(request) -> bool:
+    return request.user.is_authenticated and request.user.is_learner
+
+
 def _initial(request) -> dict:
     """Pages that link here can fill in where the visitor came from, e.g. ?from=<a free guide's title>.
     A logged-in learner's name and email come from their account."""
     initial = {"heard_from": request.GET.get("from", "")[:200]}
-    if request.user.is_authenticated and request.user.is_learner:
+    if _is_learner(request):
         initial.update(name=request.user.name, email=request.user.email)
     return initial
 

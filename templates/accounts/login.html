@@ -16,7 +16,7 @@
     <div class="brand"><span class="mark">日本語</span> JapanLang</div>
     <div class="panel">
       <h1 style="font-size:1.3rem">Welcome back</h1>
-      <p class="muted">Log in with your email, or the username your tutor gave you.</p>
+      <p class="muted">Log in with your email.</p>
       <form method="post">
         {% csrf_token %}
         {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

@@ -5,10 +5,15 @@
 # Secrets come from .env on the server (never committed). It must set:
 #   DJANGO_DEBUG, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS, DJANGO_CSRF_TRUSTED_ORIGINS,
 #   DATABASE_URL (host "db"), REDIS_URL (host "redis"), POSTGRES_PASSWORD
+# Optional: BACKUP_DIR (default ~/backups/japanlang), BACKUP_AT (default 03:15), KEEP_DAYS (default 14)
 #
 # Two identical app copies (web on 8091, web2 on 8092) sit behind an Apache
 # balancer, so one keeps serving while the other restarts during a deploy.
 # Redis keeps live-edit rooms in sync between them.
+#
+# The timed jobs run in their own services, so a new server needs no crontab:
+#   scheduler  lesson reminders every 15 minutes, prospect purge daily at 4:00
+#   backup     a database backup every night, kept on the server for KEEP_DAYS days
 
 x-app: &app
   image: japanlang-web:latest
@@ -48,6 +53,30 @@ services:
     command: ["daphne", "-b", "0.0.0.0", "-p", "8091", "config.asgi:application"]
     ports:
       - "127.0.0.1:8092:8091"
+
+  # Runs on the same image as web. Only one copy, so no email is sent twice.
+  scheduler:
+    <<: *app
+    pull_policy: never
+    command: ["python", "manage.py", "run_scheduled_jobs"]
+
+  backup:
+    image: postgres:17   # same version as db, so pg_dump matches
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PGHOST: db
+      PGUSER: japanlang
+      PGDATABASE: japanlang
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      TZ: ${DJANGO_TIME_ZONE:-UTC}
+      BACKUP_AT: ${BACKUP_AT:-03:15}
+      KEEP_DAYS: ${KEEP_DAYS:-14}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ${BACKUP_DIR:-${HOME}/backups/japanlang}:/backups
+    command: ["bash", "/scripts/backup-loop.sh"]
 
 volumes:
   pgdata:
