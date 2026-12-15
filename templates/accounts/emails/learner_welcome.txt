@@ -1,16 +1,18 @@
 {% autoescape off %}Hi {{ user.first_name }},
 
-Welcome to JapanLang! Your free flashcards are ready, starting with Hiragana.
+Welcome to {{ brand_name }}! Your free flashcards are ready to study.
 
-Please confirm this is your email address, so your account is linked to you (and to any lessons you book):
+First, please confirm your email address, so your account is linked to you (and to any lessons you book later):
 
 {{ confirm_url }}
 
-Log in any time with this email: {{ login_url }}
+You can log in at any time with this email address:
+{{ login_url }}
 
-A tip to start: do a few new cards a day rather than lots at once. The reviews will bring each one back just before you'd forget it.
+A tip to get started: do a few new cards each day rather than lots at once. Reviews bring each card back just before you'd forget it, so a few minutes a day goes a long way.
 
-Quick question: why are you learning Japanese? Just hit reply and tell me. I read every answer.
+One quick question: why are you learning Japanese? Just reply to this email and let me know. I read every reply.
 
-{{ tutor_name|default:"Your tutor" }}
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because you created a free {{ brand_name }} account.
 {% endautoescape %}

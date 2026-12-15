@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Your free flashcards are ready. Please confirm your email address.{% endblock %}
+{% block content %}
+<h1>Welcome to {{ brand_name }}</h1>
+<p>Hi {{ user.first_name }},</p>
+<p>Your free flashcards are ready to study. First, please confirm your email address, so your account is linked to you (and to any lessons you book later):</p>
+{% include "emails/_button.html" with url=confirm_url label="Confirm my email" %}
+<p>You can <a href="{{ login_url }}">log in</a> at any time with this email address.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;background:#f7f3ec;border-radius:10px;">
+  <tr><td style="padding:14px 18px;font-size:15px;"><b style="color:#c2410c;">A tip to get started</b><br>Do a few new cards each day rather than lots at once. Reviews bring each card back just before you'd forget it, so a few minutes a day goes a long way.</td></tr>
+</table>
+<p>One quick question: why are you learning Japanese? Just reply to this email and let me know. I read every reply.</p>
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}You're receiving this email because you created a free {{ brand_name }} account.{% endblock %}

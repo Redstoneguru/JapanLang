@@ -28,7 +28,7 @@ NOW = datetime(2027, 3, 1, 9, 0, tzinfo=LA)
 TUESDAY_4PM = datetime(2027, 3, 2, 16, 0, tzinfo=LA)
 FIRST, SECOND, THIRD, MISSED = (
     "Thanks for your trial lesson", "Ready for your first lesson?", "One last note about lessons",
-    "Sorry we missed each other",
+    "Let's find another time for your free trial",
 )
 
 

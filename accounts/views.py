@@ -17,18 +17,18 @@ from flashcards.services import enrolled_decks
 from leads.limits import RateLimit
 from leads.showcase import library_decks
 from leads.models import FunnelCount
-from scheduling.models import Prospect
+from scheduling.feed import site_url
 from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
 from .deletion import delete_account as delete_learner, why_not_deletable
-from .forms import EMAIL_TAKEN, AddStudentForm, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
+from .forms import EMAIL_TAKEN, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
-from .invites import send_invite
-from .learners import learner_with_email, sign_up
+from .email_confirmation import send_confirmation
+from .learners import sign_up
 from .models import User
 from .permissions import tutor_required
-from .student_accounts import add_student, take_on_learner
+from .student_accounts import EmailNotConfirmed, take_on_learner
 from .trial_cards import TrialCards, trial_card_json
 
 SIGNUPS = RateLimit("learner-signups", per_hour=5)
@@ -42,34 +42,13 @@ ONLY_THEY_CAN_DELETE = "You're viewing as this learner. Only they can delete the
 @login_required
 @tutor_required
 def student_list(request):
-    """Everyone who studies here, and the form to add a student (prefilled from a trial booking)."""
-    prospect = _prospect_from(request)
-    form = AddStudentForm(request.POST or None, initial=_prospect_initial(prospect))
-    if request.method == "POST" and form.is_valid():
-        added = add_student(form.cleaned_data["name"], form.cleaned_data["email"], prospect)
-        messages.success(request, added.message)
-        return redirect("student_detail", pk=added.student.pk)
-    return render(request, "accounts/student_list.html", _student_list_context(form, prospect))
-
-
-def _student_list_context(form, prospect) -> dict:
+    """Everyone who studies here. Students sign up themselves; the tutor makes confirmed learners students."""
     students = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "display_name", "username")
     learners = User.objects.filter(role=User.Role.LEARNER, is_active=True).order_by("-date_joined")
-    return {
-        "rows": students_overview(students), "learner_rows": students_overview(learners), "form": form,
-        "prospect": prospect, "prospect_learner": learner_with_email(prospect.email) if prospect else None,
-    }
-
-
-def _prospect_from(request):
-    """A prospect being turned into a student (from their trial lesson's page)."""
-    pk = request.GET.get("prospect") or request.POST.get("prospect")
-    return Prospect.objects.filter(pk=pk, student__isnull=True).first() if pk else None
-
-
-def _prospect_initial(prospect):
-    """Prefill the new-student form with the name and email they booked with."""
-    return {"name": prospect.name, "email": prospect.email} if prospect else None
+    return render(request, "accounts/student_list.html", {
+        "rows": students_overview(students), "learner_rows": students_overview(learners),
+        "signup_url": site_url(reverse("signup")),
+    })
 
 
 @login_required
@@ -79,9 +58,18 @@ def student_detail(request, pk):
     form = StudentNotesForm(request.POST or None, instance=student)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Saved.")
+        messages.success(request, _saved_message(student, form))
         return redirect("student_detail", pk=pk)
     return render(request, "accounts/student_detail.html", _student_context(student, form))
+
+
+def _saved_message(student, form) -> str:
+    """A changed email isn't proved yet, so the new address is sent a confirmation link."""
+    if "email" not in form.changed_data or not student.email:
+        return "Saved."
+    if send_confirmation(student):
+        return f"Saved. We've sent a confirmation link to {student.email}."
+    return "Saved, but the confirmation email to the new address couldn't be sent. Check the email settings."
 
 
 def _student_context(student, form) -> dict:
@@ -147,22 +135,10 @@ def delete_account(request):
 @tutor_required
 def make_learner_a_student(request, pk):
     learner = get_object_or_404(User, pk=pk, role=User.Role.LEARNER)
-    messages.success(request, take_on_learner(learner).message)
-    return redirect("student_detail", pk=pk)
-
-
-@require_POST
-@login_required
-@tutor_required
-def resend_invite(request, pk):
-    """A fresh "choose your password" link, for someone whose invitation ran out or got lost."""
-    student = get_object_or_404(User, pk=pk, role__in=[User.Role.STUDENT, User.Role.LEARNER])
-    if not student.email or student.has_usable_password():
-        messages.error(request, f"{student.name} already has a password, or no email to send to.")
-    elif send_invite(student):
-        messages.success(request, f"Sent {student.name} a new link to choose a password. It works for 7 days.")
-    else:
-        messages.error(request, "The invitation email couldn't be sent. Check the email settings.")
+    try:
+        messages.success(request, take_on_learner(learner))
+    except EmailNotConfirmed as e:
+        messages.error(request, str(e))
     return redirect("student_detail", pk=pk)
 
 
@@ -234,11 +210,16 @@ def _welcome(request, form):
 def _signup_page(request, template: str, on_signed_up=_welcome, **extra):
     if request.user.is_authenticated:
         return redirect("home")
-    form = LearnerSignupForm(request.POST or None)
+    form = LearnerSignupForm(request.POST or None, initial=_signup_initial(request))
     if request.method == "POST" and form.is_valid() and _take_signup(request, form):
         return on_signed_up(request, form)
     _limit_taken_email_answers(request, form)
     return render(request, template, {**_signup_context(request, form), **extra})
+
+
+def _signup_initial(request) -> dict:
+    """Name and email from a sign-up link the tutor emailed (accounts/signup_links.py)."""
+    return {key: request.GET.get(key, "")[:150] for key in ("first_name", "email") if request.GET.get(key)}
 
 
 def _limit_taken_email_answers(request, form) -> None:

@@ -15,6 +15,9 @@ from django.db.models import Q
 
 from .zones import default_zone, validate_zone, zone
 
+# The reminder goes out this long before a lesson, while it can still be changed (24 hours' notice).
+REMIND_BEFORE = timedelta(hours=48)
+
 
 class BookingSettings(models.Model):
     """One row of booking rules for the whole site (see `load`)."""
@@ -163,6 +166,10 @@ class Prospect(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="prospect_records",
         help_text="Set once they become a student.",
     )
+    signup_link_sent_at = models.DateTimeField(
+        null=True, blank=True, help_text="When you emailed them a link to make their own account. Once they sign "
+                                         "up and confirm their email, the account becomes a student account by itself.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -299,6 +306,12 @@ class Lesson(models.Model):
     @property
     def duration(self) -> timedelta:
         return self.end - self.start
+
+    def reset_reminders(self, now) -> None:
+        """After a move. A new time already inside the reminder window needs no reminder: the
+        "moved" email has just given them every detail, so it counts as sent."""
+        self.reminder_sent_at = now if self.start - now < REMIND_BEFORE else None
+        self.soon_reminder_sent_at = None
 
     @property
     def is_scheduled(self):

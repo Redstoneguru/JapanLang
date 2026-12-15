@@ -1,0 +1,1 @@
+{% if event == "booked" %}You're booked{% elif event == "changed" %}Your {{ what }} has moved{% elif event == "cancelled" %}Your {{ what }} is cancelled{% elif event == "soon" %}Starting in about an hour{% else %}See you soon{% endif %}

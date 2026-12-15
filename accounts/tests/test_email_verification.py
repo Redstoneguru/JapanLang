@@ -10,7 +10,6 @@ from django.urls import reverse
 
 from accounts.forms import StudentNotesForm
 from accounts.models import User
-from accounts.student_accounts import add_student
 from accounts.verification import confirm_email_owner
 from leads.confirm import confirm_url
 from leads.models import Lead
@@ -27,7 +26,7 @@ def link_path(message, marker) -> str:
     return urlsplit(next(w for w in message.body.split() if marker in w)).path
 
 
-def choose_password(client, message, marker="/welcome/"):
+def choose_password(client, message, marker="/password/reset/"):
     form_url = client.get(link_path(message, marker)).url  # Django swaps the token for a session
     return client.post(form_url, {"new_password1": "a-Long-pass-123", "new_password2": "a-Long-pass-123"})
 
@@ -49,16 +48,9 @@ def test_confirming_a_free_guide_confirms_the_account_with_that_email(client, le
     assert learner.email_confirmed
 
 
-def test_choosing_a_password_from_an_invitation_confirms_the_email(client, mailoutbox):
-    student = add_student("Ren", "ren@example.com").student
-    choose_password(client, mailoutbox[0])
-    student.refresh_from_db()
-    assert student.email_confirmed and student.check_password("a-Long-pass-123")
-
-
 def test_resetting_a_password_from_the_email_confirms_it(client, learner, mailoutbox):
     client.post(reverse("password_reset"), {"email": "mia@example.com"})
-    choose_password(client, mailoutbox[0], "/password/reset/")
+    choose_password(client, mailoutbox[0])
     learner.refresh_from_db()
     assert learner.email_confirmed
 
@@ -77,37 +69,15 @@ def test_confirming_twice_keeps_the_first_time(learner):
     assert learner.email_confirmed_at == first
 
 
-# ---------- an unconfirmed account goes to the inbox owner ----------
-def test_a_squatters_account_is_handed_to_the_inbox_owner_with_the_trials(client, mailoutbox):
+# ---------- an unconfirmed account can't take anyone's lessons ----------
+def test_a_squatter_cant_become_a_student_or_get_the_trials(client, tutor, mailoutbox):
     client.post(reverse("signup"), SIGNUP)  # someone signs up with Mia's email
     squatter = User.objects.get(email="mia@example.com")
     prospect = Prospect.objects.create(name="Mia", email="mia@example.com")
-    mailoutbox.clear()
-    added = add_student("Mia", "mia@example.com", prospect)
+    client_for(tutor).post(reverse("make_learner_a_student", args=[squatter.pk]))
     squatter.refresh_from_db()
-    assert added.handed_over and added.invited and not squatter.has_usable_password()
-    assert mailoutbox[0].to == ["mia@example.com"] and "/welcome/" in mailoutbox[0].body
-    assert client.get(reverse("deck_list")).url.startswith(reverse("login"))  # the squatter is signed out
-    assert "new password to choose" in added.message
-
-
-def test_a_confirmed_learner_keeps_their_password_when_taken_on(learner, mailoutbox):
-    learner.confirm_email()
-    added = add_student("Mia", "mia@example.com")
-    learner.refresh_from_db()
-    assert not added.handed_over and learner.check_password("Kana-2027!") and not mailoutbox
-
-
-def test_the_make_student_button_hands_over_an_unconfirmed_account_too(tutor, learner, mailoutbox):
-    client_for(tutor).post(reverse("make_learner_a_student", args=[learner.pk]))
-    learner.refresh_from_db()
-    assert learner.role == User.Role.STUDENT and not learner.has_usable_password() and len(mailoutbox) == 1
-
-
-def test_a_handover_whose_email_fails_says_so(learner):
-    with mock.patch("accounts.student_accounts.send_invite", return_value=False):
-        added = add_student("Mia", "mia@example.com")
-    assert added.handed_over and not added.invited and "couldn't be sent" in added.message
+    prospect.refresh_from_db()
+    assert squatter.role == User.Role.LEARNER and prospect.student is None
 
 
 def test_the_tutor_sees_who_hasnt_confirmed(tutor, learner):
@@ -118,48 +88,32 @@ def test_the_tutor_sees_who_hasnt_confirmed(tutor, learner):
     assert "Email not confirmed" not in c.get(reverse("student_detail", args=[learner.pk])).content.decode()
 
 
-# ---------- invitations that ran out ----------
-def test_an_invited_student_can_use_forgot_password(client, mailoutbox):
-    add_student("Ren", "ren@example.com")
-    mailoutbox.clear()
+# ---------- students invited before they made their own accounts ----------
+@pytest.fixture
+def passwordless():
+    student = User.objects.create_user("ren", email="ren@example.com", role=User.Role.STUDENT)
+    student.set_unusable_password()
+    student.save()
+    return student
+
+
+def test_an_invited_student_without_a_password_can_use_forgot_password(client, passwordless, mailoutbox):
     client.post(reverse("password_reset"), {"email": "REN@example.com"})
     assert len(mailoutbox) == 1 and mailoutbox[0].to == ["ren@example.com"]
 
 
-def test_inactive_accounts_still_get_no_reset_email(client, mailoutbox):
-    student = add_student("Ren", "ren@example.com").student
-    student.is_active = False
-    student.save()
-    mailoutbox.clear()
+def test_inactive_accounts_still_get_no_reset_email(client, passwordless, mailoutbox):
+    passwordless.is_active = False
+    passwordless.save()
     client.post(reverse("password_reset"), {"email": "ren@example.com"})
     assert mailoutbox == []
 
 
-def test_the_tutor_can_resend_an_invitation(tutor, mailoutbox):
-    student = add_student("Ren", "ren@example.com").student
-    c = client_for(tutor)
-    assert "Resend invitation" in c.get(reverse("student_detail", args=[student.pk])).content.decode()
-    mailoutbox.clear()
-    c.post(reverse("resend_invite", args=[student.pk]))
-    assert len(mailoutbox) == 1 and "/welcome/" in mailoutbox[0].body
-
-
-def test_no_resend_for_someone_who_has_a_password(tutor, learner, mailoutbox):
-    c = client_for(tutor)
-    assert "Resend invitation" not in c.get(reverse("student_detail", args=[learner.pk])).content.decode()
-    c.post(reverse("resend_invite", args=[learner.pk]))
-    assert mailoutbox == []
-
-
-def test_a_failed_resend_says_so(tutor, mailoutbox):
-    student = add_student("Ren", "ren@example.com").student
-    with mock.patch("accounts.views.send_invite", return_value=False):
-        response = client_for(tutor).post(reverse("resend_invite", args=[student.pk]), follow=True)
-    assert "couldn&#x27;t be sent" in response.content.decode()
-
-
-def test_only_the_tutor_can_resend(learner, student):
-    assert client_for(student).post(reverse("resend_invite", args=[learner.pk])).status_code == 403
+def test_the_old_invitation_pages_are_gone():
+    from django.urls import NoReverseMatch
+    for name in ("welcome", "resend_invite"):
+        with pytest.raises(NoReverseMatch):
+            reverse(name, args=["x", "y"] if name == "welcome" else [1])
 
 
 # ---------- one account per email ----------

@@ -1,16 +1,22 @@
-{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-{% if event == "booked" %}Your {{ lesson.get_kind_display|lower }} is booked.{% elif event == "changed" %}Your {{ lesson.get_kind_display|lower }} has moved to a new time.{% elif event == "cancelled" %}Your {{ lesson.get_kind_display|lower }} has been cancelled.{% elif event == "soon" %}Your {{ lesson.get_kind_display|lower }} starts in about an hour.{% else %}This is a reminder about your {{ lesson.get_kind_display|lower }}, coming up within the next day.{% endif %}
+{% include "scheduling/emails/_attendee_intro.txt" %}
 
 When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }})
 {% if event != "cancelled" and lesson.meeting_link %}Join: {{ lesson.meeting_link }}
 {% endif %}
-{% if event != "cancelled" %}The attached calendar file adds it to your calendar in your own time zone.
+{% if event == "cancelled" %}If you'd like to book another time, you can choose one here:
+{% if lesson.kind == "trial" %}{{ book_url }}{% else %}{{ manage_url }}{% endif %}
+{% else %}{% if event == "booked" or event == "changed" %}The attached calendar file adds the lesson to your calendar in your own time zone.
 
-To see, change or cancel this booking: {{ manage_url }}
-Changes are possible up to the notice period before the lesson.{% elif lesson.kind == "trial" %}To book another time: {{ book_url }}{% else %}To book another time: {{ manage_url }}{% endif %}
+{% endif %}{% if changeable %}Need to change or cancel? You can do that here until {{ change_until|date:"l j F, H:i" }}:
+{{ manage_url }}
 
-Questions? Just reply to this email.
-{% if event != "cancelled" %}
-See you soon!{% endif %}
+If you have any questions, just reply to this email.
+{% else %}It's now too close to the lesson to change or cancel it online. If something has come up, please reply to this email and let me know.
+{% endif %}{% endif %}{% if event == "cancelled" %}
+If you have any questions, just reply to this email.
+{% endif %}
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}{% include "scheduling/emails/_reason.txt" %}
 {% endlocaltime %}{% endautoescape %}

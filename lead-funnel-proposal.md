@@ -166,8 +166,120 @@ Built in December 2026. Prices are one lesson for $50 (60 minutes) and a 4-lesso
 
 ### Later
 
-- **Online payment** for a first package. Lessons booked from the follow-up link are paid by email for now; this is the next sticking point.
+- **Online payment** for a first package. Lessons booked from the follow-up link are paid by email for now; this is the next sticking point. See "Payment and lessons remaining" below.
 - **A first-package deal**, if trial-to-student conversion is low: for example, the 4-lesson pack for $160 if booked within 7 days of the trial. The follow-up emails would mention it and the deadline.
 - **Detect replies automatically** with Postmark's inbound webhook, so "pause follow-ups" ticks itself.
 - **Filter bots out of visit counts** if they skew the funnel page. Visitors that don't keep cookies (mostly bots) are currently counted on every page view.
 - **When marketing emails come back:** an unsubscribe link, a postal address, a separate Postmark stream for marketing, and a consent tick plus a new privacy note on the trial booking page, before the first one goes out.
+
+## Payment and lessons remaining (proposal)
+
+A plan for taking payment and keeping track of how many paid lessons each student has left. **Not built yet, on purpose:** the decisions below were made on 15 December 2026, and building waits until you say go.
+
+**In short:** everything runs on credits. Every lesson, single or from a pack, uses one credit. Credits last a year, late cancellations and no-shows use one, and credits are never refunded.
+
+### Today
+
+- Prices live in `leads/profile.py`: **one lesson for $50** and a **4-lesson pack for $180, used within 6 weeks**. They appear on the home page and in the follow-up emails.
+- Nothing records who has paid. Students book any free time, weekly series (`LessonSeries`) create lessons a few weeks ahead by themselves, and the first-lesson page books a lesson for a prospect with no account. Payment is arranged by email.
+- So the only record of "how many lessons does Aiko have left?" is in your head or your inbox.
+
+### The idea: lessons are paid in advance, as credits
+
+Each student has a balance of lessons. Buying a single lesson adds 1, buying a pack adds 4, and each lesson uses 1. The balance is shown to both of you everywhere it matters, and **every booking needs a credit**.
+
+**One system for everything (decision c and d).** There's no separate "pay for this lesson" path. Buying one lesson for $50 adds 1 credit, and the booking immediately holds it. To the ledger, a single lesson and a pack lesson look the same. If a single lesson is cancelled with notice, its credit goes back to their balance for another booking, because credits are never refunded as money.
+
+The balance is never stored as a single number. It's worked out from a **ledger**: one line for every change, each with a reason. That gives a full history for any question ("why do I have 2 left?"), and a mistake is fixed with a correcting line instead of an edit nobody can trace.
+
+| Line | Change | Example |
+|---|---|---|
+| Purchase | +1 or +4 | "4-lesson pack, $180, paid by card" (linked to the payment) |
+| Lesson | −1 | "Tuesday 9 March, 17:00" (linked to the lesson) |
+| Late cancel or no-show | −1 | Cancelled 6 hours before |
+| Returned | +1 | Cancelled with notice, or you cancelled |
+| Adjustment | ± any | "Free make-up lesson", with your note |
+| Expired | −n | Credits unused a year after they were bought |
+
+**Credits last a year (decision b)**, whether bought singly or in a pack. Each purchase line keeps its own use-by date, one year after the purchase, and credits are used oldest first so none expire while newer ones are spent.
+
+**This changes the prices text.** The 4-lesson pack currently says "Use within 6 weeks" (`leads/profile.py`, shown on the home page and in the follow-up emails). It must say "Use within a year" before this goes live.
+
+### When a lesson uses a credit
+
+| What happens | The credit |
+|---|---|
+| A lesson is booked (by the student, by you, or by a weekly series) | **Held** for that lesson. It no longer counts as available, but isn't spent. |
+| The lesson takes place | **Spent.** |
+| Cancelled or moved with at least 24 hours' notice | **Returned** (or moves with the lesson). |
+| Cancelled late, or a no-show | **Spent**, as your 24-hour policy says (decision a). One click on the lesson gives it back if you want to make an exception. |
+| You cancel | **Returned.** |
+
+**Every booking needs a credit**, with no exceptions for anyone booking themselves. A student with no available credit chooses a time, then buys 1 lesson or a pack to confirm it. The time is held for 30 minutes while they pay, as trial bookings are.
+
+**Lessons you book for a student** also use a credit. If they have none, you're told so, and you can book it anyway as a recorded exception, which shows as **owing a credit**. The next credit they buy settles it first.
+
+**Weekly series** need one decision when building (see "Still open"). Recommended: a series lesson is only created when a credit is free. When credits run out, the next weeks' slots stay reserved for that student, and they're asked to top up. A reserved slot without a credit is released to other students when the 24-hour notice period begins.
+
+### Taking payment
+
+| Option | How it works | Cost | Fit |
+|---|---|---|---|
+| **A. Record payments yourself** | They pay you by bank transfer, PayPal and so on. On their page you press **Record payment**, choose "4-lesson pack", and the credits appear. | No fees beyond your bank's | Works from day one, and stays useful for cash or transfers. |
+| **B. Stripe Checkout** | A **Buy lessons** button opens Stripe's hosted payment page (cards, Apple Pay, Google Pay). When Stripe tells the site the payment succeeded, the credits appear by themselves. | Stripe's card fee, about 3% per payment (check Stripe's current pricing for your country) | The real fix for "the next sticking point": students pay without waiting for you. |
+| C. Stripe Payment Links | Fixed links you paste into emails. Simple, but you still match payments to students and add credits by hand. | Same as B | Only as a stopgap. |
+
+**Plan: A first, then B on top of the same ledger.** Card details only ever go to Stripe, never to this site. The site verifies Stripe's messages (webhooks) and handles each payment only once, so a repeated message can't add credits twice.
+
+**The first paid lesson after a trial** works like any other booking: the first-lesson page holds the chosen time for 30 minutes and offers 1 lesson or a pack. With Stripe, it confirms when payment arrives. Before Stripe exists, the time is held until you record their payment, which adds the credit and confirms the lesson.
+
+**No refunds (decision e).** Once money becomes credits, it isn't refunded. The prices section and the checkout page say so plainly before anyone pays ("Lessons are paid in advance and can't be refunded. Unused lessons last a year."). Your one-click give-back after a late cancel returns a credit, never money.
+
+### What students see
+
+- **Lessons page:** "3 lessons left · next ones expire 15 December 2027", with **Buy 1 lesson ($50)** and **Buy 4 lessons ($180)**, plus their history of purchases and lessons.
+- **Booking confirmation email:** "This uses 1 of your lessons. You have 2 left."
+- **New emails**, in the same branded style:
+  - "You have 1 lesson left", sent after a lesson.
+  - "Your lessons expire in 30 days", for credits nearing their one-year limit. With a year's validity, a month's warning is fairer than a week's.
+  - A payment receipt. Stripe can send its own, or the site sends a branded one.
+
+### What you see
+
+- **Student page:**
+  - Their balance and full ledger.
+  - **Record payment** and **Adjust** (add or remove credits, with a note).
+  - **Extend** a purchase's use-by date, for an exception.
+- **Students list:** a "lessons left" column. Students at 0 or owing a credit stand out.
+- **Calendar:** lessons you booked without a credit (owing) are marked.
+- **Income:** monthly totals and a CSV export of payments, for your bookkeeping.
+
+### Decisions (15 December 2026)
+
+| | Question | Decision |
+|---|---|---|
+| a | Do late cancellations and no-shows use a credit? | **Yes**, matching the 24-hour policy. You can give one back with a click. |
+| b | When do credits expire? | **A year after purchase**, for packs and single lessons alike. The pack's "Use within 6 weeks" text changes to match. |
+| c | Do single lessons work differently? | **No: everything is credits.** Buying one lesson adds a credit and the booking uses it straight away. |
+| d | Can anyone book without a credit? | **No.** Students buy before the booking is confirmed. Your own bookings for a student without a credit are recorded as owing. |
+| e | Refunds? | **None** once payment has become credits. Said clearly before anyone pays. |
+| f | Sales tax or VAT? | **Not decided.** Ask an accountant before taking card payments. Stripe Tax can calculate it if needed. |
+| g | Starting balances for existing students? | **Not needed:** there are no existing students. |
+
+### Still open
+
+- **Tax (f):** needed before Stripe goes live (step 3). Manual payments (step 1) can start without it.
+- **Weekly series when credits run out:** the recommendation above (reserve the slot, ask them to top up, release it at the 24-hour mark). Confirm before step 2.
+- **Owing credits:** should owing be limited (for example, at most 1 lesson owed)? Recommended: at most 1.
+
+### Build order
+
+Each step is useful on its own:
+
+1. **Ledger and manual payments:** the new data, Record payment and Adjust, balances on the student page, students list and Lessons page, one-year use-by dates, and the prices text ("Use within a year", "No refunds").
+2. **Booking uses credits:** hold, spend and return as in the table above, the booking gate (buy to confirm, with the 30-minute hold), owing credits for your own bookings, weekly series, and the balance line in booking emails.
+3. **Stripe Checkout:** Buy buttons, the webhook, receipts, and paying for the first lesson after a trial.
+4. **Expiry and reminders:** the daily expiry run, plus the "1 lesson left" and "expires in 30 days" emails.
+
+**Where it lives in the code:** a new `billing` app, kept apart from scheduling. Its models are `Payment` and `CreditEntry`. `billing/ledger.py` holds balances and hold, spend and return. `billing/stripe_checkout.py` handles Checkout and the webhook. It has its own pages and emails. Scheduling only calls the ledger when a lesson is booked, moved, cancelled or takes place.
+

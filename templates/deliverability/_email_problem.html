@@ -1,0 +1,3 @@
+{% if problem %}<div class="notice email-problem" role="status">
+  {% if problem.kind == "complained" %}They marked an email from you as spam on {{ problem.occurred_at|date:"j M Y" }}, so Postmark stops sending to {{ problem.email }}. Contact them another way.{% else %}An email to {{ problem.email }} bounced on {{ problem.occurred_at|date:"j M Y" }}{% if problem.description %} ({{ problem.description }}){% endif %}, so they won't get lesson reminders. Check the address with them.{% endif %}
+</div>{% endif %}

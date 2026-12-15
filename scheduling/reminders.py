@@ -1,5 +1,5 @@
-"""Emails sent on a timer (by the send_lesson_reminders job): the day-before reminder,
-a one-hour reminder for free trials, and the emails after a trial.
+"""Emails sent on a timer (by the send_lesson_reminders job): a reminder about 48 hours
+before each lesson (while it can still be changed), a one-hour reminder, and the emails after a trial.
 
 After a trial: a follow-up 2 hours later, then on day 3 and day 10, each with the prices
 and a link to pick a first lesson. They stop as soon as the prospect is still deciding no
@@ -10,14 +10,13 @@ no-show gets one "sorry we missed each other" email instead.
 
 from datetime import datetime, timedelta
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 
 from accounts.models import User
 
 from .emails import LessonMailer
-from .models import Lesson, Prospect
+from .models import REMIND_BEFORE, Lesson, Prospect
 
-REMIND_WITHIN = timedelta(hours=24)
 SOON_WITHIN = timedelta(hours=1)
 FOLLOW_UP_AFTER = timedelta(hours=2)
 SECOND_AFTER, THIRD_AFTER = timedelta(days=3), timedelta(days=10)
@@ -29,15 +28,19 @@ def _upcoming(now: datetime, within: timedelta):
     return Lesson.objects.scheduled().filter(start__gt=now, start__lte=now + within).select_related("student", "prospect")
 
 
-def day_before(now: datetime):
-    """Lessons in the next 24 hours. A trial that's already less than an hour away gets the
-    one-hour reminder instead, so it isn't sent two reminders at once."""
-    too_close = Q(kind=Lesson.Kind.TRIAL, start__lte=now + SOON_WITHIN)
-    return _upcoming(now, REMIND_WITHIN).filter(reminder_sent_at__isnull=True).exclude(too_close)
+def two_days_before(now: datetime):
+    """Lessons in the next 48 hours that were booked before then. One booked inside the window
+    needs no reminder (its booking email is fresh), and one under an hour away gets the
+    one-hour reminder instead, so it isn't sent two at once."""
+    booked_inside_window = Q(created_at__gt=F("start") - REMIND_BEFORE)
+    too_close = Q(start__lte=now + SOON_WITHIN)
+    due = _upcoming(now, REMIND_BEFORE).filter(reminder_sent_at__isnull=True)
+    return due.exclude(booked_inside_window).exclude(too_close)
 
 
 def hour_before(now: datetime):
-    return _upcoming(now, SOON_WITHIN).filter(kind=Lesson.Kind.TRIAL, soon_reminder_sent_at__isnull=True)
+    """Every lesson, trial or not, about an hour before it starts."""
+    return _upcoming(now, SOON_WITHIN).filter(soon_reminder_sent_at__isnull=True)
 
 
 # ---------- after a trial ----------
@@ -82,7 +85,7 @@ def no_shows(now: datetime):
 
 
 JOBS = [  # (email, field that records it was sent, which lessons)
-    ("reminder", "reminder_sent_at", day_before),
+    ("reminder", "reminder_sent_at", two_days_before),
     ("soon", "soon_reminder_sent_at", hour_before),
     ("followup", "followup_sent_at", follow_ups),
     ("followup-2", "followup2_sent_at", second_follow_ups),
@@ -99,6 +102,6 @@ def send_due(now: datetime) -> dict[str, int]:
 def _send(event: str, sent_field: str, lessons, now: datetime) -> int:
     lessons = list(lessons.select_related("student", "prospect"))
     for lesson in lessons:
-        LessonMailer(lesson).send(event, notify_tutor=False)
+        LessonMailer(lesson, now).send(event, notify_tutor=False)
     Lesson.objects.filter(pk__in=[lesson.pk for lesson in lessons]).update(**{sent_field: now})
     return len(lessons)

@@ -7,30 +7,39 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
-from accounts.invites import invite_email
+from accounts.email_confirmation import confirmation_email as account_confirmation_email
 from accounts.learners import welcome_email
 from accounts.models import User
 from accounts.password_reset import reset_email
+from accounts.signup_links import signup_link_email
 from leads.emails import confirmation_email
 from leads.guides import GUIDES
 from leads.models import Lead
 
 from .feed import site_url
+from .models import Prospect
 from .preview import Preview
 
 
 def account_previews() -> list[Preview]:
-    return [invite_preview(), reset_preview()]
+    return [signup_link_preview(), confirm_preview(), reset_preview()]
 
 
 def signup_previews() -> list[Preview]:
     return [guide_preview(), welcome_preview()]
 
 
-def invite_preview() -> Preview:
-    student = User(username="mia", email="mia@example.com")
-    msg = invite_email(student, link=site_url("/welcome/…/…/"))
-    return Preview("Invitation", "When you create a student account with \"Email them an invitation\" ticked.", [msg])
+def signup_link_preview() -> Preview:
+    prospect = Prospect(name="Mia Tanaka", email="mia@example.com")
+    return Preview("Sign-up link", "When you press \"Email them a sign-up link\" on a trial's page. Once they sign "
+                   "up and confirm their email, they become a student automatically.", [signup_link_email(prospect)])
+
+
+def confirm_preview() -> Preview:
+    learner = User(username="mia", display_name="Mia", email="mia@example.com")
+    msg = account_confirmation_email(learner, link=site_url("/confirm-email/…/"))
+    return Preview("Confirm email (sent again)", "When someone presses \"Resend it\" in the banner, you resend it "
+                   "from their page, or you change their email.", [msg])
 
 
 def reset_preview() -> Preview:

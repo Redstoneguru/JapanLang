@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Confirm your email{% endblock %}
+{% block content %}
+<div class="narrow">
+  {% if user_to_confirm is None %}
+    <h1>This link doesn't work</h1>
+    <p class="muted">It may be mistyped, more than 7 days old, or for an email address the account no longer uses. Log in and use "Resend it" at the top of the page for a fresh link.</p>
+    <p><a class="btn primary" href="{% url 'home' %}">Go to JapanLang</a></p>
+  {% else %}
+    <h1>Confirming your email…</h1>
+    <p class="muted">{{ user_to_confirm.email }}</p>
+    <form method="post" data-auto-submit>{% csrf_token %}
+      <p class="muted">This only takes a moment. If nothing happens, press the button.</p>
+      <button class="btn primary" type="submit">Confirm my email</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if user_to_confirm %}<script src="{% static 'js/auto_submit.js' %}"></script>{% endif %}{% endblock %}

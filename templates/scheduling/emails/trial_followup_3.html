@@ -1,0 +1,12 @@
+{% extends "emails/base.html" %}{% load tz %}
+{% block preheader %}Whenever you're ready, your first lesson is a click away.{% endblock %}
+{% block content %}{% localtime off %}
+<h1>Whenever you're ready</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>This is my last note about lessons, so I'll keep it brief. Whenever you'd like to pick up where your trial lesson left off, you can choose a time here:</p>
+{% include "emails/_button.html" with url=pick_url label="Choose a lesson time" %}
+{% if not has_account %}<p>In the meantime, the <a href="{{ flashcards_url }}">free flashcards</a> are a great way to keep your Japanese going, a few minutes a day.</p>{% endif %}
+<p>Thank you again for trying a lesson, and all the best with your Japanese.</p>
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}You're receiving this email because you took a free trial lesson with {{ brand_name }}. This is the last email about lessons you'll receive.{% endblock %}

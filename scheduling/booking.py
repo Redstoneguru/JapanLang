@@ -64,8 +64,8 @@ class BookingService:
             self._require_changeable(config, lesson)
             lesson.end = self._require_free(config, start, lesson.kind, exclude=lesson)
             lesson.start = start
-            lesson.reminder_sent_at = None
-            lesson.save(update_fields=["start", "end", "reminder_sent_at"])
+            lesson.reset_reminders(self.now)
+            lesson.save(update_fields=["start", "end", "reminder_sent_at", "soon_reminder_sent_at"])
             return lesson
 
     def cancel(self, lesson: Lesson, by_tutor: bool = False) -> Lesson:
@@ -145,5 +145,5 @@ class BookingService:
     def tutor_move(self, lesson: Lesson, start: datetime) -> Lesson:
         lesson.end = start + lesson.duration
         lesson.start = start
-        lesson.reminder_sent_at = None
+        lesson.reset_reminders(self.now)
         return self.tutor_save(lesson)

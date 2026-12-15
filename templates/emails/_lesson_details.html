@@ -1,0 +1,8 @@
+{% comment %}The lesson's time (in the reader's zone) and its meeting link. Needs start, end, tz, lesson. Optional: hide_link.{% endcomment %}{% load zone_names %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;background:#f7f3ec;border-left:4px solid #c2410c;border-radius:8px;">
+  <tr><td style="padding:14px 18px;font-size:15px;line-height:1.6;">
+    <span style="color:#6b6258;font-size:13px;text-transform:uppercase;letter-spacing:.06em;">{{ lesson.get_kind_display }}</span><br>
+    <b style="font-size:17px;">{{ start|date:"l j F Y" }}</b><br>
+    {{ start|date:"H:i" }}–{{ end|date:"H:i" }} <span style="color:#6b6258;">({{ tz|zone_name }})</span>
+    {% if lesson.meeting_link and not hide_link %}<br><span style="color:#6b6258;">Join:</span> <a href="{{ lesson.meeting_link }}" style="color:#c2410c;word-break:break-all;">{{ lesson.meeting_link }}</a>{% endif %}
+  </td></tr>
+</table>

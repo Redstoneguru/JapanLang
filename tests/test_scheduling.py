@@ -20,6 +20,9 @@ from scheduling.availability import SlotFinder
 from scheduling.booking import BookingError, BookingService
 from scheduling.models import BookingSettings, Lesson, LessonSeries, Prospect, TimeOff, WeeklyAvailability
 from scheduling.series import SeriesExtender, stop_series
+from scheduling.emails import LessonMailer
+from scheduling.reminders import send_due
+from scheduling.zones import in_zone
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
@@ -75,6 +78,12 @@ def client_for(user=None):
 
 def lesson_for(student, start, minutes=60, **extra):
     return Lesson.objects.create(student=student, start=start, end=start + timedelta(minutes=minutes), **extra)
+
+
+def booked_early(lesson):
+    """As if booked a week ahead, so the two-day reminder is due (lessons booked inside 48 hours get none)."""
+    Lesson.objects.filter(pk=lesson.pk).update(created_at=lesson.start - timedelta(days=7))
+    return lesson
 
 
 def slots(minutes=60, **kwargs):
@@ -486,21 +495,95 @@ def test_logged_in_student_goes_to_lesson_booking(student):
 
 def test_convert_prospect_to_student(hours, tutor):
     lesson = book_confirmed_trial(at(2, 16))
+    mia = User.objects.create_user("mia", email="mia@example.com", password="pw", role=User.Role.LEARNER)
+    mia.confirm_email()
     c = client_for(tutor)
-    page = c.get(f"/students/?prospect={lesson.prospect.pk}").content.decode()
-    assert 'value="Mia"' in page and 'value="mia@example.com"' in page  # prefilled from the booking
-    c.post("/students/", {"name": "Mia", "email": "mia@example.com", "prospect": lesson.prospect.pk})
+    assert "Make them a student" in c.get(f"/prospects/{lesson.prospect.pk}/").content.decode()
+    c.post(f"/prospects/{lesson.prospect.pk}/make-student/")
     lesson.refresh_from_db()
     assert lesson.student.email == "mia@example.com" and Prospect.objects.get().student == lesson.student
 
 
 # ---------- reminders & home pages ----------
 def test_reminders_are_sent_once(student, mailoutbox):
-    lesson_for(student, at(2, 8))  # within 24 hours
-    lesson_for(student, at(3, 16))  # later
+    booked_early(lesson_for(student, at(2, 8)))  # within 48 hours
+    booked_early(lesson_for(student, at(4, 16)))  # later
     call_command("send_lesson_reminders", stdout=open("/dev/null", "w"))
     call_command("send_lesson_reminders", stdout=open("/dev/null", "w"))
     assert [m.subject for m in mailoutbox] == ["Reminder: your Japanese lesson is coming up"]
+
+
+def test_lessons_get_a_one_hour_reminder_too(student, mailoutbox):
+    lesson = booked_early(lesson_for(student, at(2, 8)))
+    send_due(lesson.start - timedelta(hours=47))  # two-day reminder
+    send_due(lesson.start - timedelta(minutes=50))
+    send_due(lesson.start - timedelta(minutes=20))  # nothing more
+    assert [m.subject for m in mailoutbox] == ["Reminder: your Japanese lesson is coming up",
+                                               "Your Japanese lesson starts in about an hour"]
+
+
+def test_a_lesson_under_an_hour_away_gets_one_reminder(student, mailoutbox):
+    lesson = lesson_for(student, at(2, 8))
+    send_due(lesson.start - timedelta(minutes=30))
+    assert [m.subject for m in mailoutbox] == ["Your Japanese lesson starts in about an hour"]
+
+
+def test_the_two_day_reminder_comes_while_it_can_still_change(student, mailoutbox):
+    lesson = booked_early(lesson_for(student, at(3, 8)))
+    send_due(lesson.start - timedelta(hours=49))  # not yet
+    send_due(lesson.start - timedelta(hours=47))
+    send_due(lesson.start - timedelta(hours=20))  # once only
+    assert len(mailoutbox) == 1
+    body = mailoutbox[0].body
+    assert "coming up on" in body and "Need to change or cancel? You can do that here until" in body
+    assert "too close" not in body and "View or change your booking" in mailoutbox[0].alternatives[0][0]
+
+
+def test_a_lesson_booked_inside_48_hours_gets_no_two_day_reminder(student, mailoutbox):
+    lesson = lesson_for(student, at(2, 8))
+    Lesson.objects.filter(pk=lesson.pk).update(created_at=lesson.start - timedelta(hours=30))
+    send_due(lesson.start - timedelta(hours=20))
+    send_due(lesson.start - timedelta(minutes=50))
+    assert [m.subject for m in mailoutbox] == ["Your Japanese lesson starts in about an hour"]
+
+
+def test_moving_a_lesson_into_the_window_counts_as_its_reminder(student, mailoutbox):
+    lesson = booked_early(lesson_for(student, at(5, 8)))
+    BookingService(now=NOW).tutor_move(lesson, NOW + timedelta(hours=30))
+    lesson.refresh_from_db()
+    assert lesson.reminder_sent_at == NOW and lesson.soon_reminder_sent_at is None
+
+
+def test_moving_a_lesson_further_out_resets_its_reminders(student):
+    lesson = booked_early(lesson_for(student, at(2, 8), reminder_sent_at=NOW, soon_reminder_sent_at=NOW))
+    BookingService(now=NOW).tutor_move(lesson, NOW + timedelta(days=6))
+    lesson.refresh_from_db()
+    assert lesson.reminder_sent_at is None and lesson.soon_reminder_sent_at is None
+
+
+def test_the_one_hour_reminder_offers_no_change_link(student, mailoutbox):
+    lesson = booked_early(lesson_for(student, at(2, 8)))
+    send_due(lesson.start - timedelta(minutes=50))
+    for msg in mailoutbox:
+        html = msg.alternatives[0][0]
+        assert "/lessons/" not in msg.body.split("Best wishes")[0] and "View or change" not in html
+        assert "too close to the lesson to change or cancel it online" in msg.body
+        assert "too close to the lesson" in html
+
+
+def test_a_lesson_far_enough_ahead_says_until_when_it_can_change(student):
+    lesson = lesson_for(student, at(4, 16))
+    mailer = LessonMailer(lesson, NOW)
+    msg = mailer.to_attendee("booked")
+    deadline = in_zone(lesson.start - timedelta(hours=24), mailer.attendee_zone())
+    assert f"until {deadline:%A} {deadline.day} {deadline:%B, %H:%M}" in msg.body and "/lessons/" in msg.body
+    assert "too close" not in msg.body and "View or change your booking" in msg.alternatives[0][0]
+
+
+def test_a_short_notice_booking_says_to_reply_instead(student):
+    lesson = lesson_for(student, NOW + timedelta(hours=3))  # the tutor can book at short notice
+    msg = LessonMailer(lesson, NOW).to_attendee("booked")
+    assert "too close to the lesson" in msg.body and "Need to change or cancel" not in msg.body
 
 
 def test_home_pages_show_lessons(tutor, student):

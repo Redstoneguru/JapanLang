@@ -1,0 +1,12 @@
+{% extends "emails/base.html" %}{% load tz %}
+{% block preheader %}No problem at all. Choose a new time whenever it suits you.{% endblock %}
+{% block content %}{% localtime off %}
+<h1>Let's find another time</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>It looks like we missed each other for your free trial lesson on {{ start|date:"l j F, H:i" }}. No problem at all: these things happen.</p>
+<p>If you'd still like to try a lesson, you're very welcome to choose a new time:</p>
+{% include "emails/_button.html" with url=book_url label="Choose a new time" %}
+<p>If something came up or you have any questions, just reply to this email.</p>
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}You're receiving this email because you booked a free trial lesson with {{ brand_name }}.{% endblock %}

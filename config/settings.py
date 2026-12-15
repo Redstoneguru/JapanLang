@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "dashboard",
     "scheduling",
     "leads",
+    "deliverability",
 ]
 
 MIDDLEWARE = [
@@ -134,7 +135,7 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
-PASSWORD_RESET_TIMEOUT = 7 * 24 * 3600  # invitation links for new students work for 7 days
+PASSWORD_RESET_TIMEOUT = 7 * 24 * 3600  # password reset links work for 7 days
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

@@ -14,17 +14,15 @@
       {% else %}<div class="empty">Nobody has signed up for the free flashcards yet.</div>{% endif %}
     </section>
   </div>
-  <form method="post" class="panel">
-    {% csrf_token %}
-    <h2>Add a student</h2>
-    {% if prospect %}
-      <input type="hidden" name="prospect" value="{{ prospect.pk }}">
-      <p class="faint">For {{ prospect.name }}, who booked a free trial. Their lessons will move to the account.</p>
-      {% if prospect_learner %}<p class="faint">They already have a free flashcard account, so it becomes a student account and keeps their progress.{% if not prospect_learner.email_confirmed %} Its email was never confirmed, so they'll get a link to choose a new password first.{% endif %}</p>{% endif %}
-    {% endif %}
-    {% include "scheduling/_form_fields.html" %}
-    <button class="btn primary" type="submit">Add student</button>
-    <p class="faint add-student-note">New accounts get an email with a link to choose a password. They log in with their email.</p>
-  </form>
+  <aside class="panel how-students-join">
+    <h2>How students join</h2>
+    <ol class="join-steps">
+      <li>They make their own free account. Share this link, or send it from a trial's page:
+        <code class="copy-link">{{ signup_url }}</code></li>
+      <li>They confirm their email with the link we send them.</li>
+      <li>You press <b>Make them a student</b> on their page. They keep their flashcard progress, and their trial lessons move to the account.</li>
+    </ol>
+    <p class="faint">Someone you sent a sign-up link from a trial's page becomes a student automatically once they've confirmed their email.</p>
+  </aside>
 </div>
 {% endblock %}

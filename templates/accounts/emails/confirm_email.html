@@ -1,0 +1,12 @@
+{% extends "emails/base.html" %}
+{% block preheader %}One click to confirm your email address. The link works for 7 days.{% endblock %}
+{% block content %}
+<h1>Confirm your email address</h1>
+<p>Hi {{ user.name }},</p>
+<p>Please confirm that this is your email address:</p>
+{% include "emails/_button.html" with url=confirm_url label="Confirm my email" %}
+<p>Confirming links your {{ brand_name }} account to this address, so your lessons, lesson notes and booking emails always reach you. The link works for 7 days.</p>
+<p style="color:#6b6258;font-size:14px;">Didn't ask for this? You can safely ignore this email.</p>
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}You're receiving this email because a confirmation link was requested for a {{ brand_name }} account with this address.{% endblock %}

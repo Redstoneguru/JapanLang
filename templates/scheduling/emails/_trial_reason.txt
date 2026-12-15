@@ -1,0 +1,1 @@
+You're receiving this email because you took a free trial lesson with {{ brand_name }}. Reply "stop" and I won't email you about lessons again.

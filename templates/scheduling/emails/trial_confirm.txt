@@ -1,12 +1,15 @@
-{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-Thanks for booking a free trial lesson! Please confirm it's really you:
+Thank you for booking a free trial lesson. Please confirm your booking with the link below:
 
 {{ confirm_url }}
 
 When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }})
 
-We'll keep this time for you for 30 minutes. After that it goes back on the calendar, but the link keeps working for two days, as long as nobody else has taken the time.
+I'll hold this time for you for 30 minutes. After that it goes back on the calendar, but the link keeps working for two days, as long as nobody else has booked the time in the meantime.
 
-Didn't book this? You can ignore this email and the time will be released.
+Didn't book this? You can safely ignore this email and the time will be released.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because a free trial lesson was booked with {{ brand_name }} using this address.
 {% endlocaltime %}{% endautoescape %}

@@ -1,10 +1,12 @@
-"""Account emails (invitation, welcome, password reset) reply to REPLY_TO_EMAIL when it's set."""
+"""Account emails (confirmation, sign-up link, welcome, password reset) reply to REPLY_TO_EMAIL when it's set."""
 
 import pytest
 from django.urls import reverse
 
-from accounts.invites import invite_email
+from accounts.email_confirmation import confirmation_email
 from accounts.models import User
+from accounts.signup_links import signup_link_email
+from scheduling.models import Prospect
 
 pytestmark = pytest.mark.django_db
 INBOX = "justin@japanlang.com"
@@ -15,9 +17,10 @@ def reply_to_inbox(settings):
     settings.REPLY_TO_EMAIL = INBOX
 
 
-def test_invitation_replies_to_the_inbox():
-    student = User.objects.create_user("mia", email="mia@example.com", role=User.Role.STUDENT)
-    assert invite_email(student, link="https://japanlang.com/welcome/x/y/").reply_to == [INBOX]
+def test_confirmation_and_signup_link_reply_to_the_inbox():
+    learner = User.objects.create_user("mia", email="mia@example.com", role=User.Role.LEARNER)
+    assert confirmation_email(learner).reply_to == [INBOX]
+    assert signup_link_email(Prospect(name="Mia", email="mia@example.com")).reply_to == [INBOX]
 
 
 def test_password_reset_replies_to_the_inbox(client, learner, mailoutbox):

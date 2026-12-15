@@ -4,9 +4,11 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from accounts import views as accounts
+from accounts import views_confirmation as confirmation
 from accounts.password_reset import TaggedPasswordResetForm
 from accounts.verification import ConfirmingSetPasswordForm
 from dashboard import views as dashboard
+from deliverability import urls as deliverability_urls
 from documents import views as documents
 from flashcards import api as flashcards_api
 from flashcards import views as flashcards
@@ -32,18 +34,11 @@ urlpatterns = [
     path("", dashboard.home, name="home"),
     path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path(
-        "welcome/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(
-            template_name="accounts/welcome.html", post_reset_login=True,
-            post_reset_login_backend="django.contrib.auth.backends.ModelBackend", success_url="/",
-            form_class=ConfirmingSetPasswordForm,
-        ),
-        name="welcome",
-    ),
     path("start/", accounts.deck_picker, name="deck_picker"),
     path("start/study/", accounts.study_preview, name="study_preview"),
     path("start/account/", accounts.signup, name="signup"),
+    path("confirm-email/<str:code>/", confirmation.confirm_email, name="confirm_email"),
+    path("settings/resend-confirmation/", confirmation.resend_my_confirmation, name="resend_my_confirmation"),
     path(
         "password/reset/",
         auth_views.PasswordResetView.as_view(
@@ -94,7 +89,7 @@ urlpatterns = [
     path("students/", accounts.student_list, name="student_list"),
     path("students/<int:pk>/", accounts.student_detail, name="student_detail"),
     path("students/<int:pk>/make-student/", accounts.make_learner_a_student, name="make_learner_a_student"),
-    path("students/<int:pk>/resend-invite/", accounts.resend_invite, name="resend_invite"),
+    path("students/<int:pk>/resend-confirmation/", confirmation.resend_confirmation_for, name="resend_confirmation_for"),
     path("students/<int:pk>/impersonate/", accounts.impersonate_start, name="impersonate_start"),
     path("impersonate/stop/", accounts.impersonate_stop, name="impersonate_stop"),
     path("students/<int:pk>/reviews.csv", dashboard.export_reviews_csv, name="student_reviews_csv"),
@@ -105,5 +100,7 @@ urlpatterns = [
     path("", include(scheduling_urls.urlpatterns)),
     # API (Django REST Framework)
     path("api/", include(api_patterns)),
+    # Postmark's bounce and spam-complaint reports
+    path("", include(deliverability_urls.urlpatterns)),
     path("admin/", admin.site.urls),
 ]

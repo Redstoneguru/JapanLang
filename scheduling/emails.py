@@ -8,14 +8,17 @@ already succeeded.
 """
 
 import logging
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.core.mail import EmailMessage
-from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
 from accounts.models import User
+from config.branded_email import BrandedEmail
 from config.mail import tagged
 
+from .booking import BookingService
 from .feed import single_lesson, site_url
 from .followups import FOLLOWUP_EVENTS, first_lesson_url, offer_context, trial_of
 from .models import BookingSettings, Lesson
@@ -34,7 +37,7 @@ SUBJECTS = {
     "followup": "Thanks for your trial lesson",
     "followup-2": "Ready for your first lesson?",
     "followup-3": "One last note about lessons",
-    "noshow": "Sorry we missed each other",
+    "noshow": "Let's find another time for your free trial",
 }
 TUTOR_EVENTS = {"booked", "changed", "cancelled"}
 TEMPLATES = {  # others: attendee.txt
@@ -68,16 +71,35 @@ def tutor_name() -> str:
     return tutor.name if tutor else ""
 
 
+def lesson_noun(lesson: Lesson) -> str:
+    return "free trial lesson" if lesson.kind == Lesson.Kind.TRIAL else "Japanese lesson"
+
+
+def greeting_name(lesson: Lesson) -> str:
+    """What the emails call them: their first name ("Mia" for "Mia Tanaka")."""
+    name = (lesson.attendee_name or "").strip()
+    return name.split()[0] if name else "there"
+
+
 def subject_for(event: str, lesson: Lesson) -> str:
-    what = "free trial lesson" if lesson.kind == Lesson.Kind.TRIAL else "Japanese lesson"
-    return SUBJECTS[event].format(what=what)
+    return SUBJECTS[event].format(what=lesson_noun(lesson))
+
+
+def change_window(lesson: Lesson, zone_name: str, now: datetime) -> dict:
+    """Whether they can still change or cancel it themselves, and until when (in their zone).
+    Inside the notice period they can't, so the emails ask them to reply instead."""
+    config = BookingSettings.load()
+    until = lesson.start - timedelta(hours=config.notice_hours)
+    return {"changeable": BookingService(now).can_change(lesson, config), "change_until": in_zone(until, zone_name)}
 
 
 class LessonMailer:
-    """Builds and sends the emails about one lesson. Replies to attendee emails reach the tutor."""
+    """Builds and sends the emails about one lesson. Replies to attendee emails reach the tutor.
+    `now` is the sending time (the reminder job passes its own), which decides if it can still change."""
 
-    def __init__(self, lesson: Lesson):
+    def __init__(self, lesson: Lesson, now: datetime | None = None):
         self.lesson = lesson
+        self.now = now or timezone.now()
 
     def context(self, event: str, zone_name: str) -> dict:
         """Times written out in the given zone (the reader's)."""
@@ -86,8 +108,10 @@ class LessonMailer:
             "start": in_zone(self.lesson.start, zone_name), "end": in_zone(self.lesson.end, zone_name),
             "manage_url": manage_url(self.lesson), "calendar_url": site_url(reverse("tutor_calendar")),
             "confirm_url": confirm_url(self.lesson), "book_url": site_url(reverse("trial_book")),
-            "tutor_name": tutor_name(),
-        } | (offer_context(self.lesson, zone_name) if event in FOLLOWUP_EVENTS else {})
+            "tutor_name": tutor_name(), "what": lesson_noun(self.lesson),
+            "greeting_name": greeting_name(self.lesson),
+        } | change_window(self.lesson, zone_name, self.now) | (
+            offer_context(self.lesson, zone_name) if event in FOLLOWUP_EVENTS else {})
 
     def attendee_zone(self) -> str:
         return self.lesson.attendee_time_zone or self.tutor_zone
@@ -131,9 +155,8 @@ class LessonMailer:
         if not self.lesson.attendee_email:
             return None
         template = "scheduling/emails/" + TEMPLATES.get(event, "attendee.txt")
-        body = render_to_string(template, self.context(event, self.attendee_zone()))
-        msg = EmailMessage(subject_for(event, self.lesson), body, settings.DEFAULT_FROM_EMAIL,
-                           [self.lesson.attendee_email], reply_to=self.reply_to())
+        email = BrandedEmail(template, self.context(event, self.attendee_zone()))
+        msg = email.message(subject_for(event, self.lesson), [self.lesson.attendee_email], self.reply_to())
         if event not in NO_CALENDAR_FILE:
             msg.attach("lesson.ics", single_lesson(self.lesson), "text/calendar")
         return tagged(msg, event)
@@ -144,5 +167,5 @@ class LessonMailer:
             return None
         context = self.context(event, self.tutor_zone)
         subject = f"{self.lesson.get_kind_display()} {event}: {self.lesson.attendee_name}, {context['start']:%a %d %b %H:%M}"
-        body = render_to_string("scheduling/emails/tutor.txt", {**context, **self.their_time()})
-        return tagged(EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, recipients), f"tutor-{event}")
+        email = BrandedEmail("scheduling/emails/tutor", {**context, **self.their_time()})
+        return tagged(email.message(subject, recipients), f"tutor-{event}")

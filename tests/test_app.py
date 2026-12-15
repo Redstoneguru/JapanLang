@@ -743,10 +743,7 @@ def test_students_cannot_change_their_name(student):
     assert student.display_name == "Aiko" and student.new_cards_per_day == 12
 
 
-def test_new_students_have_no_name_field(tutor, student):
+def test_the_tutor_cant_rename_students(tutor, student):
     c = client_for(tutor)
     assert 'name="display_name"' not in c.get("/students/").content.decode()
     assert 'name="display_name"' not in c.get(f"/students/{student.pk}/").content.decode()
-    c.post("/students/", {"name": "Kenji", "email": "kenji@example.com", "display_name": "Ignored"})
-    kenji = User.objects.get(email="kenji@example.com")
-    assert kenji.display_name == "" and kenji.name == "Kenji"  # shown by the name the tutor typed

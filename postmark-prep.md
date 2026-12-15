@@ -47,8 +47,8 @@ Placeholders go in `.env.example`; the real values go only in the server's `.env
 
 ### Step 2: bounces and spam complaints
 
-- [ ] A webhook page for Postmark, protected by the username and password from `.env`, that records hard bounces and spam complaints.
-- [ ] Show a warning on a Prospect or Student page when their email bounces, so you know a reminder didn't arrive.
+- [x] A webhook page for Postmark, protected by the username and password from `.env`, that records hard bounces and spam complaints.
+- [x] Show a warning on a Prospect or Student page when their email bounces, so you know a reminder didn't arrive.
 
 ### Step 3: groundwork for marketing email (part of the `leads` app)
 
@@ -66,7 +66,7 @@ Placeholders go in `.env.example`; the real values go only in the server's `.env
 ## Launch checks
 
 - [ ] Send each email type to a Gmail and an Outlook address. Check it lands in the inbox and that "show original" reports DKIM, SPF and DMARC as passed.
-- [ ] Check deliverability with mail-tester.com, aiming for 9/10 or better.
+- [x] Check deliverability with mail-tester.com, aiming for 9/10 or better. (mail.japanlang.com scored 10/10 on 2026-12-15.)
 - [ ] Trigger a test bounce with Postmark's test address and confirm it shows on the site.
 - [ ] Make sure clicking an unsubscribe link stops the sequence.
 - [ ] After launch, keep Postmark's spam complaint rate well under 0.1%.

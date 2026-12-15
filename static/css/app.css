@@ -489,6 +489,9 @@ input[type=time], input[type=datetime-local], input[type=number], input[type=url
 .email-meta dt { color: var(--ink-soft); }
 .email-meta dd { margin: 0; overflow-wrap: anywhere; }
 .email-body { white-space: pre-wrap; font: .92rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; margin: 0; overflow-wrap: anywhere; }
+.email-html { display: block; width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 10px; background: #f7f3ec; }
+.email-text { margin-top: .6rem; }
+.email-text summary { cursor: pointer; margin-bottom: .5rem; }
 .email-group + .email-group { margin-top: 2rem; }
 label.check { display: flex; gap: .5rem; align-items: flex-start; font-weight: 500; cursor: pointer; }
 label.check input { width: auto; margin-top: .2rem; }
@@ -742,3 +745,13 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .slot-picker { padding: .9rem; }
   .slot-week-title { font-size: 1.1rem; }
 }
+
+/* ---------- email confirmation and how students join ---------- */
+.confirm-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-bottom: 1.25rem; }
+.confirm-banner form { margin: 0; }
+.join-steps { margin: 0 0 1rem; padding-left: 1.2rem; }
+.join-steps li { margin-bottom: .6rem; }
+.copy-link { display: block; margin-top: .35rem; padding: .4rem .6rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: .85rem; overflow-wrap: anywhere; user-select: all; }
+
+/* Bounce / spam-complaint warning on student and prospect pages */
+.email-problem { background: #fdecea; color: #a12a1d; margin: .6rem 0 0; font-weight: 500; }

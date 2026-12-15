@@ -1,14 +1,13 @@
 {% autoescape off %}Hi {{ lead.first_name }},
 
-Here's your free guide, {{ guide.title }}. Click to download it:
+Thank you for your interest. Your free guide, "{{ guide.title }}", is ready. Use the link below to confirm your email address and download it:
 
 {{ confirm_url }}
 
 The link works for 7 days.
 
-Quick question: why are you learning Japanese? Just hit reply and tell me. I read every answer.
+One quick question: why are you learning Japanese? Just reply to this email and let me know. I read every reply, and it helps me make guides that are genuinely useful.
 
-{{ tutor_name|default:"Your tutor" }}
-
-Didn't ask for this? You can ignore this email and you won't hear from us again.
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because this address was used to request a free guide from {{ brand_name }}. If that wasn't you, you can ignore this email and you won't hear from us again.
 {% endautoescape %}

@@ -1,10 +1,12 @@
-{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-It looks like we missed each other for your free trial lesson on {{ start|date:"l j F, H:i" }} ({{ tz|zone_name }}). No problem, these things happen!
+It looks like we missed each other for your free trial lesson on {{ start|date:"l j F, H:i" }} ({{ tz|zone_name }}). No problem at all: these things happen.
 
-If you'd still like to try a lesson, you can pick a new time here:
+If you'd still like to try a lesson, you're very welcome to choose a new time here:
 {{ book_url }}
 
-Best wishes{% if tutor_name %},
-{{ tutor_name }}{% endif %}
+If something came up or you have any questions, just reply to this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because you booked a free trial lesson with {{ brand_name }}.
 {% endlocaltime %}{% endautoescape %}

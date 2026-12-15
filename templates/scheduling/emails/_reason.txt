@@ -1,0 +1,1 @@
+{% if lesson.kind == "trial" %}You're receiving this email because you booked a free trial lesson with {{ brand_name }}.{% else %}You're receiving this email because you have lessons booked with {{ brand_name }}.{% endif %}

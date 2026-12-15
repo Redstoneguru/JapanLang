@@ -1,11 +1,13 @@
-{% load tz %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+{% load tz %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-This is my last note about lessons, so I'll keep it short. Whenever you'd like to pick up where your trial left off, you can choose a time here:
+This is my last note about lessons, so I'll keep it brief. Whenever you'd like to pick up where your trial lesson left off, you can choose a time here:
 {{ pick_url }}
 {% if not has_account %}
-In the meantime, the free flashcards are a good way to keep your Japanese going:
+In the meantime, the free flashcards are a great way to keep your Japanese going, a few minutes a day:
 {{ flashcards_url }}
 {% endif %}
-Wishing you all the best with your Japanese{% if tutor_name %},
-{{ tutor_name }}{% endif %}
+Thank you again for trying a lesson, and all the best with your Japanese.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because you took a free trial lesson with {{ brand_name }}. This is the last email about lessons you'll receive.
 {% endlocaltime %}{% endautoescape %}

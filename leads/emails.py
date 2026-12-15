@@ -6,10 +6,9 @@ isn't set up (local development). Failures are logged, never shown to the visito
 
 import logging
 
-from django.conf import settings
 from django.core.mail import EmailMessage
-from django.template.loader import render_to_string
 
+from config.branded_email import BrandedEmail
 from config.mail import tagged
 from scheduling.emails import reply_to_addresses, tutor_name
 
@@ -23,9 +22,8 @@ TAG = "guide-confirm"
 
 def confirmation_email(lead: Lead, guide: Guide) -> EmailMessage:
     context = {"lead": lead, "guide": guide, "confirm_url": confirm_url(lead), "tutor_name": tutor_name()}
-    body = render_to_string("leads/emails/confirm.txt", context)
     subject = f"Your free guide: {guide.title}"
-    msg = EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, [lead.email], reply_to=reply_to_addresses())
+    msg = BrandedEmail("leads/emails/confirm", context).message(subject, [lead.email], reply_to_addresses())
     return tagged(msg, TAG)
 
 

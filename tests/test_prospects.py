@@ -255,9 +255,10 @@ def test_an_unconfirmed_booking_cannot_change_someones_details(hours):
 
 def test_conversion_moves_every_trial_and_the_time_zone(hours, tutor):
     lesson = confirmed(at(2, 16))
-    c = client_for(tutor)
-    c.post("/students/", {"name": "Mia", "email": "mia@example.com", "prospect": lesson.prospect.pk})
-    student = User.objects.get(email="mia@example.com")
+    student = User.objects.create_user("mia", email="mia@example.com", password="pw", role=User.Role.LEARNER)
+    student.confirm_email()  # they made their own account and confirmed it
+    client_for(tutor).post(f"/prospects/{lesson.prospect.pk}/make-student/")
+    student.refresh_from_db()
     lesson.refresh_from_db()
     assert lesson.student == student and student.time_zone == "Europe/London"
     assert Prospect.objects.get().status == Prospect.Status.STUDENT
@@ -340,9 +341,10 @@ def test_no_follow_up_for_a_no_show(hours, mailoutbox):
     assert "Thanks for your trial lesson" not in subjects(mailoutbox)
 
 
-def test_one_hour_reminder_for_trials(hours, mailoutbox):
+def test_two_day_and_one_hour_reminders_for_trials(hours, mailoutbox):
     lesson = confirmed(at(2, 16))
-    send_due(lesson.start - timedelta(hours=5))  # day-before reminder
+    Lesson.objects.filter(pk=lesson.pk).update(created_at=lesson.start - timedelta(days=5))  # booked well ahead
+    send_due(lesson.start - timedelta(hours=47))  # two-day reminder
     send_due(lesson.start - timedelta(minutes=50))
     send_due(lesson.start - timedelta(minutes=20))
     assert subjects(mailoutbox) == ["Reminder: your free trial lesson is coming up",
@@ -370,32 +372,11 @@ def test_emails_to_prospects_reply_to_the_tutor(hours, tutor, mailoutbox):
     assert mailoutbox[0].reply_to == ["sensei@example.com"]
 
 
-# ---------- 9. invitations ----------
-def test_invited_student_chooses_their_own_password(tutor, mailoutbox):
-    client_for(tutor).post("/students/", {"name": "Mia", "email": "mia@example.com"})
-    student = User.objects.get(email="mia@example.com")
-    assert not student.has_usable_password() and mailoutbox[0].to == ["mia@example.com"]
-    c = client_for()
-    assert "Your username" not in mailoutbox[0].body
-    form_url = c.get(link_path(mailoutbox[0], "/welcome/")).url  # Django swaps the token for a session
-    assert "your email, <b>mia@example.com</b>" in c.get(form_url).content.decode()
-    res = c.post(form_url, {"new_password1": "a-Long-pass-123", "new_password2": "a-Long-pass-123"})
-    student.refresh_from_db()
-    assert res.url == "/" and student.check_password("a-Long-pass-123")
-    assert c.get("/").status_code == 200  # logged in
-
-
-def test_the_add_student_form_asks_only_for_a_name_and_an_email(tutor):
-    page = client_for(tutor).get("/students/").content.decode()
-    assert 'name="name"' in page and 'name="email"' in page
-    assert 'name="username"' not in page and 'name="password1"' not in page
-
-
-def test_adding_a_student_needs_both_a_name_and_an_email(tutor, mailoutbox):
-    c = client_for(tutor)
-    c.post("/students/", {"name": "Mia"})
-    c.post("/students/", {"email": "ben@example.com"})
-    assert not User.objects.filter(role=User.Role.STUDENT).exists() and not mailoutbox
+# ---------- 9. becoming a student ----------
+def test_a_trials_lesson_page_points_to_the_prospect_page(hours, tutor):
+    lesson = confirmed(at(2, 16))
+    page = client_for(tutor).get(f"/calendar/lessons/{lesson.pk}/").content.decode()
+    assert f"/prospects/{lesson.prospect.pk}/" in page and "Make them a student" in page
 
 
 # ---------- 10. privacy, clean-up, email previews ----------
@@ -430,8 +411,9 @@ def test_email_previews_cover_every_email(tutor):
     groups = all_previews()
     subjects_ = [m.subject for previews in groups.values() for p in previews for m in p.messages]
     assert "Please confirm your free trial lesson" in subjects_ and "Thanks for your trial lesson" in subjects_
-    assert "Your Japanese lessons account is ready" in subjects_ and "Reset your JapanLang password" in subjects_
-    assert "Welcome! Your free flashcards are ready" in subjects_
+    assert "Your next step: create your JapanLang account" in subjects_ and "Reset your JapanLang password" in subjects_
+    assert "Please confirm your email address" in subjects_
+    assert "Welcome to JapanLang: your free flashcards are ready" in subjects_
     page = client_for(tutor).get("/calendar/emails/").content.decode()
     assert "Mia Tanaka" in page and "Nothing here is sent" in page
 
@@ -443,6 +425,8 @@ def test_email_previews_warn_while_emails_only_go_to_the_log(tutor, settings):
     assert "Email isn't set up yet" not in client_for(tutor).get("/calendar/emails/").content.decode()
 
 
-def test_invitation_email_is_tagged(tutor, mailoutbox):
-    client_for(tutor).post("/students/", {"name": "Mia", "email": "mia@example.com"})
-    assert mailoutbox[0].tags == ["invite"]
+def test_signup_link_email_is_tagged(hours, tutor, mailoutbox):
+    lesson = confirmed(at(2, 16))
+    mailoutbox.clear()
+    client_for(tutor).post(f"/prospects/{lesson.prospect.pk}/signup-link/")
+    assert mailoutbox[0].tags == ["signup-link"]

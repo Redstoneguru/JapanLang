@@ -3,7 +3,10 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
+from accounts.signup_links import ProspectAccount, send_signup_link
+from accounts.student_accounts import EmailNotConfirmed, link_trials, take_on_learner
 from config.email_config import email_is_set_up
 
 from .email_preview import all_previews
@@ -29,7 +32,53 @@ def prospect_detail(request, pk):
         messages.success(request, "Saved.")
         return redirect("prospect_detail", pk=pk)
     trials = prospect.lessons.exclude(status=Lesson.Status.PENDING).order_by("-start")
-    return render(request, "scheduling/prospect_detail.html", {"prospect": prospect, "form": form, "trials": trials})
+    return render(request, "scheduling/prospect_detail.html", {
+        "prospect": prospect, "form": form, "trials": trials, "path": ProspectAccount(prospect),
+    })
+
+
+def _prospect(pk):
+    return get_object_or_404(confirmed_prospects(timezone.now()), pk=pk, student__isnull=True)
+
+
+@require_POST
+@tutor_page
+def prospect_make_student(request, pk):
+    """Their own, confirmed account becomes a student account and gets their trial bookings."""
+    prospect = _prospect(pk)
+    path = ProspectAccount(prospect)
+    if path.state != ProspectAccount.READY:
+        messages.error(request, "They need their own account, with a confirmed email, before they can be a student.")
+        return redirect("prospect_detail", pk=pk)
+    return _make_student(request, path.account, prospect)
+
+
+def _make_student(request, account, prospect):
+    try:
+        message = take_on_learner(account, prospect) if account.is_learner else _link(account, prospect)
+    except EmailNotConfirmed as e:
+        messages.error(request, str(e))
+        return redirect("prospect_detail", pk=prospect.pk)
+    messages.success(request, message)
+    return redirect("student_detail", pk=account.pk)
+
+
+def _link(student, prospect) -> str:
+    link_trials(student, prospect)
+    return f"Linked {prospect.name}'s trial lessons to {student.name}'s student account."
+
+
+@require_POST
+@tutor_page
+def prospect_send_signup_link(request, pk):
+    """No account yet: email them a link to make one. Confirming it makes them a student."""
+    prospect = _prospect(pk)
+    if send_signup_link(prospect):
+        messages.success(request, f"Sent {prospect.name} a link to create their account. Once they've signed up "
+                                  "and confirmed their email, they'll become a student automatically.")
+    else:
+        messages.error(request, "The email couldn't be sent. Check the email settings.")
+    return redirect("prospect_detail", pk=pk)
 
 
 @tutor_page

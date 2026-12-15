@@ -1,0 +1,3 @@
+Best wishes,
+{% if tutor_name %}{{ tutor_name }}
+{{ brand_name }}{% else %}The {{ brand_name }} team{% endif %}

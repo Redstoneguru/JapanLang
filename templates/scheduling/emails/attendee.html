@@ -1,0 +1,23 @@
+{% extends "emails/base.html" %}{% load tz %}
+{% block preheader %}{% localtime off %}{{ start|date:"l j F, H:i" }}{% if event != "cancelled" %}: the details and how to join{% endif %}{% endlocaltime %}{% endblock %}
+{% block content %}{% localtime off %}
+<h1>{% include "scheduling/emails/_attendee_heading.txt" %}</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>{% include "scheduling/emails/_attendee_intro.txt" %}</p>
+{% if event == "cancelled" %}{% include "emails/_lesson_details.html" with hide_link=True %}{% else %}{% include "emails/_lesson_details.html" %}{% endif %}
+{% if event == "cancelled" %}
+<p>If you'd like to book another time, you can choose one here:</p>
+{% if lesson.kind == "trial" %}{% include "emails/_button.html" with url=book_url label="Book another time" %}{% else %}{% include "emails/_button.html" with url=manage_url label="Book another time" %}{% endif %}
+{% elif event == "soon" and lesson.meeting_link %}
+{% include "emails/_button.html" with url=lesson.meeting_link label="Join the lesson" %}
+{% if changeable %}<p>Need to change something? <a href="{{ manage_url }}">Manage your booking</a>.</p>{% else %}{% include "scheduling/emails/_too_late.html" %}{% endif %}
+{% else %}
+{% if event == "booked" or event == "changed" %}<p>The attached calendar file adds the lesson to your calendar in your own time zone.</p>{% endif %}
+{% if changeable %}<p>Need to change or cancel? You can do that until <b>{{ change_until|date:"l j F, H:i" }}</b>.</p>
+{% include "emails/_button.html" with url=manage_url label="View or change your booking" %}
+{% else %}{% include "scheduling/emails/_too_late.html" %}{% endif %}
+{% endif %}
+{% if changeable or event == "cancelled" %}<p>If you have any questions, just reply to this email.</p>{% endif %}
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}{% include "scheduling/emails/_reason.txt" %}{% endblock %}

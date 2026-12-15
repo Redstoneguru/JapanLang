@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load zone_names %}
+{% extends "base.html" %}{% load zone_names email_problems %}
 {% block title %}{{ prospect.name }}{% endblock %}
 {% block content %}
 <p class="faint"><a href="{% url 'prospect_list' %}">← Prospects</a></p>
@@ -6,13 +6,10 @@
   <div>
     <h1>{{ prospect.name }} <span class="tag{% if prospect.status == 'new' %} accent{% endif %}">{{ prospect.get_status_display }}</span></h1>
     <p class="muted"><a href="mailto:{{ prospect.email }}">{{ prospect.email }}</a>{% if prospect.time_zone %} · {{ prospect.time_zone|zone_name }} time{% endif %} · first booked {{ prospect.created_at|date:"j M Y" }}</p>
+    {% email_problem prospect.email %}
   </div>
   <div class="row">
-    {% if prospect.student %}
-      <a class="btn" href="{% url 'student_detail' prospect.student.pk %}">Student page</a>
-    {% else %}
-      <a class="btn primary" href="{% url 'student_list' %}?prospect={{ prospect.pk }}">Create a student account</a>
-    {% endif %}
+    {% include "scheduling/_prospect_account.html" %}
   </div>
 </div>
 <section class="grid grid-2" style="align-items:start">

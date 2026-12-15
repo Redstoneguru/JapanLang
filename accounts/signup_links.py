@@ -1,0 +1,79 @@
+"""After a trial: inviting someone to make their own account, so they can become a student.
+
+The tutor never makes accounts. From a prospect's page they either make an existing,
+confirmed account a student, resend its confirmation link, or (no account yet) email the
+prospect a sign-up link. Signing up from it and confirming the email makes the account a
+student account by itself (accounts/student_accounts.py, join_if_invited).
+"""
+
+import logging
+
+from django.core.mail import EmailMessage
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import urlencode
+
+from config.branded_email import BrandedEmail
+from config.mail import tagged
+from scheduling.emails import reply_to_addresses, tutor_name
+from scheduling.feed import site_url
+from scheduling.models import Prospect
+
+from .models import User
+
+logger = logging.getLogger(__name__)
+SUBJECT = "Your next step: create your JapanLang account"
+TAG = "signup-link"
+
+
+def first_name(prospect: Prospect) -> str:
+    return (prospect.name or "").strip().split(" ")[0]
+
+
+def signup_url(prospect: Prospect) -> str:
+    """The sign-up page, with their name and email already filled in."""
+    query = urlencode({"first_name": first_name(prospect), "email": prospect.email})
+    return site_url(reverse("signup")) + "?" + query
+
+
+def signup_link_email(prospect: Prospect) -> EmailMessage:
+    context = {"prospect": prospect, "greeting_name": first_name(prospect) or "there",
+               "signup_url": signup_url(prospect), "tutor_name": tutor_name()}
+    msg = BrandedEmail("accounts/emails/signup_link", context).message(SUBJECT, [prospect.email], reply_to_addresses())
+    return tagged(msg, TAG)
+
+
+def send_signup_link(prospect: Prospect) -> bool:
+    """Emails the link and notes when. False (and logged) if it couldn't be sent."""
+    try:
+        signup_link_email(prospect).send()
+    except Exception:
+        logger.exception("Couldn't send the sign-up link to prospect %s", prospect.pk)
+        return False
+    prospect.signup_link_sent_at = timezone.now()
+    prospect.save(update_fields=["signup_link_sent_at"])
+    return True
+
+
+class ProspectAccount:
+    """Where a prospect stands on the way to becoming a student, for their page's buttons."""
+
+    STUDENT, READY, UNCONFIRMED, NO_ACCOUNT = "student", "ready", "unconfirmed", "no_account"
+
+    def __init__(self, prospect: Prospect):
+        self.prospect = prospect
+        self.account = prospect.student or self._account_with_email(prospect.email)
+
+    @staticmethod
+    def _account_with_email(email: str) -> User | None:
+        """A learner's or student's account with this email (never the tutor's)."""
+        found = User.objects.filter(email__iexact=email, role__in=[User.Role.LEARNER, User.Role.STUDENT])
+        return found.first() if email else None
+
+    @property
+    def state(self) -> str:
+        if self.prospect.student_id:
+            return self.STUDENT
+        if self.account is None:
+            return self.NO_ACCOUNT
+        return self.READY if self.account.email_confirmed else self.UNCONFIRMED

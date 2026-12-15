@@ -10,29 +10,36 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordResetForm
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
+from django.urls import reverse
 
+from config.branded_email import BrandedEmail
 from config.mail import tagged
 from scheduling.emails import reply_to_addresses
 
 logger = logging.getLogger(__name__)
 SUBJECT_TEMPLATE = "accounts/emails/password_reset_subject.txt"
-BODY_TEMPLATE = "accounts/emails/password_reset.txt"
+BODY_TEMPLATE = "accounts/emails/password_reset"
 TAG = "password-reset"
 
 
 def reset_email(context: dict, to_email: str, from_email: str | None = None) -> EmailMultiAlternatives:
     """The reset email for a context with user, protocol, domain, uid and token."""
     subject = "".join(render_to_string(SUBJECT_TEMPLATE, context).splitlines())
-    body = render_to_string(BODY_TEMPLATE, context)
-    msg = EmailMultiAlternatives(subject, body, from_email, [to_email], reply_to=reply_to_addresses())
-    return tagged(msg, TAG)
+    email = BrandedEmail(BODY_TEMPLATE, context | {"reset_url": reset_url(context)})
+    return tagged(email.message(subject, [to_email], reply_to_addresses(), from_email), TAG)
+
+
+def reset_url(context: dict) -> str:
+    """The link that opens "choose a new password", from Django's reset context."""
+    path = reverse("password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]})
+    return f"{context['protocol']}://{context['domain']}{path}"
 
 
 class TaggedPasswordResetForm(PasswordResetForm):
     """Django's reset form, sending our tagged email. Failures are logged, as Django does.
 
-    Django skips accounts with no password yet; here those are students whose invitation
-    link ran out, so they're included: the link only ever goes to the account's own email."""
+    Django skips accounts with no password yet; here those are students invited before
+    students made their own accounts, so they're included: the link only goes to the account's own email."""
 
     def get_users(self, email):
         return get_user_model()._default_manager.filter(email__iexact=email, is_active=True).exclude(email="")

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load email_parts %}
 {% block title %}Email previews{% endblock %}
 {% block content %}
 <p class="faint"><a href="{% url 'prospect_list' %}">← Prospects</a></p>
@@ -28,7 +28,12 @@
               <dt>Subject</dt><dd><b>{{ msg.subject }}</b></dd>
               {% if msg.attachments %}<dt>Attached</dt><dd>{% for a in msg.attachments %}{{ a.0 }} (adds it to their calendar){% endfor %}</dd>{% endif %}
             </dl>
-            <pre class="email-body">{{ msg.body }}</pre>
+            {% with html=msg|html_version %}{% if html %}
+            <iframe class="email-html" sandbox srcdoc="{{ html }}" title="{{ msg.subject }}" loading="lazy"></iframe>
+            <details class="email-text"><summary class="faint">Plain-text version (for email apps that don't show HTML)</summary>
+              <pre class="email-body">{{ msg.body }}</pre>
+            </details>
+            {% else %}<pre class="email-body">{{ msg.body }}</pre>{% endif %}{% endwith %}
           </div>
           {% if not forloop.last %}<hr style="border:0;border-top:1px dashed var(--line);margin:1.25rem 0">{% endif %}
         {% endfor %}

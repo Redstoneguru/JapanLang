@@ -1,0 +1,13 @@
+{% autoescape off %}Hi {{ user.name }},
+
+Please confirm that this is your email address by opening the link below:
+
+{{ confirm_url }}
+
+Confirming links your {{ brand_name }} account to this address, so your lessons, lesson notes and booking emails always reach you. The link works for 7 days.
+
+Didn't ask for this? You can safely ignore this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because a confirmation link was requested for a {{ brand_name }} account with this address.
+{% endautoescape %}

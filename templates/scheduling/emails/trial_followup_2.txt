@@ -1,17 +1,15 @@
-{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-Just checking in after your trial lesson on {{ start|date:"l j F" }}.{% if goals %} You told me you'd like to: "{{ goals }}". Regular lessons are the quickest way to get there.{% endif %}
+I wanted to check in after your trial lesson on {{ start|date:"l j F" }}.{% if goals %} You mentioned this goal: "{{ goals }}" Regular lessons are the quickest way to get there.{% endif %}
 
-If you'd like to start, you can pick a time for your first lesson here:
+If you're ready to start, you can choose a time for your first lesson here:
 {{ pick_url }}
 {% if times %}
 A few open times ({{ tz|zone_name }}):
 {% for t in times %}- {{ t|date:"l j F, H:i" }}
 {% endfor %}{% endif %}
-Any questions at all, just reply.
+If you have any questions at all, just reply to this email.
 
-Best wishes{% if tutor_name %},
-{{ tutor_name }}{% endif %}
-
-(Reply "stop" and I won't email again.)
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}{% include "scheduling/emails/_trial_reason.txt" %}
 {% endlocaltime %}{% endautoescape %}

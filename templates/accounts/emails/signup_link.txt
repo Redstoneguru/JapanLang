@@ -1,0 +1,13 @@
+{% autoescape off %}Hi {{ greeting_name }},
+
+I'm delighted you'd like to continue with lessons. Your next step is to create your {{ brand_name }} account. It only takes a minute, and your name and email are already filled in:
+
+{{ signup_url }}
+
+After you sign up, please click the link in your welcome email to confirm your address. Your account then becomes a student account automatically, with your lessons, our shared lesson notes and your flashcards, all in one place.
+
+If you have any questions, just reply to this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because you took a free trial lesson with {{ brand_name }}.
+{% endautoescape %}

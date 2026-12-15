@@ -1,12 +1,21 @@
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from flashcards.models import DeckEnrollment
-from scheduling.models import Prospect
+from scheduling.models import Lesson, Prospect
 
 from .conftest import client_for
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def confirmed(learner):
+    """Only a confirmed email can become a student (accounts/tests/test_student_accounts.py)."""
+    learner.confirm_email()
 
 
 def upgrade(user, learner):
@@ -42,7 +51,9 @@ def test_only_the_tutor_can_do_it(learner, student):
     assert upgrade(student, learner).status_code == 403
 
 
-def test_making_a_prospect_a_student_says_it_will_use_their_learner_account(tutor, learner):
+def test_a_prospects_page_offers_their_confirmed_learner_account(tutor, learner):
     prospect = Prospect.objects.create(name="Mia", email="mia@example.com")
-    page = client_for(tutor).get(reverse("student_list") + f"?prospect={prospect.pk}").content.decode()
-    assert "already have a free flashcard account" in page and 'value="mia@example.com"' in page
+    start = timezone.now() - timedelta(days=1)
+    Lesson.objects.create(kind=Lesson.Kind.TRIAL, prospect=prospect, start=start, end=start + timedelta(minutes=15))
+    page = client_for(tutor).get(reverse("prospect_detail", args=[prospect.pk])).content.decode()
+    assert reverse("prospect_make_student", args=[prospect.pk]) in page

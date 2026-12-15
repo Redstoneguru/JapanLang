@@ -1,0 +1,22 @@
+{% comment %}Where a prospect stands on the way to becoming a student (accounts/signup_links.py, ProspectAccount),
+and the one next step. Needs prospect and path.{% endcomment %}{% with state=path.state account=path.account %}
+{% if state == "student" %}
+  <a class="btn" href="{% url 'student_detail' account.pk %}">Student page</a>
+{% elif state == "ready" %}
+  <a class="btn" href="{% url 'student_detail' account.pk %}">Their account</a>
+  <form method="post" action="{% url 'prospect_make_student' prospect.pk %}">{% csrf_token %}
+    <button class="btn primary" type="submit" title="{{ account.name }}'s account ({{ account.email }}) becomes a student account, with these trial lessons">Make them a student</button>
+  </form>
+{% elif state == "unconfirmed" %}
+  <span class="tag" title="They have an account ({{ account.email }}) but haven't clicked the confirmation link yet">Account made, email not confirmed</span>
+  <form method="post" action="{% url 'resend_confirmation_for' account.pk %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn" type="submit">Resend confirmation email</button>
+  </form>
+{% else %}
+  {% if prospect.signup_link_sent_at %}<span class="faint" title="Once they sign up and confirm their email, they become a student automatically">Sign-up link sent {{ prospect.signup_link_sent_at|date:"j M" }}</span>{% endif %}
+  <form method="post" action="{% url 'prospect_send_signup_link' prospect.pk %}">{% csrf_token %}
+    <button class="btn{% if not prospect.signup_link_sent_at %} primary{% endif %}" type="submit" title="They make their own account from it. Once they've confirmed their email, they become a student automatically">{% if prospect.signup_link_sent_at %}Send it again{% else %}Email them a sign-up link{% endif %}</button>
+  </form>
+{% endif %}
+{% endwith %}

@@ -7,13 +7,12 @@ link to confirm their address. Becoming a student later keeps the same account.
 
 import logging
 
-from django.conf import settings
 from django.contrib.auth import login
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.template.loader import render_to_string
 from django.urls import reverse
 
+from config.branded_email import BrandedEmail
 from config.mail import tagged
 from leads.confirm import confirm_url
 from leads.models import FunnelCount, Lead
@@ -30,6 +29,7 @@ from .usernames import suggest_username
 logger = logging.getLogger(__name__)
 BACKEND = "accounts.backends.EmailOrUsernameBackend"
 WELCOME_TAG = "learner-welcome"
+WELCOME_SUBJECT = "Welcome to JapanLang: your free flashcards are ready"
 
 
 def create_learner(first_name: str, email: str, password: str) -> User:
@@ -64,10 +64,8 @@ def _start_with_picked_decks(request, user: User) -> None:
 def welcome_email(user: User, lead: Lead) -> EmailMessage:
     context = {"user": user, "confirm_url": confirm_url(lead), "login_url": site_url(reverse("login")),
                "tutor_name": tutor_name()}
-    body = render_to_string("accounts/emails/learner_welcome.txt", context)
-    msg = EmailMessage("Welcome! Your free flashcards are ready", body, settings.DEFAULT_FROM_EMAIL,
-                       [user.email], reply_to=reply_to_addresses())
-    return tagged(msg, WELCOME_TAG)
+    email = BrandedEmail("accounts/emails/learner_welcome", context)
+    return tagged(email.message(WELCOME_SUBJECT, [user.email], reply_to_addresses()), WELCOME_TAG)
 
 
 def send_welcome(user: User, lead: Lead) -> None:

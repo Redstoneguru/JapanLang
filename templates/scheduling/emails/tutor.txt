@@ -2,7 +2,8 @@
 
 When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }})
 {% if their_start %}Their time: {{ their_start|date:"l H:i" }} ({{ their_tz|zone_name }})
-{% endif %}{% if lesson.prospect %}{% with p=lesson.prospect %}{% if p.level %}
+{% endif %}{% if lesson.prospect %}{% with p=lesson.prospect %}{% if p.level or p.goals or p.preferred_times or p.heard_from %}
+About them{% endif %}{% if p.level %}
 Level: {{ p.get_level_display }}{% endif %}{% if p.goals %}
 Goals: {{ p.goals }}{% endif %}{% if p.preferred_times %}
 Preferred lesson times: {{ p.preferred_times }}{% endif %}{% if p.heard_from %}
@@ -11,5 +12,7 @@ Found us through: {{ p.heard_from }}{% endif %}{% if p.message %}
 Their message:
 {{ p.message }}{% endif %}
 {% endwith %}{% endif %}
-Calendar: {{ calendar_url }}
+Open your calendar: {{ calendar_url }}
+
+{% include "emails/_footer.txt" %}An automatic notification from your {{ brand_name }} site.
 {% endlocaltime %}{% endautoescape %}

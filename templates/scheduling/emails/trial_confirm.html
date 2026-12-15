@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}{% load tz %}
+{% block preheader %}One click to confirm. I'll hold the time for you for 30 minutes.{% endblock %}
+{% block content %}{% localtime off %}
+<h1>Please confirm your free trial lesson</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>Thank you for booking a free trial lesson. Please confirm your booking with the button below:</p>
+{% include "emails/_button.html" with url=confirm_url label="Confirm my lesson" %}
+{% include "emails/_lesson_details.html" with hide_link=True %}
+<p>I'll hold this time for you for 30 minutes. After that it goes back on the calendar, but the link keeps working for two days, as long as nobody else has booked the time in the meantime.</p>
+<p style="color:#6b6258;font-size:14px;">Didn't book this? You can safely ignore this email and the time will be released.</p>
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}You're receiving this email because a free trial lesson was booked with {{ brand_name }} using this address.{% endblock %}
