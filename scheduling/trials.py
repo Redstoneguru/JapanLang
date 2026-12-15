@@ -13,7 +13,7 @@ from django.utils import timezone
 from accounts.models import User
 
 from .feed import site_url
-from .models import BookingSettings, Lesson
+from .models import BookingSettings, Lesson, Prospect
 
 HOLD = timedelta(minutes=30)
 CONFIRM_LINK_WORKS_FOR = timedelta(days=2)  # after the hold, the time is theirs if still free
@@ -31,17 +31,25 @@ def _trials_for(email: str):
 
 def check_email_may_book(config: BookingSettings, email: str, now: datetime) -> None:
     """Raise TrialNotAllowed if this email belongs to a student, has a trial coming up,
-    or (unless the tutor allows repeats) has already had one."""
+    or (unless the tutor allows repeats) has already had one. Someone who missed their
+    only trial may book one more."""
     if User.objects.filter(role=User.Role.STUDENT, email__iexact=email).exists():
         raise TrialNotAllowed("That email belongs to a student account. Please log in to book a lesson.")
     if _trials_for(email).holding(now).filter(end__gt=now).exists():
         raise TrialNotAllowed(
             "You already have a free trial booked. Use the link in your confirmation email to change it."
         )
-    if not config.allow_repeat_trials and _trials_for(email).scheduled().filter(end__lte=now).exists():
+    if not config.allow_repeat_trials and _has_used_trial(email, now):
         raise TrialNotAllowed(
             "You've already had a free trial. Reply to one of our emails to arrange regular lessons."
         )
+
+
+def _has_used_trial(email: str, now: datetime) -> bool:
+    """They've had a trial. Missing your only one (marked "Didn't show up") doesn't count, once."""
+    past = _trials_for(email).scheduled().filter(end__lte=now)
+    missed_once = past.count() == 1 and past.filter(prospect__status=Prospect.Status.NO_SHOW).exists()
+    return past.exists() and not missed_once
 
 
 def end_of_block_starts(window: tuple[datetime, datetime], minutes: int):

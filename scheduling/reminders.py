@@ -1,9 +1,18 @@
 """Emails sent on a timer (by the send_lesson_reminders job): the day-before reminder,
-a one-hour reminder for free trials, and the follow-up after a trial."""
+a one-hour reminder for free trials, and the emails after a trial.
+
+After a trial: a follow-up 2 hours later, then on day 3 and day 10, each with the prices
+and a link to pick a first lesson. They stop as soon as the prospect is still deciding no
+longer: they became a student, were marked a no-show or not a fit, booked a lesson or
+another trial, or the tutor ticked "Replied, pause follow-ups". Someone marked as a
+no-show gets one "sorry we missed each other" email instead.
+"""
 
 from datetime import datetime, timedelta
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
+
+from accounts.models import User
 
 from .emails import LessonMailer
 from .models import Lesson, Prospect
@@ -11,7 +20,8 @@ from .models import Lesson, Prospect
 REMIND_WITHIN = timedelta(hours=24)
 SOON_WITHIN = timedelta(hours=1)
 FOLLOW_UP_AFTER = timedelta(hours=2)
-FOLLOW_UP_UNTIL = timedelta(days=7)  # don't send follow-ups for old trials (e.g. on first deploy)
+SECOND_AFTER, THIRD_AFTER = timedelta(days=3), timedelta(days=10)
+SEND_WITHIN = timedelta(days=7)  # skip an email that's over a week late (e.g. old trials on first deploy)
 NO_FOLLOW_UP = [Prospect.Status.NO_SHOW, Prospect.Status.NOT_A_FIT, Prospect.Status.STUDENT]
 
 
@@ -30,18 +40,54 @@ def hour_before(now: datetime):
     return _upcoming(now, SOON_WITHIN).filter(kind=Lesson.Kind.TRIAL, soon_reminder_sent_at__isnull=True)
 
 
+# ---------- after a trial ----------
+def _trials_ended(now: datetime, after: timedelta):
+    """Trials that ended at least `after` ago, but not more than a week past that."""
+    ended = Q(end__lte=now - after, end__gt=now - after - SEND_WITHIN)
+    return Lesson.objects.scheduled().filter(ended, kind=Lesson.Kind.TRIAL)
+
+
+def _moved_on():
+    """Conditions under which a trial's prospect has stopped deciding: they booked a lesson
+    (even one that's already over), booked another trial, or have a student account."""
+    booked_lesson = Lesson.objects.scheduled().filter(prospect=OuterRef("prospect"), kind=Lesson.Kind.LESSON)
+    later_trial = Lesson.objects.filter(prospect=OuterRef("prospect"), kind=Lesson.Kind.TRIAL, start__gt=OuterRef("start"))
+    student = User.objects.filter(role=User.Role.STUDENT, email__iexact=OuterRef("prospect__email"))
+    return Exists(booked_lesson) | Exists(later_trial.exclude(status=Lesson.Status.CANCELLED)) | Exists(student)
+
+
+def still_deciding(trials):
+    deciding = trials.filter(prospect__student__isnull=True, prospect__followups_paused=False)
+    return deciding.exclude(prospect__status__in=NO_FOLLOW_UP).exclude(_moved_on())
+
+
 def follow_ups(now: datetime):
-    """Trials that ended 2 hours ago or more (within the last week), for prospects the tutor
-    hasn't marked as a no-show, not a fit, or already a student."""
-    ended = Q(end__lte=now - FOLLOW_UP_AFTER, end__gt=now - FOLLOW_UP_UNTIL)
-    trials = Lesson.objects.scheduled().filter(ended, kind=Lesson.Kind.TRIAL, followup_sent_at__isnull=True)
-    return trials.filter(prospect__student__isnull=True).exclude(prospect__status__in=NO_FOLLOW_UP)
+    return still_deciding(_trials_ended(now, FOLLOW_UP_AFTER).filter(followup_sent_at__isnull=True))
+
+
+def second_follow_ups(now: datetime):
+    due = _trials_ended(now, SECOND_AFTER).filter(followup_sent_at__isnull=False, followup2_sent_at__isnull=True)
+    return still_deciding(due)
+
+
+def third_follow_ups(now: datetime):
+    due = _trials_ended(now, THIRD_AFTER).filter(followup2_sent_at__isnull=False, followup3_sent_at__isnull=True)
+    return still_deciding(due)
+
+
+def no_shows(now: datetime):
+    """Trials the tutor marked as missed (it may be hours after the trial), once each."""
+    missed = _trials_ended(now, FOLLOW_UP_AFTER).filter(prospect__status=Prospect.Status.NO_SHOW)
+    return missed.filter(noshow_sent_at__isnull=True).exclude(_moved_on())
 
 
 JOBS = [  # (email, field that records it was sent, which lessons)
     ("reminder", "reminder_sent_at", day_before),
     ("soon", "soon_reminder_sent_at", hour_before),
     ("followup", "followup_sent_at", follow_ups),
+    ("followup-2", "followup2_sent_at", second_follow_ups),
+    ("followup-3", "followup3_sent_at", third_follow_ups),
+    ("noshow", "noshow_sent_at", no_shows),
 ]
 
 

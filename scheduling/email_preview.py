@@ -62,7 +62,12 @@ TRIAL_EMAILS = [
     ("cancelled", "Trial cancelled", "When they (or you) cancel a confirmed trial."),
     ("reminder", "Day-before reminder", "Within 24 hours of the trial (by the reminder job, which runs every 15 minutes)."),
     ("soon", "One-hour reminder", "About an hour before the trial."),
-    ("followup", "Follow-up", "2 hours after the trial, unless you've marked them as a no-show or not a fit."),
+    ("followup", "Follow-up", "2 hours after the trial: your prices, a few open times and a link to pick a first lesson. "
+                              "Includes your recap line if you've written one on their prospect page."),
+    ("followup-2", "Day-3 follow-up", "3 days after the trial, unless they've booked a lesson, replied (you ticked "
+                                      "\"pause\"), or you've marked them a no-show or not a fit."),
+    ("followup-3", "Day-10 follow-up", "10 days after the trial, the last one, with the same stop rules."),
+    ("noshow", "Missed trial", "When you mark someone \"Didn't show up\": a friendly note with a link to book again."),
 ]
 LESSON_EMAILS = [
     ("booked", "Lesson booked", "When a student books, or you add a lesson for them."),

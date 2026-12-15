@@ -67,10 +67,10 @@ TUTOR = TutorProfile(
         Testimonial("Flashcards between lessons made the kana stick in two weeks.", "Leo M.", "Beginner"),
     ),
     plans=(
-        Plan("Single lesson", "$30", "per 30 minutes", ("Pay as you go", "Book any open time")),
-        Plan("Weekly lessons", "$50", "per 60 minutes", ("Same time each week", "Lesson notes after every class",
-                                                       "Flashcards set for you"), featured=True),
-        Plan("4-lesson pack", "$180", "4 × 60 minutes", ("Save $20", "Use within 6 weeks")),
+        Plan("One lesson", "$50", "per 60 minutes", ("Pay as you go", "Lesson notes after every class",
+                                                    "Flashcards set for you")),
+        Plan("4-lesson pack", "$180", "for 4 × 60-minute lessons", ("Save $20", "Use within 6 weeks",
+                                                                  "Lesson notes and flashcards"), featured=True),
     ),
     is_sample=True,
 )

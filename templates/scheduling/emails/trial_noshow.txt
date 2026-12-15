@@ -1,0 +1,10 @@
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+
+It looks like we missed each other for your free trial lesson on {{ start|date:"l j F, H:i" }} ({{ tz|zone_name }}). No problem, these things happen!
+
+If you'd still like to try a lesson, you can pick a new time here:
+{{ book_url }}
+
+Best wishes{% if tutor_name %},
+{{ tutor_name }}{% endif %}
+{% endlocaltime %}{% endautoescape %}

@@ -150,6 +150,15 @@ class Prospect(models.Model):
     time_zone = models.CharField(max_length=64, blank=True, help_text="From their browser when they booked.")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW, db_default=Status.NEW)
     notes = models.TextField(blank=True, db_default="", help_text="Private. Only you see this.")
+    recap = models.TextField(
+        blank=True, default="", db_default="", verbose_name="Recap for the follow-up email",
+        help_text="Optional: a line or two about the trial (e.g. \"We worked on reading hiragana.\"). "
+                  "It goes into the email sent 2 hours after the trial.",
+    )
+    followups_paused = models.BooleanField(
+        default=False, db_default=False, verbose_name="Replied, pause follow-ups",
+        help_text="Tick when they've replied, so the day-3 and day-10 emails don't go out.",
+    )
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="prospect_records",
         help_text="Set once they become a student.",
@@ -251,6 +260,9 @@ class Lesson(models.Model):
     hold_until = models.DateTimeField(null=True, blank=True)
     soon_reminder_sent_at = models.DateTimeField(null=True, blank=True)
     followup_sent_at = models.DateTimeField(null=True, blank=True)
+    followup2_sent_at = models.DateTimeField(null=True, blank=True, help_text="Day-3 follow-up after a trial.")
+    followup3_sent_at = models.DateTimeField(null=True, blank=True, help_text="Day-10 follow-up after a trial.")
+    noshow_sent_at = models.DateTimeField(null=True, blank=True, help_text="\"Sorry we missed each other\" email.")
 
     objects = LessonQuerySet.as_manager()
 

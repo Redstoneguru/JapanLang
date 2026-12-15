@@ -114,6 +114,18 @@ class BookingService:
         lesson.prospect = merge_with_earlier(lesson.prospect)
         return lesson
 
+    def book_first_lesson(self, trial: Lesson, start: datetime) -> Lesson:
+        """After a free trial, the prospect picks their first regular lesson themselves (from
+        the private link in their follow-up emails). One at a time: they can move it instead."""
+        with booking_lock() as config:
+            if Lesson.objects.upcoming(self.now).filter(prospect=trial.prospect, kind=Lesson.Kind.LESSON).exists():
+                raise BookingError("You already have a lesson booked. You can move it to another time below.")
+            end = self._require_free(config, start, Lesson.Kind.LESSON)
+            return Lesson.objects.create(
+                start=start, end=end, kind=Lesson.Kind.LESSON, prospect=trial.prospect,
+                meeting_link=config.default_meeting_link,
+            )
+
     def _require_email_may_book(self, config, email: str):
         try:
             check_email_may_book(config, email, self.now)

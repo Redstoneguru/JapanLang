@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if booked %}Your first lesson{% else %}Pick your first lesson{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    {% if booked %}
+      <h1>Your first lesson is booked</h1>
+      <p class="muted">{% include "scheduling/_time.html" with start=booked.start end=booked.end %}{% if booked.meeting_link %} · <a href="{{ booked.meeting_link }}">Meeting link</a>{% endif %}</p>
+    {% else %}
+      <h1>Pick your first lesson</h1>
+      <p class="muted">Thanks for your trial{% if tutor_name %} with {{ tutor_name }}{% endif %}, {{ trial.prospect.name }}! Choose any open time below. Lessons are {{ minutes }} minutes, one-to-one and online.</p>
+    {% endif %}
+  </div>
+</div>
+{% if booked and not changeable %}
+  <p>It's less than {{ config.notice_hours }} hours away, so it can't be moved here any more. Reply to your booking email if something has come up.</p>
+{% else %}
+  {% if booked %}<h2>Need a different time?</h2>{% endif %}
+  {% include "scheduling/_picker.html" with button_label=booked|yesno:"Move to this time,Book this lesson" dialog_title=booked|yesno:"Move your lesson to this time?,Book your first lesson?" %}
+{% endif %}
+<p class="faint">You'll get an email with the meeting link and a calendar file. We'll arrange payment by email before the lesson. Lessons can be moved up to {{ config.notice_hours }} hours before they start; to cancel, just reply to the email.</p>
+{% endblock %}
+{% block scripts %}{% if not booked or changeable %}{% include "scheduling/_picker_script.html" %}{% endif %}{% endblock %}

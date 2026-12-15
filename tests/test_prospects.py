@@ -327,17 +327,17 @@ def subjects(mailoutbox):
 def test_follow_up_two_hours_after_the_trial(hours, mailoutbox):
     lesson = confirmed(at(2, 16))
     send_due(lesson.end + timedelta(hours=1))
-    assert "Thanks for trying a lesson" not in subjects(mailoutbox)
+    assert "Thanks for your trial lesson" not in subjects(mailoutbox)
     send_due(lesson.end + timedelta(hours=2))
     send_due(lesson.end + timedelta(hours=3))
-    assert subjects(mailoutbox).count("Thanks for trying a lesson") == 1
+    assert subjects(mailoutbox).count("Thanks for your trial lesson") == 1
 
 
 def test_no_follow_up_for_a_no_show(hours, mailoutbox):
     lesson = confirmed(at(2, 16))
     Prospect.objects.update(status=Prospect.Status.NO_SHOW)
     send_due(lesson.end + timedelta(hours=3))
-    assert "Thanks for trying a lesson" not in subjects(mailoutbox)
+    assert "Thanks for your trial lesson" not in subjects(mailoutbox)
 
 
 def test_one_hour_reminder_for_trials(hours, mailoutbox):
@@ -429,7 +429,7 @@ def test_students_recent_lessons_do_not_stop_the_purge(hours):
 def test_email_previews_cover_every_email(tutor):
     groups = all_previews()
     subjects_ = [m.subject for previews in groups.values() for p in previews for m in p.messages]
-    assert "Please confirm your free trial lesson" in subjects_ and "Thanks for trying a lesson" in subjects_
+    assert "Please confirm your free trial lesson" in subjects_ and "Thanks for your trial lesson" in subjects_
     assert "Your Japanese lessons account is ready" in subjects_ and "Reset your JapanLang password" in subjects_
     assert "Welcome! Your free flashcards are ready" in subjects_
     page = client_for(tutor).get("/calendar/emails/").content.decode()

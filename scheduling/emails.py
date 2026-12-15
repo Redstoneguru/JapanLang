@@ -17,6 +17,7 @@ from accounts.models import User
 from config.mail import tagged
 
 from .feed import single_lesson, site_url
+from .followups import FOLLOWUP_EVENTS, first_lesson_url, offer_context, trial_of
 from .models import BookingSettings, Lesson
 from .trials import confirm_url
 from .zones import in_zone, their_time, zone
@@ -30,17 +31,26 @@ SUBJECTS = {
     "cancelled": "Your {what} is cancelled",
     "reminder": "Reminder: your {what} is coming up",
     "soon": "Your {what} starts in about an hour",
-    "followup": "Thanks for trying a lesson",
+    "followup": "Thanks for your trial lesson",
+    "followup-2": "Ready for your first lesson?",
+    "followup-3": "One last note about lessons",
+    "noshow": "Sorry we missed each other",
 }
 TUTOR_EVENTS = {"booked", "changed", "cancelled"}
-TEMPLATES = {"confirm": "trial_confirm.txt", "followup": "trial_followup.txt"}  # others: attendee.txt
-NO_CALENDAR_FILE = {"confirm", "cancelled", "followup"}  # confirm: not booked yet
+TEMPLATES = {  # others: attendee.txt
+    "confirm": "trial_confirm.txt", "followup": "trial_followup.txt", "followup-2": "trial_followup_2.txt",
+    "followup-3": "trial_followup_3.txt", "noshow": "trial_noshow.txt",
+}
+NO_CALENDAR_FILE = {"confirm", "cancelled"} | FOLLOWUP_EVENTS  # confirm: not booked yet
 
 
 def manage_url(lesson: Lesson) -> str:
+    """Students manage lessons from their account. A prospect's first lesson is on the
+    first-lesson page of their trial; a trial has its own page."""
     if lesson.student is not None:
         return site_url(reverse("my_lessons"))
-    return site_url(reverse("trial_manage", args=[lesson.manage_token]))
+    trial = trial_of(lesson.prospect) if lesson.kind == Lesson.Kind.LESSON else None
+    return first_lesson_url(trial) if trial else site_url(reverse("trial_manage", args=[lesson.manage_token]))
 
 
 def tutor_emails() -> list[str]:
@@ -77,7 +87,7 @@ class LessonMailer:
             "manage_url": manage_url(self.lesson), "calendar_url": site_url(reverse("tutor_calendar")),
             "confirm_url": confirm_url(self.lesson), "book_url": site_url(reverse("trial_book")),
             "tutor_name": tutor_name(),
-        }
+        } | (offer_context(self.lesson, zone_name) if event in FOLLOWUP_EVENTS else {})
 
     def attendee_zone(self) -> str:
         return self.lesson.attendee_time_zone or self.tutor_zone

@@ -28,10 +28,10 @@
       </dl>
     </div>
     <div class="panel">
-      <h2>Trials</h2>
+      <h2>Lessons</h2>
       <ul class="plain-list">
         {% for lesson in trials %}
-          <li><a href="{% url 'tutor_lesson' lesson.pk %}">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</a>{% if not lesson.is_scheduled %} <span class="tag">Cancelled</span>{% endif %}</li>
+          <li><a href="{% url 'tutor_lesson' lesson.pk %}">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</a> <span class="tag">{{ lesson.get_kind_display }}</span>{% if not lesson.is_scheduled %} <span class="tag">Cancelled</span>{% endif %}{% if lesson.kind == "trial" %}{% include "scheduling/_followups_sent.html" %}{% endif %}</li>
         {% endfor %}
       </ul>
     </div>
@@ -40,7 +40,7 @@
     {% csrf_token %}
     <h2>Status &amp; notes</h2>
     {% include "scheduling/_form_fields.html" %}
-    <p class="faint">Marking someone as "Didn't show up" or "Not a fit" before the follow-up email goes out (2 hours after the trial) means they don't get it.</p>
+    <p class="faint">After a trial they get three emails with your prices and a link to pick their first lesson: 2 hours, 3 days and 10 days later. They stop once they book a lesson or become a student, or when you mark them "Not a fit" or tick "Replied, pause follow-ups". Mark "Didn't show up" and they get one "sorry we missed each other" email with a link to book a new trial instead.</p>
     <button class="btn primary" type="submit">Save</button>
   </form>
 </section>

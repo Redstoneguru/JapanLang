@@ -14,6 +14,7 @@ from .availability import SlotFinder
 from .booking import BookingError, BookingService
 from .calendar_events import TutorCalendarEvents
 from .emails import LessonMailer
+from .followups import past_trial
 from .models import BookingSettings, Lesson
 from .series import SeriesExtender
 
@@ -34,12 +35,17 @@ def _lesson_being_changed(request):
     return None
 
 
+def _may_see_lesson_times(request) -> bool:
+    return request.user.is_authenticated or past_trial(request.GET.get("trial", "")) is not None
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def slots(request):
-    """Free start times. kind=trial is public (prospects); kind=lesson needs a login."""
+    """Free start times. kind=trial is public (prospects); kind=lesson needs a login, or the
+    private link of a trial someone already had (to pick their first lesson)."""
     kind = Lesson.Kind.LESSON if request.GET.get("kind") == "lesson" else Lesson.Kind.TRIAL
-    if kind == Lesson.Kind.LESSON and not request.user.is_authenticated:
+    if kind == Lesson.Kind.LESSON and not _may_see_lesson_times(request):
         raise NotAuthenticated
     config = BookingSettings.load()
     minutes = config.minutes_for(kind)

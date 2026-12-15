@@ -72,8 +72,8 @@ class ProspectForm(forms.ModelForm):
 
     class Meta:
         model = Prospect
-        fields = ["status", "notes"]
-        widgets = {"notes": forms.Textarea(attrs={"rows": 5})}
+        fields = ["status", "notes", "recap", "followups_paused"]
+        widgets = {"notes": forms.Textarea(attrs={"rows": 5}), "recap": forms.Textarea(attrs={"rows": 2})}
 
 
 class BookingSettingsForm(forms.ModelForm):

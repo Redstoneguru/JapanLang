@@ -1,11 +1,23 @@
-{% autoescape off %}Hi {{ lesson.attendee_name }},
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
 
 Thank you for your trial lesson today. I hope you enjoyed it!
+{% if recap %}
+{{ recap }}
+{% endif %}
+If you'd like to keep going, here's how lessons work. Every lesson is one-to-one and online, and built around what you want to read and say.
 
-If you'd like to keep going with regular lessons, just reply to this email with the days and times that suit you. I'll set up your account, where you'll also find flashcards and our shared lesson notes.
+{% for plan in plans %}- {{ plan.name }}: {{ plan.price }} {{ plan.per }}{% if plan.details %} ({{ plan.details|join:", " }}){% endif %}
+{% endfor %}
+You can pick the time for your first lesson yourself. This page shows every open time, in your time zone:
+{{ pick_url }}
+{% if times %}
+For example, these are open in the next few days ({{ tz|zone_name }}):
+{% for t in times %}- {{ t|date:"l j F, H:i" }}
+{% endfor %}{% endif %}
+Questions, or none of the times work for you? Just reply to this email.
 
-If now isn't the right time, no problem at all. You're welcome to get in touch whenever you're ready.
+If now isn't the right time, no problem at all. I'll send at most two short notes after this one, and if you reply "stop" I won't email again.
 
 Best wishes{% if tutor_name %},
 {{ tutor_name }}{% endif %}
-{% endautoescape %}
+{% endlocaltime %}{% endautoescape %}

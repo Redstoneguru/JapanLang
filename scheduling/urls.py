@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api, views_prospects, views_public, views_student, views_tutor
+from . import api, views_first_lesson, views_prospects, views_public, views_student, views_tutor
 
 api_patterns = [
     path("schedule/slots/", api.slots, name="api_slots"),
@@ -36,4 +36,5 @@ urlpatterns = [
     path("book/<uuid:token>/lesson.ics", views_public.trial_calendar_file, name="trial_calendar_file"),
     path("book/<uuid:token>/change/", views_public.trial_change, name="trial_change"),
     path("book/<uuid:token>/cancel/", views_public.trial_cancel, name="trial_cancel"),
+    path("book/<uuid:token>/first-lesson/", views_first_lesson.first_lesson, name="first_lesson"),
 ]

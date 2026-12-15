@@ -1,0 +1,3 @@
+{# Which emails after this trial have gone out. #}
+{% if lesson.followup_sent_at or lesson.noshow_sent_at %}<br><span class="faint">Emails sent:
+{% if lesson.followup_sent_at %}follow-up {{ lesson.followup_sent_at|date:"j M" }}{% endif %}{% if lesson.followup2_sent_at %}, day 3 {{ lesson.followup2_sent_at|date:"j M" }}{% endif %}{% if lesson.followup3_sent_at %}, day 10 {{ lesson.followup3_sent_at|date:"j M" }}{% endif %}{% if lesson.noshow_sent_at %}{% if lesson.followup_sent_at %}, {% endif %}no-show {{ lesson.noshow_sent_at|date:"j M" }}{% endif %}</span>{% endif %}

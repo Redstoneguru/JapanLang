@@ -1,0 +1,190 @@
+"""After a free trial: three follow-up emails (2 hours, 3 days, 10 days) that stop once the
+prospect moves on, a no-show email, and a private page to pick a first lesson.
+
+The clock is fixed at Monday 1 March 2027, 09:00 in Los Angeles. Open hours are
+Monday–Friday 16:00–20:00; lessons are 60 minutes with 24 hours' notice.
+"""
+
+from datetime import datetime, time, timedelta
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import Client
+from django.urls import reverse
+
+from scheduling.booking import BookingError, BookingService
+from scheduling.followups import past_trial, suggested_times
+from scheduling.models import BookingSettings, Lesson, Prospect, WeeklyAvailability
+from scheduling.reminders import send_due
+from scheduling.trials import TrialNotAllowed, check_email_may_book
+
+User = get_user_model()
+pytestmark = pytest.mark.django_db
+LA = ZoneInfo("America/Los_Angeles")
+NOW = datetime(2027, 3, 1, 9, 0, tzinfo=LA)
+TUESDAY_4PM = datetime(2027, 3, 2, 16, 0, tzinfo=LA)
+FIRST, SECOND, THIRD, MISSED = (
+    "Thanks for your trial lesson", "Ready for your first lesson?", "One last note about lessons",
+    "Sorry we missed each other",
+)
+
+
+@pytest.fixture(autouse=True)
+def fixed_clock(settings):
+    settings.TIME_ZONE = "America/Los_Angeles"
+    cache.clear()
+    for weekday in range(5):
+        WeeklyAvailability.objects.create(weekday=weekday, start_time=time(16), end_time=time(20))
+    with patch("django.utils.timezone.now", return_value=NOW):
+        yield
+
+
+def had_trial(hours_ago=1, email="mia@example.com", **prospect) -> Lesson:
+    """A confirmed trial that ended `hours_ago` hours before NOW."""
+    end = NOW - timedelta(hours=hours_ago)
+    person = Prospect.objects.create(name="Mia", email=email, time_zone="Europe/London", **prospect)
+    return Lesson.objects.create(start=end - timedelta(minutes=15), end=end, kind=Lesson.Kind.TRIAL, prospect=person)
+
+
+def subjects(mailoutbox):
+    return [m.subject for m in mailoutbox]
+
+
+def followups(mailoutbox):
+    return [s for s in subjects(mailoutbox) if s in (FIRST, SECOND, THIRD, MISSED)]
+
+
+def run_sequence(trial, days=11):
+    """Run the reminder job every 2 hours for `days` days after the trial."""
+    for step in range(days * 12):
+        send_due(trial.end + timedelta(hours=2 * step))
+
+
+# ---------- the emails ----------
+def test_three_follow_ups_go_out_once_each(mailoutbox):
+    run_sequence(had_trial())
+    assert subjects(mailoutbox) == [FIRST, SECOND, THIRD]
+
+
+def test_the_day_3_email_waits_for_day_3(mailoutbox):
+    trial = had_trial()
+    send_due(trial.end + timedelta(hours=2))
+    send_due(trial.end + timedelta(days=2, hours=23))
+    assert subjects(mailoutbox) == [FIRST]
+
+
+def test_ticking_pause_stops_the_rest(mailoutbox):
+    trial = had_trial()
+    send_due(trial.end + timedelta(hours=2))
+    Prospect.objects.update(followups_paused=True)
+    run_sequence(trial)
+    assert subjects(mailoutbox) == [FIRST]
+
+
+def test_booking_a_lesson_stops_the_rest(mailoutbox):
+    trial = had_trial()
+    send_due(trial.end + timedelta(hours=2))
+    BookingService().book_first_lesson(trial, TUESDAY_4PM)
+    run_sequence(trial)
+    assert followups(mailoutbox) == [FIRST]
+
+
+def test_a_no_show_gets_one_sorry_email_instead(mailoutbox):
+    trial = had_trial(status=Prospect.Status.NO_SHOW)
+    run_sequence(trial)
+    assert subjects(mailoutbox) == [MISSED]
+    assert reverse("trial_book") in mailoutbox[0].body
+
+
+def test_the_follow_up_has_prices_times_the_link_and_the_recap(mailoutbox):
+    trial = had_trial(recap="We read your first sentence in hiragana!")
+    send_due(trial.end + timedelta(hours=2))
+    body = mailoutbox[0].body
+    assert "$50" in body and "$180" in body and "per 30 minutes" not in body
+    assert reverse("first_lesson", args=[trial.manage_token]) in body
+    assert "We read your first sentence in hiragana!" in body
+    assert "Wednesday 3 March, 00:00" in body  # Tuesday 16:00 in LA, written in their London time
+
+
+def test_the_follow_up_goes_out_without_a_recap(mailoutbox):
+    send_due(had_trial().end + timedelta(hours=2))
+    assert subjects(mailoutbox) == [FIRST] and "None" not in mailoutbox[0].body
+
+
+def test_suggested_times_are_one_per_day_in_their_zone():
+    times = suggested_times("Asia/Tokyo")
+    assert len(times) == 3 and len({t.date() for t in times}) == 3
+    assert all(t.tzinfo.key == "Asia/Tokyo" for t in times)
+
+
+# ---------- picking a first lesson ----------
+def page(trial):
+    return reverse("first_lesson", args=[trial.manage_token])
+
+
+def test_the_page_opens_only_after_the_trial():
+    upcoming = had_trial(hours_ago=-24)
+    assert Client().get(page(upcoming)).status_code == 404
+    assert Client().get(page(had_trial(email="leo@example.com"))).status_code == 200
+
+
+def test_picking_a_time_books_a_lesson_and_emails_it(mailoutbox):
+    trial = had_trial()
+    response = Client().post(page(trial), {"start": TUESDAY_4PM.isoformat(), "time_zone": "Europe/Paris"})
+    lesson = Lesson.objects.get(kind=Lesson.Kind.LESSON)
+    assert response.status_code == 302 and lesson.prospect == trial.prospect and lesson.end == TUESDAY_4PM + timedelta(hours=1)
+    assert "Your Japanese lesson is booked" in subjects(mailoutbox)
+    assert "Your first lesson is booked" in Client().get(page(trial)).content.decode()
+
+
+def test_picking_again_moves_the_lesson():
+    trial = had_trial()
+    Client().post(page(trial), {"start": TUESDAY_4PM.isoformat()})
+    Client().post(page(trial), {"start": (TUESDAY_4PM + timedelta(days=1)).isoformat()})
+    assert list(Lesson.objects.filter(kind=Lesson.Kind.LESSON).values_list("start", flat=True)) == [
+        TUESDAY_4PM + timedelta(days=1)
+    ]
+
+
+def test_only_one_first_lesson_at_a_time():
+    trial = had_trial()
+    BookingService().book_first_lesson(trial, TUESDAY_4PM)
+    with pytest.raises(BookingError):
+        BookingService().book_first_lesson(trial, TUESDAY_4PM + timedelta(days=1))
+
+
+def test_lesson_times_need_a_past_trials_link():
+    url = reverse("api_slots") + "?kind=lesson"
+    assert Client().get(url).status_code in (401, 403)
+    assert Client().get(url + "&trial=nonsense").status_code in (401, 403)
+    response = Client().get(url + f"&trial={had_trial().manage_token}")
+    assert response.status_code == 200 and response.json()["minutes"] == 60
+
+
+def test_students_get_their_account_instead():
+    student = User.objects.create_user("mia", email="mia@example.com", password="pw-12345-x", role="student")
+    assert past_trial(had_trial(student=student).manage_token) is None
+
+
+# ---------- the tutor's side and booking rules ----------
+def test_a_no_show_may_book_one_more_trial():
+    config = BookingSettings.load()
+    had_trial(status=Prospect.Status.NO_SHOW)
+    check_email_may_book(config, "mia@example.com", NOW)  # no error
+    had_trial(hours_ago=48, status=Prospect.Status.NO_SHOW)
+    with pytest.raises(TrialNotAllowed):
+        check_email_may_book(config, "mia@example.com", NOW)
+
+
+def test_the_tutor_can_write_a_recap_and_pause():
+    tutor = User.objects.create_user("sensei", password="pw-12345-x", role="tutor", email="sensei@example.com")
+    trial = had_trial()
+    c = Client()
+    c.force_login(tutor)
+    c.post(reverse("prospect_detail", args=[trial.prospect.pk]),
+           {"status": "new", "notes": "", "recap": "Great start!", "followups_paused": "on"})
+    trial.prospect.refresh_from_db()
+    assert trial.prospect.recap == "Great start!" and trial.prospect.followups_paused

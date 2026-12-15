@@ -145,35 +145,29 @@ The weekly trial cap (`max_trials_per_week`) is the safety valve if a post takes
 
 **Before sending traffic:** replace the sample tutor profile in `leads/profile.py` (name, photo, bio, testimonials, prices) and set `is_sample=False`.
 
-### Next: follow-ups after the trial (step 5 above)
+### Done: follow-ups after the trial (step 5 above)
 
-Today there's one email, 2 hours after the trial, saying "reply with the days and times that suit you". The plan is three emails, plus a separate one for no-shows:
+Built in December 2026. Prices are one lesson for $50 (60 minutes) and a 4-lesson pack for $180, with no 30-minute lesson.
 
 | When | Email |
 |---|---|
-| 2 hours after | Thanks, a one-line recap the tutor writes after the trial ("we worked on…"), the price and what a weekly lesson includes, and **3 open times this week** in their time zone. They reply with the one they want. |
-| Day 3 | Short and personal: "Did you get a chance to think about it?", tied to the goal they gave on the booking form, with fresh times. |
-| Day 10 | The last one: "I'll stop here, the door's open", plus the free flashcards if they don't have an account. Nothing after that until marketing emails exist. |
-| No-show (instead of the above) | "Sorry we missed each other. Pick a new time." The booking rules count a no-show as "already had a trial", so these people need an exception. |
+| 2 hours after | Thanks, the tutor's recap line if they wrote one (it goes out without it), both prices, 3 open times in their time zone, and a private link to **pick their first lesson themselves** in the calendar. |
+| Day 3 | Short: "just checking in", tied to the goal they gave on the booking form, with fresh times and the same link. |
+| Day 10 | The last one: the link again, plus the free flashcards if they don't have an account. |
+| No-show (instead of the above) | Sent when the tutor marks "Didn't show up": "Sorry we missed each other", with a link to book a new trial. Someone who missed their only trial may book one more. |
 
-**When they stop:** they became a student, were marked not a fit, booked a lesson, or the tutor ticked a new **"Replied, pause follow-ups"** box on their Prospects record. The site can't see replies, which go to the tutor's inbox, so without that box someone who already replied would still get the day-3 email.
+**When they stop:** they became a student, were marked a no-show or not a fit, booked a lesson (even one that's already over) or another trial, or the tutor ticked **"Replied, pause follow-ups"** on their Prospects record. Each email offers "reply 'stop'".
 
-These stay within the booking page's promise ("we use your details to arrange your lessons") as long as they're about arranging lessons. Each ends with "reply 'stop' and I won't email again".
+**The first-lesson page** (`/book/<trial link>/first-lesson/`) opens only after the trial happened. It books a regular lesson for the prospect (no account needed), emails both sides, and lets them move it later. They can hold one upcoming lesson at a time. Payment is arranged by email until online payment exists.
 
-**Also in this step:** learners who book from the app skip the "how did you hear about us" question.
+**No first-package deal for now** (question 2): just the normal prices. See "Later".
 
-**How it would be built:** `sent_at` fields for the day-3 and day-10 emails, alongside the existing `Lesson.followup_sent_at`; new steps in `scheduling/reminders.py`, run by the existing `send_lesson_reminders` cron; templates next to `trial_followup.txt`; entries on the email preview page; Postmark tags `followup-2` and `followup-3`. The offer comes from the plans in `leads/profile.py`, and the times from the slot finder in the prospect's time zone.
-
-**Open questions for the tutor before building:**
-
-1. What are the real prices? The ones in `leads/profile.py` are still sample text.
-2. Is there a first-package deal or a deadline, or just the normal price?
-3. Do people reply to pick a time (simplest), or get a one-click "claim this time" link that holds the slot and tells the tutor?
-4. Does the 2-hour email wait for the tutor's recap line, or go out without it?
+**Not done yet:** learners who book from the app still see the "how did you hear about us" question.
 
 ### Later
 
-- **Online payment** for a first package. After the follow-ups, this is the next sticking point.
+- **Online payment** for a first package. Lessons booked from the follow-up link are paid by email for now; this is the next sticking point.
+- **A first-package deal**, if trial-to-student conversion is low: for example, the 4-lesson pack for $160 if booked within 7 days of the trial. The follow-up emails would mention it and the deadline.
 - **Detect replies automatically** with Postmark's inbound webhook, so "pause follow-ups" ticks itself.
 - **Filter bots out of visit counts** if they skew the funnel page. Visitors that don't keep cookies (mostly bots) are currently counted on every page view.
 - **When marketing emails come back:** an unsubscribe link, a postal address, a separate Postmark stream for marketing, and a consent tick plus a new privacy note on the trial booking page, before the first one goes out.

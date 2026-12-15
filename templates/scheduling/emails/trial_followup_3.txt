@@ -1,0 +1,11 @@
+{% load tz %}{% autoescape off %}{% localtime off %}Hi {{ lesson.attendee_name }},
+
+This is my last note about lessons, so I'll keep it short. Whenever you'd like to pick up where your trial left off, you can choose a time here:
+{{ pick_url }}
+{% if not has_account %}
+In the meantime, the free flashcards are a good way to keep your Japanese going:
+{{ flashcards_url }}
+{% endif %}
+Wishing you all the best with your Japanese{% if tutor_name %},
+{{ tutor_name }}{% endif %}
+{% endlocaltime %}{% endautoescape %}
