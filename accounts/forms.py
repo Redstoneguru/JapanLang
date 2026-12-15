@@ -57,6 +57,21 @@ class SettingsForm(forms.ModelForm):
         widgets = {"new_cards_per_day": forms.NumberInput(attrs={"min": 0, "max": 200, "style": "max-width:8rem"})}
 
 
+class DeleteAccountForm(forms.Form):
+    """Their password, so nobody can delete the account from a computer left logged in."""
+
+    password = forms.CharField(label="Your password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_password(self):
+        if not self.user.check_password(self.cleaned_data["password"]):
+            raise forms.ValidationError("That isn't your password.")
+        return self.cleaned_data["password"]
+
+
 class LearnerSignupForm(forms.Form):
     """Sign up for the free flashcards. One password box keeps it quick; it can be reset by email."""
 

@@ -10,6 +10,6 @@
     {% endfor %}
     <button class="btn primary" type="submit">Save</button>
   </form>
-  <p class="faint" style="margin-top:1rem"><a href="{% url 'password_change' %}">Change password</a></p>
+  <p class="faint" style="margin-top:1rem"><a href="{% url 'password_change' %}">Change password</a>{% if user.is_learner %} · <a href="{% url 'delete_account' %}">Delete my account</a>{% endif %}</p>
 </div>
 {% endblock %}

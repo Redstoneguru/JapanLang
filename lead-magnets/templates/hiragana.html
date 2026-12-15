@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block styles %}
+/* cover */
+.cover-kana { position: relative; width: 180mm; height: 160mm; }
+.cover-kana .hero { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%) rotate(-5deg); font-weight: 900; font-size: 130pt; line-height: 1; color: var(--red); -webkit-text-stroke: 1.1mm var(--ink); paint-order: stroke fill; text-shadow: 2.4mm 2.4mm 0 var(--ink); z-index: 2; }
+.cover-kana .float { position: absolute; font-weight: 900; color: var(--ink); line-height: 1; }
+.cover-kana .tag { position: absolute; left: 50%; top: 78%; transform: translateX(-50%) rotate(-5deg); background: #fff; border: .6mm solid var(--ink); border-radius: 10mm; padding: 1.2mm 4mm; font-weight: 900; font-size: 10pt; z-index: 3; white-space: nowrap; }
+
+/* start here */
+.week { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3.5mm; margin-top: 4mm; }
+.week .day { position: relative; padding: 3.5mm 4mm; min-height: 30mm; display: flex; flex-direction: column; gap: 1mm; }
+.week .day .n { font-family: var(--display); color: var(--red); font-size: 9pt; }
+.week .day .t { font-weight: 900; font-size: 10pt; line-height: 1.2; }
+.week .day .g { font-size: 8pt; color: var(--ink-soft); line-height: 1.3; }
+.week .day .tick { position: absolute; top: 3.5mm; right: 3.5mm; width: 4mm; height: 4mm; border: .4mm solid var(--ink-soft); border-radius: .8mm; }
+.week .day.goal { background: var(--ink); color: var(--paper); }
+.week .day.goal .t { color: #fff; font-family: var(--display); font-weight: 400; font-size: 13pt; }
+.week .day.goal .g { color: #d9d1c5; }
+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 8mm; }
+.rules .panel { padding: 4.5mm 5mm; }
+.rules .big { font-family: var(--display); color: var(--red); font-size: 20pt; line-height: 1; margin-bottom: 2mm; }
+.rules p { font-size: 9pt; margin: 0; }
+
+/* chart */
+.chart { display: grid; grid-template-columns: 16mm repeat(5, 1fr); gap: 1.6mm; margin-top: 3mm; }
+.chart .col { text-align: center; font-family: var(--display); font-size: 9pt; color: var(--red); padding-bottom: .5mm; }
+.chart .rowname { display: flex; align-items: center; justify-content: flex-end; padding-right: 2mm; font-family: var(--display); font-size: 8pt; color: var(--ink-faint); }
+.chart .cell { background: var(--card); border: .45mm solid var(--ink); border-radius: 1.2mm; height: 17.5mm; display: flex; align-items: center; justify-content: center; gap: 2.5mm; }
+.chart .cell .c { font-weight: 900; font-size: 22pt; line-height: 1; }
+.chart .cell .r { font-size: 8pt; font-weight: 700; color: var(--ink-faint); }
+.chart .cell.empty { background: transparent; border: .3mm dashed var(--line); }
+
+/* day pages */
+.day-head { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; }
+.day-head h2 { margin: 0; }
+.day-head .goal { margin-left: auto; font-size: 8.5pt; color: var(--ink-soft); }
+.day-badge { font-family: var(--display); font-size: 8.5pt; background: var(--ink); color: var(--paper); padding: .8mm 3mm; border-radius: 10mm; }
+.day-block + .day-block { margin-top: 6mm; }
+.kana-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.6mm; margin-bottom: 2.6mm; }
+.k-tile { position: relative; background: var(--card); border: .5mm solid var(--ink); border-radius: 1.5mm; box-shadow: .8mm .8mm 0 var(--ink); padding: 2mm 2.6mm 2.4mm; height: 39mm; display: flex; flex-direction: column; }
+.k-tile .c { font-weight: 900; font-size: 30pt; line-height: 1.05; text-align: center; color: var(--ink); }
+.k-tile .r { position: absolute; top: 1.6mm; right: 2.2mm; font-family: var(--display); font-size: 8.5pt; color: var(--red); }
+.k-tile .trick { font-size: 7.3pt; line-height: 1.28; color: var(--ink-soft); margin-top: 1.4mm; }
+.k-tile .boxes { margin-top: auto; display: flex; gap: 1.6mm; }
+.k-tile .boxes i { flex: 1; height: 9mm; border: .3mm dashed var(--ink-faint); border-radius: .8mm;
+  background: linear-gradient(var(--line), var(--line)) center / 100% .25mm no-repeat, linear-gradient(var(--line), var(--line)) center / .25mm 100% no-repeat; }
+.practice-block { margin-top: 7mm; }
+.practice-block .answer-key { margin-top: 3mm; }
+.reads.compact { grid-template-columns: repeat(9, 1fr); gap: 2.5mm; }
+.reads.compact .read { padding: 2.5mm; align-items: center; }
+.reads.compact .read .top { flex-direction: column; gap: 1mm; }
+.reads.compact .read .quiz-num { width: 6mm; height: 6mm; font-size: 7pt; }
+
+/* day 5 */
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 3mm; }
+.pair { display: grid; grid-template-columns: 30mm 1fr; gap: 4mm; align-items: center; padding: 3.5mm 4.5mm; }
+.pair .chars { font-weight: 900; font-size: 22pt; color: var(--red); -webkit-text-stroke: .2mm var(--ink); letter-spacing: .1em; text-align: center; white-space: nowrap; }
+.pair p { margin: 0; font-size: 8.6pt; }
+
+/* day 6 */
+.marks { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 2mm; }
+.marks .panel { padding: 4mm 5mm; display: flex; gap: 4mm; align-items: center; }
+.marks .sym { font-weight: 900; font-size: 30pt; color: var(--red); line-height: 1; }
+.marks p { margin: 0; font-size: 9pt; }
+.voiced { display: grid; grid-template-columns: 22mm repeat(5, 1fr); gap: 2mm; margin-top: 6mm; }
+.voiced .lab { display: flex; flex-direction: column; justify-content: center; font-family: var(--display); font-size: 9pt; }
+.voiced .lab small { font-family: var(--sans); font-size: 7pt; color: var(--ink-faint); font-weight: 700; }
+.voiced .cell { background: var(--card); border: .45mm solid var(--ink); border-radius: 1.2mm; height: 21mm; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.voiced .cell .c { font-weight: 900; font-size: 22pt; line-height: 1.1; }
+.voiced .cell .r { font-size: 8pt; font-weight: 700; color: var(--ink-faint); }
+
+/* day 7 */
+.combos { display: grid; grid-template-columns: repeat(11, 1fr); gap: 1.4mm; margin-top: 2mm; }
+.combo { display: flex; flex-direction: column; gap: 1.2mm; }
+.combo .cell { background: var(--card); border: .4mm solid var(--ink); border-radius: 1mm; padding: 1.4mm .5mm; text-align: center; }
+.combo .cell .c { font-weight: 900; font-size: 11pt; line-height: 1.15; display: block; }
+.combo .cell .r { font-size: 6.6pt; font-weight: 700; color: var(--ink-faint); }
+.extras { display: grid; gap: 4mm; margin-top: 6mm; }
+.extra { display: grid; grid-template-columns: 1fr 88mm; gap: 5mm; padding: 4mm 5mm; align-items: center; }
+.extra h3 { margin-bottom: 1mm; }
+.extra p { margin: 0; font-size: 8.8pt; }
+.extra .egs { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.extra .eg { border: .3mm dashed var(--line); border-radius: 1.2mm; padding: 2mm 2.5mm; }
+.extra .eg .jp { font-weight: 900; font-size: 12pt; }
+.extra .eg .en { font-size: 7.5pt; color: var(--ink-soft); }
+
+/* reading test */
+.reads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm 5mm; margin-top: 4mm; }
+.read { display: flex; flex-direction: column; gap: 1.5mm; padding: 3.5mm 4mm 3mm; }
+.read .top { display: flex; align-items: center; gap: 2.5mm; }
+.read .jp { font-weight: 900; font-size: 17pt; line-height: 1.1; }
+.read .write-line { max-width: none; margin-left: 0; height: 7mm; }
+.read .en { font-size: 7.5pt; color: var(--ink-faint); }
+{% endblock %}
+
+{% block pages %}
+{# ---------- 1. cover ---------- #}
+<section class="page cover">
+  <div class="bg halftone"></div>
+  <div class="cover-burst"><div class="speedlines"></div></div>
+  <div class="free-badge"><span class="tiny">FREE GUIDE</span><span class="big">7</span><span class="tiny">DAYS</span></div>
+  <div class="cover-art">
+    <div class="cover-kana">
+      <span class="float" style="left:6mm;top:8mm;font-size:30pt;transform:rotate(-9deg)">か</span>
+      <span class="float" style="left:58mm;top:0;font-size:22pt;transform:rotate(5deg)">さ</span>
+      <span class="float" style="right:16mm;top:14mm;font-size:34pt;transform:rotate(8deg)">ね</span>
+      <span class="float" style="left:0;top:66mm;font-size:24pt;transform:rotate(-4deg)">ふ</span>
+      <span class="float" style="right:0;top:60mm;font-size:28pt;transform:rotate(6deg)">ゆ</span>
+      <span class="float" style="left:16mm;bottom:20mm;font-size:22pt;transform:rotate(6deg)">ち</span>
+      <span class="float" style="right:22mm;bottom:24mm;font-size:24pt;transform:rotate(-7deg)">る</span>
+      <span class="float" style="left:70mm;bottom:2mm;font-size:18pt;transform:rotate(-3deg)">ん</span>
+      <div class="hero">あ</div>
+      <div class="tag">46 sounds · one week · 10 minutes a day</div>
+    </div>
+  </div>
+  <div class="cover-title">
+    <div class="kicker"><span class="jp">ひらがな</span> A free guide for complete beginners</div>
+    <h1>Learn Hiragana in 7 Days</h1>
+    <p class="sub">Every hiragana with a memory trick, and a plan to read them all by next week.</p>
+  </div>
+  <div class="cover-foot">
+    <span class="chip-wrap"><span class="chip">日本語</span><b>{{ brand.name }}</b></span>
+    <span>{{ brand.tutor }} · {{ brand.handle }}</span>
+  </div>
+</section>
+
+{# ---------- 2. start here ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Start here" %}
+  <div class="ghost" style="right:-6mm;top:2mm;font-size:110pt">はじめ</div>
+  <div class="kicker"><span class="jp">はじめに</span> Start here</div>
+  <h1>Hiragana is Japanese's alphabet</h1>
+  <p class="lede">Every Japanese word can be written in hiragana. There are <b>46 basic characters</b>, and each one is <b>a sound</b>, not a letter: か is always “ka”. Learn them once and you can sound out anything.</p>
+  <p class="note">Kids in Japan learn hiragana first, and so should you. Katakana (for foreign words) and kanji come later, and both are much easier once hiragana is solid.</p>
+
+  <h2 style="margin-top:7mm">Your week</h2>
+  <p class="small">About 10 minutes a day. Tick each day when you're done.</p>
+  <div class="week">
+    {% for d in days %}
+    <div class="panel day"><span class="tick"></span><span class="n">DAY {{ d.number }}</span><span class="t">{{ d.title }}</span><span class="g">{{ d.count }} kana · {{ d.goal }}</span></div>
+    {% endfor %}
+    {% for d in later_days %}
+    <div class="panel day"><span class="tick"></span><span class="n">DAY {{ d.number }}</span><span class="t">{{ d.title }}</span><span class="g">{{ d.goal }}</span></div>
+    {% endfor %}
+    <div class="panel day goal"><span class="n">DAY 8</span><span class="t">You can read Japanese</span><span class="g">Slowly, but every word.</span></div>
+  </div>
+
+  <div class="rules">
+    <div class="panel"><div class="big">声</div><h3>Say it out loud</h3><p>Look at the shape, read the trick, say the sound. Your mouth remembers what your eyes forget.</p></div>
+    <div class="panel"><div class="big">✎</div><h3>Write it 5 times</h3><p>Writing each one by hand, even badly, makes it stick far better than just looking.</p></div>
+    <div class="panel"><div class="big">↻</div><h3>Review yesterday first</h3><p>Start each day with the kana from the day before. Five minutes of review beats an hour of cramming.</p></div>
+  </div>
+</section>
+
+{# ---------- 3. the chart ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="The chart" %}
+  <div class="ghost" style="right:-6mm;top:2mm;font-size:110pt">五十音</div>
+  <div class="kicker"><span class="jp">五十音</span> All 46 at a glance</div>
+  <h1>The hiragana chart</h1>
+  <p class="lede">Read across: each row is one consonant with the five vowels. Keep this page next to you all week.</p>
+  <div class="chart">
+    <span></span>{% for c in columns %}<span class="col">{{ c }}</span>{% endfor %}
+    {% for r in chart %}
+      <span class="rowname">{{ r.name }}</span>
+      {% for cell in r.cells %}
+        {% if cell %}<div class="cell"><span class="c">{{ cell.char }}</span><span class="r">{{ cell.romaji }}</span></div>{% else %}<div class="cell empty"></div>{% endif %}
+      {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------- 4–5. days 1 to 4 ---------- #}
+{% for pair in day_pages %}
+<section class="page">
+  {% include "_chrome.html" with label="Memory tricks" %}
+  {% for d in pair %}
+  <div class="day-block">
+    <div class="day-head"><span class="day-badge">DAY {{ d.number }}</span><h2>{{ d.title }}</h2><span class="goal">{{ d.goal }}</span></div>
+    {% for r in d.rows %}
+    <div class="kana-row">
+      {% for k in r.items %}
+      <div class="k-tile"><span class="r">{{ k.romaji }}</span><span class="c">{{ k.char }}</span><span class="trick">{{ k.trick }}</span><span class="boxes"><i></i><i></i><i></i></span></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+
+{# ---------- 6. day 5: the last row and the lookalikes ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Day 5" %}
+  <div class="day-head"><span class="day-badge">DAY 5</span><h2>W, N and the lookalikes</h2></div>
+  <div class="kana-row">
+    {% for k in last_row.items %}
+    <div class="k-tile"><span class="r">{{ k.romaji }}</span><span class="c">{{ k.char }}</span><span class="trick">{{ k.trick }}</span><span class="boxes"><i></i><i></i><i></i></span></div>
+    {% endfor %}
+    <div class="panel halftone-red" style="grid-column: span 2; padding: 4mm 5mm; display:flex; flex-direction:column; justify-content:center">
+      <h3>That's all 46!</h3>
+      <p style="margin:0;font-size:9pt">The rest of today: the pairs that trip everyone up. Cover the right-hand side and test yourself.</p>
+    </div>
+  </div>
+  <h2 style="margin-top:6mm">The pairs everyone mixes up</h2>
+  <div class="pairs">
+    {% for p in lookalikes %}
+    <div class="panel pair"><span class="chars">{{ p.pair }}</span><p>{{ p.tell }}</p></div>
+    {% endfor %}
+    <div class="panel pair halftone-red"><span class="chars">✎</span><p><b>Still mixing two up?</b> Write both side by side ten times, saying each one out loud.</p></div>
+  </div>
+  {% include "_practice.html" with block=lookalike_check compact=True %}
+</section>
+
+{# ---------- 7. day 6: two little marks ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Day 6" %}
+  <div class="day-head"><span class="day-badge">DAY 6</span><h2>Two little marks, 25 new sounds</h2></div>
+  <p class="lede">No new shapes today. Add a mark to a kana you already know, and its sound changes.</p>
+  <div class="marks">
+    <div class="panel"><span class="sym">が</span><p><b>Two dashes</b> (dakuten) make the sound “heavier”: か ka → が ga.</p></div>
+    <div class="panel"><span class="sym">ぱ</span><p><b>A small circle</b> (handakuten) only goes on the H row: は ha → ぱ pa.</p></div>
+  </div>
+  <div class="voiced">
+    {% for v in dakuten %}
+      <div class="lab">{{ v.base }}<small>{% if v.mark == "゜" %}circle{% else %}two dashes{% endif %}</small></div>
+      {% for s in v.sounds %}<div class="cell"><span class="c">{{ s.char }}</span><span class="r">{{ s.romaji }}</span></div>{% endfor %}
+    {% endfor %}
+  </div>
+  <p class="note" style="margin-top:6mm">じ and ぢ both sound “ji”, and ず and づ both sound “zu”. You'll almost always see じ and ず.</p>
+  {% include "_practice.html" with block=try_marks %}
+</section>
+
+{# ---------- 8. day 7: combinations ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Day 7" %}
+  <div class="day-head"><span class="day-badge">DAY 7</span><h2>Combinations</h2></div>
+  <p class="lede">A small {{ small|join:", " }} after an “i” kana blends them into one sound: き ki + ゃ = <b>きゃ kya</b>.</p>
+  <div class="combos">
+    {% for c in combos %}
+    <div class="combo">{% for cell in c.cells %}<div class="cell"><span class="c">{{ cell.char }}</span><span class="r">{{ cell.romaji }}</span></div>{% endfor %}</div>
+    {% endfor %}
+  </div>
+  <div class="extras">
+    {% for e in extras %}
+    <div class="panel extra">
+      <div><h3>{{ e.title }}</h3><p>{{ e.text }}</p></div>
+      <div class="egs">{% for jp, romaji, en in e.examples %}<div class="eg"><div class="jp">{{ jp }}</div><div class="en">{{ romaji }} · {{ en }}</div></div>{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% include "_practice.html" with block=try_combos %}
+</section>
+
+{# ---------- 9. reading test ---------- #}
+<section class="page">
+  {% include "_chrome.html" with label="Test yourself" %}
+  <div class="ghost" style="right:-6mm;top:4mm;font-size:110pt">よむ</div>
+  <div class="kicker"><span class="jp">よんでみよう</span> Test yourself</div>
+  <h1>Read these 15 real words</h1>
+  <p class="lede">Write each one in English letters. They get harder as you go. The answers are upside down at the bottom.</p>
+  <div class="reads">
+    {% for w in quiz.words %}
+    <div class="panel read">
+      <div class="top"><span class="quiz-num">{{ forloop.counter }}</span><span class="jp">{{ w.jp }}</span></div>
+      <span class="write-line"></span>
+      <span class="en">means “{{ w.en }}”</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="spacer"></div>
+  <p class="answer-key">Answers: {{ quiz.answers }}</p>
+</section>
+
+{% include "_cta.html" %}
+{% endblock %}

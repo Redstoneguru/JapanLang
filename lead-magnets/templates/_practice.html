@@ -1,0 +1,14 @@
+{# A "try reading these" block: write each word in English letters; answers upside down. #}
+<div class="practice-block">
+  <h2>{{ block.title }}</h2>
+  <div class="reads{% if compact %} compact{% endif %}">
+    {% for w in block.words %}
+    <div class="panel read">
+      <div class="top"><span class="quiz-num">{{ forloop.counter }}</span><span class="jp">{{ w.jp }}</span></div>
+      <span class="write-line"></span>
+      {% if w.en %}<span class="en">means “{{ w.en }}”</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="answer-key">Answers: {{ block.answers }}</p>
+</div>

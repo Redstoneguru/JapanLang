@@ -2,6 +2,7 @@ from functools import partial
 
 from django import forms
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
@@ -20,7 +21,8 @@ from scheduling.models import Prospect
 from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
-from .forms import EMAIL_TAKEN, AddStudentForm, DeckPickForm, LearnerSignupForm, SettingsForm, StudentNotesForm
+from .deletion import delete_account as delete_learner, why_not_deletable
+from .forms import EMAIL_TAKEN, AddStudentForm, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
 from .invites import send_invite
 from .learners import learner_with_email, sign_up
@@ -34,6 +36,7 @@ SIGNUPS = RateLimit("learner-signups", per_hour=5)
 # registered, so one connection only gets a few such answers an hour.
 TAKEN_EMAIL_ANSWERS = RateLimit("signup-taken-email", per_hour=5)
 TOO_MANY = "Sorry, too many sign-ups from your connection. Please try again later."
+ONLY_THEY_CAN_DELETE = "You're viewing as this learner. Only they can delete their account."
 
 
 @login_required
@@ -124,6 +127,19 @@ def settings_view(request):
         messages.success(request, "Settings saved.")
         return redirect("settings")
     return render(request, "accounts/settings.html", {"form": form})
+
+
+@login_required
+def delete_account(request):
+    """A learner deletes their own account, after typing their password."""
+    reason = ONLY_THEY_CAN_DELETE if Impersonation.is_active(request) else why_not_deletable(request.user)
+    form = DeleteAccountForm(request.user, request.POST or None)
+    if request.method == "POST" and not reason and form.is_valid():
+        delete_learner(request.user)
+        logout(request)
+        messages.success(request, "Your account and your details have been deleted.")
+        return redirect("home")
+    return render(request, "accounts/delete_account.html", {"form": form, "reason": reason})
 
 
 @require_POST

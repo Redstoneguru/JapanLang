@@ -33,6 +33,17 @@ class Guide:
 
 GUIDES = (
     Guide(
+        "learn-hiragana", "Learn Hiragana in 7 Days",
+        "Every hiragana with a memory trick, and a plan to read them all by next week.", "ひらがな",
+        ("All 46 hiragana on one chart",
+         "A memory trick and practice boxes for every character",
+         "The lookalike pairs everyone mixes up, and how to tell them apart",
+         "A day-by-day plan, ending with 15 real words to read"),
+        "You can read hiragana. Ready to say it out loud?",
+        ("Check your reading and fix any tricky kana", "Say your first Japanese sentences out loud",
+         "Make a plan for katakana and your first 100 words"),
+    ),
+    Guide(
         "manga-sound-effects", "Manga Sound Effects Decoded",
         "The 50 sound effects you see on every page, and what they really mean.", "ドキドキ",
         ("Why manga writes down sounds that make no noise at all",

@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from .brand import BRAND
-from .content import role, sfx, words
+from .content import kana, role, sfx, words
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class Guide:
 
 
 GUIDES = [
+    Guide("learn-hiragana", "Learn Hiragana in 7 Days", "hiragana.html", kana.CONTENT),
     Guide("manga-sound-effects", "Manga Sound Effects Decoded", "sfx.html", sfx.CONTENT),
     Guide("manga-vs-real-japanese", "Manga Japanese vs. Real Japanese", "role.html", role.CONTENT),
     Guide("top-100-manga-words", "The 100 Most Common Words in Manga", "words.html", words.CONTENT),

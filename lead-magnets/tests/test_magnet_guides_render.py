@@ -1,11 +1,12 @@
 """Guide lookup and HTML rendering."""
 
 import pytest
+from django.utils.html import escape
 
 from magnets.brand import BRAND
 from magnets.guides import GUIDES, find
 from magnets.render import render
-from magnets.content import role, sfx, words
+from magnets.content import kana, role, sfx, words
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +25,7 @@ def test_find_unknown_slug_raises():
 
 def test_slugs_are_unique():
     slugs = [g.slug for g in GUIDES]
-    assert len(slugs) == len(set(slugs)) == 3
+    assert len(slugs) == len(set(slugs)) == 4
 
 
 def test_context_has_brand_title_and_content():
@@ -57,3 +58,10 @@ def test_role_page_contains_every_row(html):
 def test_cta_links_to_the_sites_whats_next_page(html):
     for slug, page in html.items():
         assert f'href="https://{BRAND["site"]}/free/{slug}/next"' in page
+
+
+def test_hiragana_guide_shows_every_kana_and_its_trick(html):
+    page = html["learn-hiragana"]
+    for r in kana.CHART:
+        for k in r["items"]:
+            assert k["char"] in page and escape(k["trick"]) in page

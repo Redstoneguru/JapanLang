@@ -82,6 +82,7 @@ urlpatterns = [
     path("decks/<int:pk>/practice/", flashcards.deck_practice, name="deck_practice"),
     path("study/", flashcards.study, name="study"),
     path("settings/", accounts.settings_view, name="settings"),
+    path("settings/delete/", accounts.delete_account, name="delete_account"),
     # Documents
     path("docs/", documents.document_list, name="document_list"),
     path("docs/new/", documents.document_new, name="document_new"),

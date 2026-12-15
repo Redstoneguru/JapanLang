@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Delete my account{% endblock %}
+{% block content %}
+<div style="max-width:520px">
+  <h1>Delete my account</h1>
+  {% if reason %}
+    <div class="panel"><p>{{ reason }}</p><a class="btn" href="{% url 'settings' %}">Back to settings</a></div>
+  {% else %}
+  <form method="post" class="panel">
+    {% csrf_token %}
+    <p>This deletes, for good:</p>
+    <ul>
+      <li>your account and your flashcard progress, decks and card notes</li>
+      <li>your email address and name, and any free guides or trial lessons you asked for</li>
+    </ul>
+    <p class="muted">There's no undo. You can always sign up again later, starting from scratch.</p>
+    {% include "scheduling/_form_fields.html" %}
+    <div class="row">
+      <button class="btn danger" type="submit">Delete my account</button>
+      <a class="btn ghost" href="{% url 'settings' %}">Keep it</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
