@@ -55,7 +55,7 @@ TUTOR = TutorProfile(
         "the page, and saying it out loud. Lessons are one-to-one, online, and built around what you "
         "actually want to read and say."
     ),
-    photo="img/tutor-sample.svg",
+    photo="img/tutor.jpg",
     credentials=("JLPT N1", "6 years in Japan", "300+ lessons taught"),
     testimonials=(
         Testimonial(
