@@ -11,8 +11,8 @@
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   document.querySelectorAll("[data-open-signup]").forEach((b) => b.addEventListener("click", open));
 
-  document.addEventListener("study:finished", (e) => {
-    const { unique, right } = e.detail;
+  document.addEventListener("study:finished", () => {
+    const { unique, right } = trialRule.summary(window.trialSource.answers());
     dialog.querySelector("[data-learned]").textContent = `${unique} card${unique === 1 ? "" : "s"}`;
     dialog.querySelector("[data-first-try]").textContent = unique ? `${Math.round((100 * right) / unique)}%` : "–";
     document.body.classList.add("trial-finished");

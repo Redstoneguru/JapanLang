@@ -20,7 +20,16 @@
     return cards.filter((c) => !isLearned(answers, c.id));
   }
 
-  const rule = { GOT_IT_IN_A_ROW, streak, isLearned, unfinished };
+  // How the trial went, from every answer saved so far (they survive a reload, so this is
+  // right even after a sign-up form comes back with an error): cards seen, and how many
+  // were right the first time (anything but "Forgot").
+  function summary(answers) {
+    const first = new Map();
+    for (const a of answers) if (!first.has(a.card)) first.set(a.card, a.rating >= 2);
+    return { unique: first.size, right: [...first.values()].filter(Boolean).length };
+  }
+
+  const rule = { GOT_IT_IN_A_ROW, streak, isLearned, unfinished, summary };
   if (typeof module !== "undefined" && module.exports) module.exports = rule;
   else root.trialRule = rule;
 })(this);
