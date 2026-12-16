@@ -69,7 +69,7 @@ def test_the_header_offers_a_free_trial_to_visitors(client):
 def test_the_visitor_header_marks_what_phones_can_drop(client):
     page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
     assert 'class="userbox guest"' in page and 'class="guest-start"' in page
-    assert 'Free trial<span class="wide-only"> lesson</span>' in page
+    assert '<span>Free trial<span class="wide-only"> lesson</span></span>' in page
 
 
 def test_check_your_inbox_offers_flashcards_before_the_trial(client):

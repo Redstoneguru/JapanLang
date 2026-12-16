@@ -21,7 +21,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; }
+html, body { margin: 0; overflow-x: clip; }  /* never scroll sideways on phones */
 body {
   font-family: var(--sans);
   background: var(--paper);
@@ -560,7 +560,8 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
   display: flex; align-items: center; gap: .45rem; color: var(--accent); font-size: .78rem; font-weight: 700;
   letter-spacing: .12em; text-transform: uppercase; margin-bottom: .6rem;
 }
-.kicker .jp { letter-spacing: .04em; font-size: .9rem; }
+.kicker .jp { flex: none; letter-spacing: .04em; font-size: .9rem; }
+.kicker-short { display: none; }
 .hero { padding: 1.5rem 0 .5rem; max-width: 720px; }
 .hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); margin-bottom: .6rem; }
 .hero-lead { font-size: 1.12rem; color: var(--ink-soft); margin-bottom: 1.25rem; }
@@ -780,4 +781,25 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .userbox.guest { gap: .5rem; }
   .brand { gap: .35rem; font-size: .95rem; }
   .brand .mark { font-size: .95rem; }
+  .kicker { letter-spacing: .07em; }
+}
+
+/* Home page on phones: stacked full-width calls to action, a tidier tutor card, a compact demo. */
+@media (max-width: 560px) {
+  .hero { padding-top: .5rem; }
+  .kicker-long { display: none; }
+  .kicker-short { display: inline; }
+  .hero .row { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .hero-note a { white-space: nowrap; }
+  .tutor-main { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; align-items: center; }
+  .tutor-main > div { display: contents; }
+  .tutor-main .tutor-photo { grid-row: span 2; width: 4.5rem; height: 4.5rem; }
+  .tutor-main h2 { margin: 0; }
+  .tutor-main .tutor-headline { margin: 0; font-size: .95rem; }
+  .tutor-main .muted, .tutor-main .credentials { grid-column: 1 / -1; }
+  .tutor-main .muted { margin-top: .9rem; }
+  .demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .demo-card { aspect-ratio: 3 / 4; padding: .4rem; }
+  .demo-front { font-size: 1.9rem; }
+  .demo-back { font-size: 1.05rem; }
 }
