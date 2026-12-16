@@ -16,6 +16,8 @@ The one planning doc for the site. It replaces `lead-funnel-proposal.md`, `postm
 
 ## Open: before real students or traffic
 
+The full launch list, in order, is the pre-launch checklist doc: https://claude.ai/artifact/MPdYzQTyQrE3wgGjdsZGZX
+
 - [ ] **Bounce webhook in Postmark**, after the next deploy: set `POSTMARK_WEBHOOK_USER` and `POSTMARK_WEBHOOK_PASSWORD` in the server's `.env`, deploy, then add a webhook on `japanlang-transactional` to `https://<user>:<password>@<domain>/webhooks/postmark/` with Bounce and Spam Complaint ticked. Send Postmark's test bounce and check the warning appears.
 - [ ] **After the next deploy**: check `docker compose -f docker-compose.prod.yml logs scheduler backup`, and remove any old crontab lines for reminders, the purge or backups.
 - [ ] **Postmark plan**: the free plan stops at 100 emails a month. Move to the 10,000-a-month plan ($15) before real students start.
