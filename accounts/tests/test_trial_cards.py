@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import RequestFactory
 
 from accounts.trial_cards import MAX_ANSWERS, SESSION_KEY, TrialCards, learned_count, trial_card_json
-from flashcards.models import Deck, Review
+from flashcards.models import Card, Deck, Review
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
@@ -89,3 +89,36 @@ def test_save_to_records_reviews_and_forgets_the_trial(trial):
 def test_save_to_with_nothing_records_nothing(trial):
     user = User.objects.create_user("mia", password="pw", role="learner")
     assert trial.save_to(user, "") == 0 and not Review.objects.exists()
+
+
+def test_picking_again_keeps_the_earlier_cards_answerable(trial):
+    """The browser keeps a started trial's cards even after other decks are picked."""
+    first = ids(trial)
+    other = Deck.objects.create(title="Other", is_library=True)
+    fresh = other.cards.create(front="x", back="y")
+    trial.pick([other])
+    assert ids(trial) == first + [fresh.pk]
+    raw = json.dumps([{"card": first[0], "rating": GOT_IT}, {"card": fresh.pk, "rating": GOT_IT}])
+    assert [a["card"] for a in trial.parse(raw)] == [first[0], fresh.pk]
+
+
+def test_picking_the_same_deck_again_adds_nothing(trial, deck):
+    first = ids(trial)
+    trial.pick([deck])
+    assert ids(trial) == first
+
+
+def test_save_to_skips_answers_for_deleted_cards(trial):
+    user = User.objects.create_user("mia", password="pw")
+    gone, kept = ids(trial)[:2]
+    Card.objects.filter(pk=gone).delete()
+    raw = json.dumps([{"card": c, "rating": GOT_IT} for c in (gone, gone, kept, kept)])
+    assert trial.save_to(user, raw) == 1
+    assert list(Review.objects.values_list("card_id", flat=True)) == [kept, kept]
+
+
+def test_save_to_with_only_deleted_cards_records_nothing(trial):
+    user = User.objects.create_user("mia", password="pw")
+    Card.objects.filter(pk=ids(trial)[0]).delete()
+    raw = json.dumps([{"card": ids(trial)[0], "rating": GOT_IT}])
+    assert trial.save_to(user, raw) == 0 and not Review.objects.exists()

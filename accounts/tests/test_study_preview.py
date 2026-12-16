@@ -169,3 +169,30 @@ def test_the_trial_and_utm_tags_survive_an_old_login_in_the_session(client, kata
     assert Review.objects.filter(student=user).count() == 10
     assert set(DeckEnrollment.objects.filter(student=user, active=True).values_list("deck__title", flat=True)) == {"Katakana"}
     assert Lead.objects.get().utm_source == "tiktok"
+
+
+# ---------- one trial per tab ----------
+def test_answers_for_an_earlier_pick_are_still_saved(client, hiragana, katakana, mailoutbox):
+    """The tab kept the Katakana cards after Hiragana was picked; their answers still count."""
+    pick(client, katakana)
+    ids = [c["id"] for c in trial_cards(trial_page(client))]
+    pick(client, hiragana)
+    trial_page(client)
+    client.post(reverse("study_preview"), SIGNUP | {"trial_answers": answers_learning(ids)})
+    user = User.objects.get(email="mia@example.com")
+    assert Review.objects.filter(student=user).count() == 10
+    assert list(DeckEnrollment.objects.filter(student=user, active=True).values_list("deck__title", flat=True)) == ["Hiragana"]
+
+
+def test_the_deck_name_can_be_swapped_by_the_script(client, katakana):
+    pick(client, katakana)
+    assert '<span id="study-label">Katakana</span>' in trial_page(client).content.decode()
+
+
+def test_signing_up_still_works_when_a_trial_card_was_deleted(client, katakana, mailoutbox):
+    pick(client, katakana)
+    ids = [c["id"] for c in trial_cards(trial_page(client))]
+    katakana.cards.filter(pk=ids[0]).delete()
+    response = client.post(reverse("study_preview"), SIGNUP | {"trial_answers": answers_learning(ids)})
+    user = User.objects.get(email="mia@example.com")
+    assert response.status_code == 302 and Review.objects.filter(student=user).count() == 8

@@ -43,10 +43,17 @@ class TrialCards:
         for deck in decks:
             cards = list(deck.cards.filter(is_active=True).select_related("deck").order_by("position", "id")[:TRIAL_SIZE])
             if cards:
-                self.session[SESSION_KEY] = [c.pk for c in cards]
-                self.allowed = {c.pk for c in cards}
+                self._hand_out(cards)
                 return cards
         return []
+
+    def _hand_out(self, cards) -> None:
+        """Adds to the cards they may send answers for: the browser keeps a trial's cards once
+        one is answered, even if they pick other decks after (static/js/trial_source.js).
+        Only the first few cards of each library deck, so the list stays short."""
+        handed_out = list(dict.fromkeys(self.session.get(SESSION_KEY, []) + [c.pk for c in cards]))
+        self.session[SESSION_KEY] = handed_out
+        self.allowed = set(handed_out)
 
     def parse(self, raw: str) -> list[dict]:
         """The submitted answers that make sense for this visitor's trial cards; anything else is dropped."""
@@ -59,7 +66,7 @@ class TrialCards:
 
     def save_to(self, user, raw: str) -> int:
         """Records the answers on the new account. Returns how many cards they learned."""
-        answers = self.parse(raw)
+        answers = _still_existing(self.parse(raw))
         self.session.pop(SESSION_KEY, None)
         if answers:
             _record(user, answers)
@@ -73,6 +80,13 @@ def _clean(item) -> dict | None:
     ms = ms if isinstance(ms, int) and 0 <= ms <= MAX_RESPONSE_MS else None
     return {"card": item["card"], "rating": item["rating"], "response_ms": ms,
             "reading_shown": item.get("reading_shown") is True}
+
+
+def _still_existing(answers: list[dict]) -> list[dict]:
+    """Drops answers for cards deleted since the visitor was shown them (the tab keeps its
+    cards for a while), so signing up never fails over a missing card."""
+    existing = set(Card.objects.filter(pk__in={a["card"] for a in answers}).values_list("pk", flat=True))
+    return [a for a in answers if a["card"] in existing]
 
 
 def _record(user, answers: list[dict]) -> None:

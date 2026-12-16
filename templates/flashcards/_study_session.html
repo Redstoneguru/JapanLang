@@ -7,7 +7,7 @@ Optional: deck, quit_url, label, trial (the free trial on /start/study/: no "bac
     <span class="faint" id="counter">…</span>
   </div>
   <div class="row faint" style="justify-content:space-between;margin-bottom:.6rem">
-    <span>{% if label %}{{ label }}{% elif deck %}{{ deck.title }}{% else %}All my decks{% endif %} · {{ mode_label }}</span>
+    <span><span id="study-label">{% if label %}{{ label }}{% elif deck %}{{ deck.title }}{% else %}All my decks{% endif %}</span> · {{ mode_label }}</span>
     <div class="row study-options">
       <label class="checkbox" title="Show each card's reading on the front without clicking"><input type="checkbox" id="auto-reading"> Always show reading</label>
     </div>
