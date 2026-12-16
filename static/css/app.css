@@ -799,6 +799,7 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 .booking-steps li.current { color: var(--accent); font-weight: 600; }
 .booking-steps li.current::before { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pending-lead { font-size: 1.15rem; color: var(--ink); margin: 0 0 .25rem; }
+.pending-spam { color: var(--ink); margin: .5rem 0 0; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 1.25rem; }
 .pending-actions form { margin: 0; }
 .lesson-card.is-held { border: 1.5px dashed var(--ink-faint); background: transparent; box-shadow: none; }

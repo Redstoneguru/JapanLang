@@ -58,6 +58,17 @@ def test_the_page_says_the_trial_is_not_booked_yet(client, mailoutbox):
         assert text in html
 
 
+def test_the_page_points_to_the_spam_folder_up_front(client, mailoutbox):
+    book(client)
+    html = page(client)
+    assert html.index("Check your spam or junk folder") < html.index("Resend the email") and "Not spam" in html
+
+
+def test_no_spam_tip_when_no_email_went_out(client, mailoutbox):
+    book(client)
+    assert "spam or junk" not in page(client, query="?unsent=1")
+
+
 def test_the_page_explains_the_link_keeps_working(client, mailoutbox):
     book(client)
     assert "keeps working for 2 days" in page(client)
