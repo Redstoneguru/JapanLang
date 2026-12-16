@@ -48,10 +48,23 @@ def trial_book(request):
     if request.method == "POST" and form.is_valid():
         lesson = _book_trial(request, form)
         if lesson:
-            if UnaskedEmailGuard(lesson.prospect.email).allows():
-                LessonMailer(lesson).send("confirm", notify_tutor=False)
-            return redirect("trial_manage", token=lesson.manage_token)
+            return _after_booking(request, lesson)
     return _trial_book_page(request, form)
+
+
+def _after_booking(request, lesson):
+    """Usually a confirmation email; a logged-in learner whose account already proved this
+    address is booked straight away instead."""
+    if _owns_confirmed_email(request, lesson.prospect.email):
+        return _confirm(request, lesson)
+    if UnaskedEmailGuard(lesson.prospect.email).allows():
+        LessonMailer(lesson).send("confirm", notify_tutor=False)
+    return redirect("trial_manage", token=lesson.manage_token)
+
+
+def _owns_confirmed_email(request, email: str) -> bool:
+    user = request.user
+    return user.is_authenticated and user.email_confirmed and user.email.lower() == email.strip().lower()
 
 
 def _is_learner(request) -> bool:
