@@ -62,3 +62,19 @@ def test_email_is_set_up_only_when_not_printing_to_the_log(settings):
     assert not email_is_set_up()
     settings.MAILERS = mailers(TOKEN)
     assert email_is_set_up()
+
+
+def test_a_local_server_prints_to_the_log_even_with_a_token():
+    assert mailers({**TOKEN, **SMTP}, local=True) == {"default": {"BACKEND": CONSOLE_BACKEND}}
+
+
+def test_a_local_server_sends_for_real_when_asked():
+    assert default_local({**TOKEN, "SEND_REAL_EMAIL": "true"})["BACKEND"] == POSTMARK_BACKEND
+
+
+def test_send_real_email_does_nothing_without_a_mailer():
+    assert default_local({"SEND_REAL_EMAIL": "true"}) == {"BACKEND": CONSOLE_BACKEND}
+
+
+def default_local(env) -> dict:
+    return mailers(env, local=True)["default"]

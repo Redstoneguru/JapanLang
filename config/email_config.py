@@ -7,6 +7,9 @@ The "default" mailer is:
   EMAIL_HOST_PASSWORD, EMAIL_USE_TLS);
 - otherwise the server log (local development).
 
+A local server (DEBUG on) always prints to the log, even if a token or SMTP host is
+around, unless SEND_REAL_EMAIL is true: testing on your laptop never emails real people.
+
 Open and link tracking stay off: lesson emails carry private links (confirm,
 change, cancel, set a password) that shouldn't be rewritten by a tracker.
 """
@@ -22,8 +25,11 @@ NO_TRACKING = {"track_opens": False, "track_clicks": False}
 TRUE_WORDS = {"1", "true", "yes", "on"}
 
 
-def mailers(env: Mapping[str, str]) -> dict:
-    """The MAILERS setting: one "default" mailer, chosen from the environment."""
+def mailers(env: Mapping[str, str], local: bool = False) -> dict:
+    """The MAILERS setting: one "default" mailer, chosen from the environment.
+    `local` (DEBUG on) prints to the log unless SEND_REAL_EMAIL is true."""
+    if local and env.get("SEND_REAL_EMAIL", "").lower() not in TRUE_WORDS:
+        return {"default": {"BACKEND": CONSOLE_BACKEND}}
     return {"default": default_mailer(env)}
 
 

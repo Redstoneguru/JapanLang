@@ -187,8 +187,9 @@ SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 
 # Email (lesson confirmations and reminders). Sent through Postmark when
 # POSTMARK_SERVER_TOKEN is set, else through SMTP when EMAIL_HOST is set, else
-# printed to the server log (decoded, so links can be clicked). See config/email_config.py.
-MAILERS = mailers(os.environ)
+# printed to the server log (decoded, so links can be clicked). A local server (DEBUG on)
+# always prints to the log unless SEND_REAL_EMAIL=true. See config/email_config.py.
+MAILERS = mailers(os.environ, local=DEBUG)
 ANYMAIL = anymail_settings(os.environ)  # webhook secret for Postmark's bounce reports
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "JapanLang <lessons@localhost>")
 # Most emails a day that strangers can make the site send (trial and guide confirmations,
