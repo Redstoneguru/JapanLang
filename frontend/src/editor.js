@@ -8,6 +8,7 @@ import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import Placeholder from "@tiptap/extension-placeholder";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
+import { ConnectionStatus } from "./connection_status.js";
 
 const COLORS = ["#c2410c", "#0f766e", "#7c3aed", "#be185d", "#1d4ed8", "#4d7c0f"];
 
@@ -31,27 +32,11 @@ export function mountEditor({ element, toolbar, statusEl, peopleEl, docId, user 
   });
 
   // --- connection status -------------------------------------------------
-  const setStatus = (state, text) => {
-    statusEl.dataset.state = state;
-    statusEl.textContent = text;
-  };
-  setStatus("connecting", "Connecting…");
-  provider.on("status", ({ status }) => {
-    if (status === "connected") setStatus("connected", "Live");
-    else if (status === "connecting") setStatus("connecting", "Reconnecting…");
-    else setStatus("offline", "Offline – changes will sync when you reconnect");
-  });
-  provider.on("sync", (synced) => {
-    if (synced) setStatus("connected", "Live · saved");
-  });
-  let saveTimer;
+  const status = new ConnectionStatus(statusEl);
+  provider.on("status", ({ status: s }) => status.update(s));
+  provider.on("sync", (synced) => synced && status.synced());
   ydoc.on("update", (_u, origin) => {
-    if (origin === provider) return;
-    if (provider.wsconnected) {
-      setStatus("saving", "Saving…");
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => setStatus("connected", "Live · saved"), 1800);
-    }
+    if (origin !== provider && provider.wsconnected) status.saving();
   });
 
   // --- who's here ---------------------------------------------------------

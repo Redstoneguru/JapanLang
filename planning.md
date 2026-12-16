@@ -27,6 +27,7 @@ The one planning doc for the site. It replaces `lead-funnel-proposal.md`, `postm
 - [ ] Set `REPLY_TO_EMAIL` in production so the footer, privacy page and help text show a contact address.
 - [ ] Later: raise `DJANGO_HSTS_SECONDS` to a year (`31536000`) once the site has run well over HTTPS. After a few weeks of clean DMARC reports, tighten DMARC beyond `p=none`.
 - [ ] After launch: keep Postmark's spam complaint rate well under 0.1%.
+- [ ] **Live docs reconnect every 10 seconds** (found 16 December 2026). Apache closes a shared document's live connection after about 10 quiet seconds, and the editor reconnects straight away. Edits aren't lost and typing keeps the connection busy, so it only shows on an idle page. For now the status label hides drops shorter than 4 seconds (`frontend/src/connection_status.js`); other people's initial bubbles can still blink briefly. Real fix: give `/ws/` its own balancer with a long timeout in the Apache site config, above `ProxyPass /`, e.g. `BalancerMember ws://127.0.0.1:8091 timeout=3600` (and 8092), with `proxy_wstunnel` enabled. Optionally add `--ping-interval 5` to the `daphne` commands as a backup keep-alive. Once fixed, the label workaround can stay (it still helps on flaky networks).
 
 ## On hold
 
