@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
-from accounts.verification import confirm_email_owner, confirm_signed_in_owner
+from accounts.verification import confirm_email_owner, confirm_signed_in_owner, confirmed_message
 from config import bot_check
 from scheduling.models import BookingSettings
 from scheduling.remembered_trial import remembered_trial
@@ -92,25 +92,25 @@ def confirm(request, code):
         return _page(request, "leads/confirm.html", lead=None, signup=bool(old and old.guide == Lead.APP_SIGNUP), status=404)
     if request.method == "POST" or lead.is_confirmed:
         lead.confirm()
-        _confirm_account(request, lead)
-        return _after_confirm(request, lead)
+        return _after_confirm(request, lead, _confirm_account(request, lead))
     guide = None if lead.guide == Lead.APP_SIGNUP else find_guide(lead.guide)
     return _page(request, "leads/confirm.html", lead=lead, guide=guide)
 
 
-def _confirm_account(request, lead: Lead) -> None:
-    """A sign-up's welcome link is the account's own; a guide link only counts for the logged-in account."""
+def _confirm_account(request, lead: Lead) -> bool:
+    """A sign-up's welcome link is the account's own; a guide link only counts for the logged-in
+    account. True if confirming made them a student."""
     if lead.guide == Lead.APP_SIGNUP:
-        confirm_email_owner(lead.email)
-    else:
-        confirm_signed_in_owner(request, lead.email)
+        return confirm_email_owner(lead.email)
+    return confirm_signed_in_owner(request, lead.email)
 
 
-def _after_confirm(request, lead: Lead):
+def _after_confirm(request, lead: Lead, joined: bool = False):
     """PDF leads get their download; learners who signed up go back to their flashcards."""
+    if joined or lead.guide == Lead.APP_SIGNUP:
+        messages.success(request, confirmed_message(joined))
     if lead.guide != Lead.APP_SIGNUP:
         return redirect("guide_thanks", token=lead.token)
-    messages.success(request, "Thanks, your email is confirmed.")
     return redirect("home")
 
 

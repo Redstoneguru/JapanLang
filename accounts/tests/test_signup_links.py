@@ -151,3 +151,16 @@ def test_signing_up_without_a_link_stays_a_learner_after_confirming(client, pros
     client.post(urlsplit(confirm_url(Lead.objects.get(email="ren@example.com"))).path)
     ren.refresh_from_db()
     assert ren.email_confirmed and ren.role == User.Role.LEARNER
+
+
+def test_the_welcome_link_says_they_are_now_a_student(client, prospect):
+    send_signup_link(prospect)
+    sign_up_as_ren(client)
+    page = client.post(urlsplit(confirm_url(Lead.objects.get(email="ren@example.com"))).path, follow=True)
+    assert "You&#x27;re now a student" in page.content.decode()
+
+
+def test_the_welcome_link_without_an_invitation_just_confirms(client, prospect):
+    sign_up_as_ren(client)
+    page = client.post(urlsplit(confirm_url(Lead.objects.get(email="ren@example.com"))).path, follow=True).content.decode()
+    assert "Thanks, your email is confirmed." in page and "now a student" not in page

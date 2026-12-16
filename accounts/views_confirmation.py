@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from .email_confirmation import resend_confirmation, user_for_code
 from .models import User
 from .permissions import tutor_required
-from .verification import confirmed
+from .verification import confirmed, confirmed_message
 
 
 def confirm_email(request, code):
@@ -24,11 +24,7 @@ def confirm_email(request, code):
 
 
 def _confirmed(request, user: User):
-    was_learner = user.is_learner
-    confirmed(user)
-    user.refresh_from_db(fields=["role"])
-    joined = was_learner and not user.is_learner
-    messages.success(request, "Thanks, your email is confirmed." + (" You're now a student." if joined else ""))
+    messages.success(request, confirmed_message(confirmed(user)))
     return redirect("home" if request.user == user else "login")
 
 
