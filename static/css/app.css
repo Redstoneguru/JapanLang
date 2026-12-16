@@ -161,6 +161,8 @@ form.inline { display: inline; margin: 0; }
 .messages { list-style: none; padding: 0; margin: 0 0 1.25rem; }
 .messages li { background: var(--good-soft); color: var(--good); padding: .7rem 1rem; border-radius: 9px; font-weight: 500; }
 .messages li.error { background: #fde8e7; color: #b42318; }
+.messages li.info { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.messages li.warning { background: #fdf3e1; color: #8a5a12; }
 
 .empty { text-align: center; padding: 2.5rem 1rem; color: var(--ink-soft); border: 1px dashed var(--line); border-radius: var(--radius); }
 
@@ -784,6 +786,29 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .kicker { letter-spacing: .07em; }
 }
 
+/* A free trial waiting for its email confirmation: steps, actions, and a card that
+   looks held rather than booked. */
+.booking-steps { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; list-style: none; padding: 0; margin: 0 0 1rem; counter-reset: step; font-size: .9rem; color: var(--ink-faint); }
+.booking-steps li { counter-increment: step; display: flex; align-items: center; gap: .4rem; }
+.booking-steps li::before {
+  content: counter(step); display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--card); font-size: .8rem; font-weight: 600;
+}
+.booking-steps li.done { color: var(--good); }
+.booking-steps li.done::before { content: "✓"; background: var(--good-soft); border-color: var(--good-soft); }
+.booking-steps li.current { color: var(--accent); font-weight: 600; }
+.booking-steps li.current::before { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pending-lead { font-size: 1.15rem; color: var(--ink); margin: 0 0 .25rem; }
+.pending-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 1.25rem; }
+.pending-actions form { margin: 0; }
+.lesson-card.is-held { border: 1.5px dashed var(--ink-faint); background: transparent; box-shadow: none; }
+.held-label { font-size: .85rem; font-weight: 600; color: var(--hard); }
+@media (max-width: 560px) {
+  .pending-actions > *, .pending-actions .btn { flex: 1 1 100%; width: 100%; }
+  .booking-steps { gap: .3rem .8rem; font-size: .8rem; }
+  .booking-steps li::before { width: 1.25rem; height: 1.25rem; font-size: .72rem; }
+}
+
 /* Home page on phones: stacked full-width calls to action, a tidier tutor card, a compact demo. */
 @media (max-width: 560px) {
   .hero { padding-top: .5rem; }
@@ -802,4 +827,28 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .demo-card { aspect-ratio: 3 / 4; padding: .4rem; }
   .demo-front { font-size: 1.9rem; }
   .demo-back { font-size: 1.05rem; }
+}
+
+/* An unconfirmed free trial (templates/scheduling/_my_trial_bar.html): amber so it reads as "do this now". */
+.confirm-alert {
+  display: flex; align-items: center; gap: .9rem; margin-bottom: 1.25rem; padding: .9rem 1.1rem;
+  background: #fdf0d2; border: 1px solid #ecc874; border-left: 6px solid var(--hard); border-radius: var(--radius);
+}
+.confirm-alert-text { flex: 1; display: flex; flex-direction: column; gap: .15rem; }
+.confirm-alert-text b { font-size: 1.05rem; color: var(--ink); }
+.confirm-alert-detail { color: var(--ink-soft); font-size: .92rem; }
+.confirm-alert-actions { flex: none; display: flex; gap: .5rem; align-items: center; }
+.confirm-alert-actions form { margin: 0; }
+@media (max-width: 560px) {
+  .confirm-alert { flex-wrap: wrap; gap: .7rem; padding: .8rem .9rem; }
+  .confirm-alert-text { flex-basis: 100%; }
+  .confirm-alert-detail { display: none; }
+  .confirm-alert-text b { font-size: 1rem; }
+  .confirm-alert-actions { flex: 1 1 100%; }
+  .confirm-alert-actions > * { flex: 1 1 0; }
+  .confirm-alert-actions .btn { width: 100%; }
+}
+@media (max-width: 379px) {
+  .confirm-alert { padding-left: .75rem; padding-right: .75rem; }
+  .confirm-alert-text b { font-size: .9rem; }
 }

@@ -5,6 +5,7 @@ single BookingSettings row, so two people grabbing the same time are handled
 one after the other and the second is told the time was just taken.
 """
 
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
@@ -105,6 +106,23 @@ class BookingService:
             else:  # the weekly cap counts confirmed trials, so it may have filled up meanwhile
                 self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
             return self._schedule(lesson)
+
+    def change_trial_email(self, lesson: Lesson, email: str) -> Lesson:
+        """A mistyped address: keep the time, move the booking to the new address and hold it
+        afresh. It gets a new private link, so the email sent to the wrong address stops working."""
+        with booking_lock() as config:
+            if not lesson.is_pending:
+                raise BookingError("This booking is already confirmed or cancelled.")
+            self._require_email_may_book(config, email)
+            self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
+            return self._rehold(lesson, email)
+
+    def _rehold(self, lesson, email):
+        Prospect.objects.filter(pk=lesson.prospect_id).update(email=email)
+        lesson.prospect.email = email
+        lesson.manage_token, lesson.hold_until = uuid.uuid4(), self.now + HOLD
+        lesson.save(update_fields=["manage_token", "hold_until"])
+        return lesson
 
     def _recheck_expired_hold(self, config, lesson):
         self._require_email_may_book(config, lesson.prospect.email)

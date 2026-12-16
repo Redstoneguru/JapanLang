@@ -1,12 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Your trial lesson{% endblock %}
+{% block title %}{% if lesson.is_pending %}Your trial isn't booked yet{% else %}Your trial lesson{% endif %}{% endblock %}
 {% block content %}
 <div class="narrow">
   {% if lesson.is_pending %}
-    <h1>Almost done: check your email</h1>
-    <p class="muted">We've sent a confirmation link to <b>{{ lesson.prospect.email }}</b>. Click it within {{ hold_minutes }} minutes to keep this time. Can't find it? Check your spam folder.</p>
-    <p class="muted">Typed the wrong address? <a href="{% url 'trial_cancel' lesson.manage_token %}">Cancel this booking</a> and book again with the right one.</p>
-  {% elif just_confirmed %}
+    {% include "scheduling/_trial_pending.html" %}
+  {% else %}
+  {% if just_confirmed %}
     <div class="booked-hero">
       <span class="booked-tick" aria-hidden="true">✓</span>
       <div>
@@ -29,15 +28,14 @@
       <a class="btn" href="{% url 'trial_calendar_file' lesson.manage_token %}">Add to my calendar</a>
       {% if changeable %}<a class="btn ghost" href="{% url 'trial_cancel' lesson.manage_token %}">Cancel</a>{% endif %}
     </div>
-    {% elif lesson.is_pending %}
-    <div class="lesson-actions"><a class="btn ghost" href="{% url 'trial_cancel' lesson.manage_token %}">Cancel this booking</a></div>
     {% endif %}
   </div>
 
   {% if lesson.is_scheduled %}
     {% include "scheduling/_trial_booked.html" %}
-  {% elif not lesson.is_pending %}
+  {% else %}
     <p><a class="btn primary" href="{% url 'trial_book' %}">Book another time</a></p>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}

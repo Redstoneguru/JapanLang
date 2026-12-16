@@ -37,6 +37,10 @@ class PickTimeForm(forms.Form):
         return clean_zone(self.cleaned_data.get("time_zone"))
 
 
+class ChangeEmailForm(forms.Form):
+    email = forms.EmailField(label="Your email address")
+
+
 class TrialBookingForm(PickTimeForm):
     name = forms.CharField(max_length=120)
     email = forms.EmailField(help_text="We'll email you a link to confirm, then the meeting link.")

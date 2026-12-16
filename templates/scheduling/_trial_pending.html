@@ -1,0 +1,36 @@
+{% load static %}
+{# A trial waiting for its email confirmation: make it plain it isn't booked yet, and what to do. #}
+<ol class="booking-steps" aria-label="Booking progress">
+  <li class="done">Pick a time</li>
+  <li class="current" aria-current="step">Confirm your email</li>
+  <li>Booked</li>
+</ol>
+
+<h1>Your trial isn't booked yet</h1>
+{% if email_unsent %}
+  <p class="pending-lead">We couldn't send the confirmation email to <b>{{ lesson.prospect.email }}</b>. Check the address is right{% if reply_to %}, or write to <a href="mailto:{{ reply_to }}">{{ reply_to }}</a> and we'll confirm it for you{% endif %}.</p>
+{% else %}
+  <p class="pending-lead">To book it, open the email we sent to <b>{{ lesson.prospect.email }}</b> and click <b>Confirm my lesson</b>.</p>
+{% endif %}
+
+<div class="pending-actions">
+  {% if inbox and not email_unsent %}<a class="btn primary" href="{{ inbox.url }}" target="_blank" rel="noopener">Open {{ inbox.name }}</a>{% endif %}
+  <form method="post" action="{% url 'trial_resend' lesson.manage_token %}">{% csrf_token %}
+    <button class="btn{% if not inbox or email_unsent %} primary{% endif %}" type="submit">{% if email_unsent %}Try sending again{% else %}Resend the email{% endif %}</button>
+  </form>
+  <a class="btn ghost" href="{% url 'trial_change_email' lesson.manage_token %}">Change email address</a>
+</div>
+
+<div class="lesson-card is-held">
+  <div class="lesson-when">
+    <span class="held-label">{% if hold_over %}Not confirmed yet{% else %}Held for you until {% include "scheduling/_time.html" with start=lesson.hold_until style="time" %} · not confirmed yet{% endif %}</span>
+    <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+    <span class="faint">{{ config.trial_minutes }}-minute free trial{% if tutor_name %} with {{ tutor_name }}{% endif %} · shown in your time zone (<span data-tz-name></span>)</span>
+  </div>
+</div>
+
+<p class="faint">{% if hold_over %}This time isn't held any more, but your link still works for up to {{ link_works_days }} days as long as nobody else books it.{% else %}After {{ hold_minutes }} minutes the time goes back on the calendar, but your link keeps working for {{ link_works_days }} days as long as nobody else books it.{% endif %}{% if not email_unsent %} Can't find the email? Check your spam folder.{% endif %}</p>
+<p class="faint">Changed your mind? <a href="{% url 'trial_cancel' lesson.manage_token %}">Cancel this booking</a>.</p>
+
+<span hidden data-trial-status="{% url 'trial_status' lesson.manage_token %}" data-booked-url="{% url 'trial_manage' lesson.manage_token %}?confirmed=1"></span>
+<script src="{% static 'js/trial_pending.js' %}"></script>

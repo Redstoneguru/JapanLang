@@ -49,7 +49,18 @@ def test_the_bar_shows_on_the_home_and_booking_pages(url):
 def test_an_unconfirmed_trial_asks_them_to_confirm():
     lesson = trial(status=Lesson.Status.PENDING)
     page = visited(lesson).get("/").content.decode()
-    assert "Almost there" in page and manage_link(lesson) in page
+    assert "Confirm your email to keep free trial" in page and manage_link(lesson) in page
+
+
+def test_an_unconfirmed_trial_offers_to_resend_the_email():
+    lesson = trial(status=Lesson.Status.PENDING)
+    page = visited(lesson).get("/").content.decode()
+    assert f'action="{reverse("trial_resend", args=[lesson.manage_token])}"' in page and "Resend email" in page
+
+
+def test_a_confirmed_trial_has_no_resend_button():
+    lesson = trial()
+    assert "Resend email" not in visited(lesson).get("/").content.decode()
 
 
 def test_other_browsers_see_nothing():

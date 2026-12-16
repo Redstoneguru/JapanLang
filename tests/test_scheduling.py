@@ -465,7 +465,7 @@ def test_prospect_books_and_manages_trial(hours, tutor, mailoutbox):
     res = trial_post(c, at(2, 16))
     lesson = Lesson.objects.get()
     assert res.url == f"/book/{lesson.manage_token}/" and lesson.is_pending
-    assert "check your email" in c.get(res.url).content.decode()
+    assert "booked yet" in c.get(res.url).content.decode()
     assert [m.subject for m in mailoutbox] == ["Please confirm your free trial lesson"]  # the tutor isn't told yet
     c.post(confirm_link(mailoutbox[0]))
     lesson.refresh_from_db()

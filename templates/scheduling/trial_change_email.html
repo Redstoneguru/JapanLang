@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Change your email address{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Change your email address</h1>
+  <p class="muted">We'll keep the same time for you and send a new confirmation link to the right address. The link we sent before will stop working.</p>
+  <div class="lesson-card is-held">
+    <div class="lesson-when">
+      <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+      <span class="faint">Shown in your time zone (<span data-tz-name></span>)</span>
+    </div>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <div class="row">
+      <button class="btn primary" type="submit">Send the link there</button>
+      <a class="btn ghost" href="{% url 'trial_manage' lesson.manage_token %}">Back</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

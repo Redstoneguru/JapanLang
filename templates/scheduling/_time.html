@@ -1,1 +1,1 @@
-<time data-local datetime="{{ start.isoformat }}"{% if end %} data-end="{{ end.isoformat }}"{% endif %}>{{ start|date:"D j M, H:i" }}{% if end %}–{{ end|date:"H:i" }}{% endif %}</time>
+<time data-local datetime="{{ start.isoformat }}"{% if end %} data-end="{{ end.isoformat }}"{% endif %}{% if style %} data-style="{{ style }}"{% endif %}>{% if style == "time" %}{{ start|date:"H:i" }}{% else %}{{ start|date:"D j M, H:i" }}{% if end %}–{{ end|date:"H:i" }}{% endif %}{% endif %}</time>

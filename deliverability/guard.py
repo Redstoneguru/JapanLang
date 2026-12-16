@@ -17,6 +17,7 @@ from .models import EmailProblem
 
 logger = logging.getLogger(__name__)
 PER_ADDRESS_PER_DAY = 5
+TOO_MANY_TO_ADDRESS = "too many to this address today"
 DAY = 24 * 60 * 60
 
 
@@ -44,7 +45,7 @@ class UnaskedEmailGuard:
         if EmailProblem.objects.filter(email=self.address).exists():
             return "bounced or complained before"
         if _count(per_address) >= PER_ADDRESS_PER_DAY:
-            return "too many to this address today"
+            return TOO_MANY_TO_ADDRESS
         return "daily limit reached" if _count(total) >= settings.UNASKED_EMAIL_DAILY_CAP else ""
 
     def allows(self) -> bool:

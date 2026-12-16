@@ -446,7 +446,7 @@ def test_signup_link_email_is_tagged(hours, tutor, mailoutbox):
 def test_a_pending_trial_offers_a_way_out_of_a_wrong_address(hours, mailoutbox):
     response = client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"},
                                  follow=True)
-    assert "Typed the wrong address?" in response.content.decode()
+    assert "Change email address" in response.content.decode()
 
 
 def test_a_confirmed_trial_says_reminders_come_48_hours_before(hours, mailoutbox):

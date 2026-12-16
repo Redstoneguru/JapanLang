@@ -6,21 +6,23 @@ from django.core.cache import cache
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.verification import confirm_signed_in_owner
 from config import bot_check
 from config.client_ip import client_ip
-from deliverability.guard import UnaskedEmailGuard
 from leads.tracking import booking_utm, count_visit
 
 from .booking import BookingError, BookingService
+from .confirmation_email import ConfirmationEmail
 from .emails import LessonMailer, tutor_name
 from .feed import single_lesson
 from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
 from .remembered_trial import remember_trial, remembered_trial
-from .trials import HOLD, lesson_for_code
+from .trials import CONFIRM_LINK_WORKS_FOR, HOLD, lesson_for_code
+from .webmail import inbox_for
 from .zones import remember_zone
 
 BOOKINGS_PER_HOUR = 5
@@ -57,9 +59,29 @@ def _after_booking(request, lesson):
     address is booked straight away instead."""
     if _owns_confirmed_email(request, lesson.prospect.email):
         return _confirm(request, lesson)
-    if UnaskedEmailGuard(lesson.prospect.email).allows():
-        LessonMailer(lesson).send("confirm", notify_tutor=False)
-    return redirect("trial_manage", token=lesson.manage_token)
+    return pending_page(request, lesson, ConfirmationEmail(lesson).send())
+
+
+RESEND_NOTICES = {
+    ConfirmationEmail.SENT: (messages.SUCCESS, "We've sent it again to {email}. It can take a minute or two to arrive."),
+    ConfirmationEmail.TOO_SOON: (messages.INFO, "We sent it to {email} less than a minute ago. "
+                                                "Give it a moment to arrive, and check your spam folder."),
+    ConfirmationEmail.TOO_MANY: (messages.WARNING, "We've already emailed {email} several times today, so we won't "
+                                                   "send another. The link in any of those emails will confirm your "
+                                                   "trial: check your inbox and spam folder."),
+}
+
+
+def pending_page(request, lesson, outcome: str, resent: bool = False):
+    """The "confirm your email" page, saying what happened to the email. It owns up when none
+    went out; "already emailed you" only makes sense after an earlier email to that address."""
+    url = reverse("trial_manage", args=[lesson.manage_token])
+    if outcome == ConfirmationEmail.BLOCKED or (outcome != ConfirmationEmail.SENT and not resent):
+        return redirect(url + "?unsent=1")
+    if resent:
+        level, text = RESEND_NOTICES[outcome]
+        messages.add_message(request, level, text.format(email=lesson.prospect.email))
+    return redirect(url)
 
 
 def _owns_confirmed_email(request, email: str) -> bool:
@@ -136,9 +158,17 @@ def trial_manage(request, token):
         "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": config,
         "hold_minutes": int(HOLD.total_seconds() // 60), "tutor_name": tutor_name(),
         "just_confirmed": lesson.is_scheduled and request.GET.get("confirmed") == "1",
+        **(_pending_context(request, lesson) if lesson.is_pending else {}),
     })
     remember_trial(response, lesson)  # the public pages can now show "You're booked"
     return response
+
+
+def _pending_context(request, lesson) -> dict:
+    return {
+        "email_unsent": request.GET.get("unsent") == "1", "inbox": inbox_for(lesson.prospect.email),
+        "hold_over": lesson.hold_until <= timezone.now(), "link_works_days": CONFIRM_LINK_WORKS_FOR.days,
+    }
 
 
 def trial_calendar_file(request, token):
