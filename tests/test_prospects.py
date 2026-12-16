@@ -159,13 +159,13 @@ def test_merging_records_keeps_the_latest_bookings_tags(hours, mailoutbox):
 
 def test_confirming_shows_the_booked_page(hours, tutor, mailoutbox):
     client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com",
-                                 "level": "kana", "goals": "Travel to Kyoto"})
+                                 "level": "kana"})
     c = client_for()
     res = c.post(link_path(mailoutbox[0], "/book/confirm/"))
     lesson = Lesson.objects.get()
     assert res.url == f"/book/{lesson.manage_token}/?confirmed=1"
     page = c.get(res.url).content.decode()
-    for text in ("You're booked!", "Add to my calendar", "Pick another time", "What happens next", "Travel to Kyoto"):
+    for text in ("You're booked!", "Add to my calendar", "Pick another time", "What happens next", "I know some hiragana or katakana"):
         assert text in page
     assert "You're booked!" not in c.get(f"/book/{lesson.manage_token}/").content.decode()
 
@@ -276,12 +276,12 @@ def test_conversion_moves_every_trial_and_the_time_zone(hours, tutor):
 # ---------- 6 & 7. the Prospects page and the booking questions ----------
 def test_booking_questions_are_saved_and_shown(hours, tutor, mailoutbox):
     client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com",
-                                 "level": "kana", "goals": "Travel", "preferred_times": "Evenings"})
+                                 "level": "kana", "heard_from": "A friend"})
     client_for().post(link_path(mailoutbox[0], "/book/confirm/"))
     prospect = Prospect.objects.get()
-    assert (prospect.level, prospect.goals, prospect.preferred_times) == ("kana", "Travel", "Evenings")
+    assert (prospect.level, prospect.heard_from) == ("kana", "A friend")
     to_tutor = next(m for m in mailoutbox if m.to == ["sensei@example.com"])
-    assert "Level: I know some hiragana or katakana" in to_tutor.body and "Goals: Travel" in to_tutor.body
+    assert "Level: I know some hiragana or katakana" in to_tutor.body
 
 
 def prospect_page(tutor, now=at(3, 9)):

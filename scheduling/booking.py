@@ -83,7 +83,7 @@ class BookingService:
     # --- prospects -----------------------------------------------------------
     def book_trial(self, start: datetime, details: dict) -> Lesson:
         """Hold a trial time until the prospect confirms their email. `details` are Prospect
-        fields (name, email, message, level, goals, preferred_times, heard_from, time_zone)."""
+        fields (name, email, level, heard_from, time_zone)."""
         with booking_lock() as config:
             self._require_email_may_book(config, details["email"])
             end = self._require_free(config, start, Lesson.Kind.TRIAL)

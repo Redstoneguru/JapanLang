@@ -1,4 +1,4 @@
-"""The free trial form: learners booking from the app aren't asked how they heard about us."""
+"""The free trial form: name, email and level only; where they came from rides along unseen."""
 
 import pytest
 
@@ -7,11 +7,16 @@ from scheduling.forms import TrialBookingForm
 DATA = {"start": "2027-03-02T16:00:00-08:00", "name": "Mia", "email": "mia@example.com", "heard_from": "A friend"}
 
 
-def test_visitors_are_asked():
-    assert "heard_from" in TrialBookingForm().fields
+def test_only_name_email_and_level_are_shown():
+    shown = [f.name for f in TrialBookingForm().visible_fields() if f.name != "website"]
+    assert shown == ["name", "email", "level"]
 
 
-def test_app_learners_are_not_asked():
+def test_where_they_came_from_is_hidden():
+    assert TrialBookingForm()["heard_from"].is_hidden
+
+
+def test_app_learners_carry_no_source_field():
     assert "heard_from" not in TrialBookingForm(from_app=True).fields
 
 
@@ -28,8 +33,8 @@ def test_app_learner_is_recorded_as_from_the_app():
 
 
 @pytest.mark.django_db
-def test_booking_page_hides_the_question_for_a_learner(client, django_user_model):
-    learner = django_user_model.objects.create_user("mia", email="mia@example.com", password="pw", role="learner")
-    assert "How did you hear about us" in client.get("/book/").content.decode()
-    client.force_login(learner)
-    assert "How did you hear about us" not in client.get("/book/").content.decode()
+def test_booking_page_keeps_the_source_but_asks_no_extra_questions(client):
+    page = client.get("/book/?from=Kana%20guide").content.decode()
+    assert 'value="Kana guide"' in page
+    for question in ("How did you hear about us", "What would you like to do", "Anything else"):
+        assert question not in page

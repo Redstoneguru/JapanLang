@@ -44,28 +44,16 @@ class TrialBookingForm(PickTimeForm):
         required=False, choices=[("", "Choose one (optional)")] + list(Prospect.Level.choices),
         label="Your Japanese so far",
     )
-    goals = forms.CharField(
-        required=False, max_length=1000, widget=forms.Textarea(attrs={"rows": 2}),
-        label="What would you like to do with Japanese? (optional)",
-        help_text="For example: travel, anime without subtitles, work, the JLPT, talking with family.",
-    )
-    preferred_times = forms.CharField(
-        required=False, max_length=200, label="When would regular lessons suit you? (optional)",
-        help_text="For example: weekday evenings, Saturday mornings.",
-    )
-    heard_from = forms.CharField(required=False, max_length=200, label="How did you hear about us? (optional)")
-    message = forms.CharField(
-        required=False, widget=forms.Textarea(attrs={"rows": 3}),
-        label="Anything else you'd like the tutor to know? (optional)",
-    )
+    # Not asked: filled in from ?from= by pages that link here (e.g. a free guide).
+    heard_from = forms.CharField(required=False, max_length=200, widget=forms.HiddenInput)
     # Hidden from people; bots tend to fill every field.
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
 
-    DETAILS = ("name", "email", "message", "level", "goals", "preferred_times", "heard_from", "time_zone")
+    DETAILS = ("name", "email", "level", "heard_from", "time_zone")
     FROM_THE_APP = "The flashcard app"
 
     def __init__(self, *args, from_app: bool = False, **kwargs):
-        """from_app: a logged-in learner, who obviously found us through the app, so isn't asked."""
+        """from_app: a logged-in learner, who obviously found us through the app."""
         super().__init__(*args, **kwargs)
         self.from_app = from_app
         if from_app:
