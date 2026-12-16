@@ -1,2 +1,2 @@
-{% comment %}A few open lesson times, in the reader's zone, as a list. Needs times, tz.{% endcomment %}{% load zone_names %}<ul style="margin:0 0 16px;padding:0 0 0 20px;">{% for t in times %}<li style="margin:0 0 4px;">{{ t|date:"l j F, H:i" }}</li>{% endfor %}</ul>
+{% comment %}A few open lesson times, in the reader's zone, as a list. Needs times, tz.{% endcomment %}{% load zone_names %}<ul style="margin:0 0 16px;padding:0 0 0 20px;">{% for t in times %}<li style="margin:0 0 4px;">{{ t|date:"l j F, g:i A" }}</li>{% endfor %}</ul>
 <p style="margin:-8px 0 16px;font-size:13px;color:#9b9186;">Times shown in {{ tz|zone_name }}.</p>

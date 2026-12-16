@@ -4,7 +4,7 @@
 <h1>Your weekly lessons have stopped</h1>
 <p>Hi {{ greeting_name }},</p>
 <p>These lessons are cancelled ({{ tz|zone_name }}):</p>
-<ul>{% for t in times %}<li>{{ t|date:"l j F, H:i" }}</li>{% endfor %}</ul>
+<ul>{% for t in times %}<li>{{ t|date:"l j F, g:i A" }}</li>{% endfor %}</ul>
 <p>If that's unexpected, or you'd like to book a lesson anyway, just reply to this email.</p>
 {% include "emails/_button.html" with url=lessons_url label="See my lessons" %}
 {% include "emails/_signature.html" %}

@@ -112,6 +112,11 @@ def test_the_follow_up_has_prices_times_the_link_and_the_recap(mailoutbox):
     assert "Thank you for taking a trial lesson with me." in body
 
 
+def test_the_follow_up_suggests_times_in_their_zone_on_a_12_hour_clock(mailoutbox):
+    send_due(had_trial(zone="America/New_York").end + timedelta(hours=2))
+    assert "Tuesday 2 March, 7:00 PM" in mailoutbox[0].body  # Tuesday 16:00 in LA
+
+
 def test_the_follow_up_suggests_no_times_in_the_middle_of_their_night(mailoutbox):
     send_due(had_trial().end + timedelta(hours=2))  # every open time is midnight to 4 AM in London
     assert "For example" not in mailoutbox[0].body

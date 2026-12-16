@@ -576,7 +576,7 @@ def test_a_lesson_far_enough_ahead_says_until_when_it_can_change(student):
     mailer = LessonMailer(lesson, NOW)
     msg = mailer.to_attendee("booked")
     deadline = in_zone(lesson.start - timedelta(hours=24), mailer.attendee_zone())
-    assert f"until {deadline:%A} {deadline.day} {deadline:%B, %H:%M}" in msg.body and "/lessons/" in msg.body
+    assert f"until {deadline:%A} {deadline.day} {deadline:%B}, {deadline.hour % 12 or 12}:{deadline:%M %p}" in msg.body and "/lessons/" in msg.body
     assert "too close" not in msg.body and "View or change your booking" in msg.alternatives[0][0]
 
 
@@ -700,7 +700,7 @@ def test_emails_use_each_readers_zone(hours, tutor, student, mailoutbox):
     client_for(student).post("/lessons/book/", {"start": at(2, 16).isoformat()})
     to_student = next(m for m in mailoutbox if m.to == ["aiko@example.com"])
     to_tutor = next(m for m in mailoutbox if m.to == ["sensei@example.com"])
-    assert "Wednesday 3 March 2027, 09:00" in to_student.body and "(Tokyo)" in to_student.body
+    assert "Wednesday 3 March 2027, 9:00 AM" in to_student.body and "(Tokyo)" in to_student.body
     assert "Tuesday 2 March 2027, 16:00" in to_tutor.body and "Their time: Wednesday 09:00 (Tokyo)" in to_tutor.body
 
 

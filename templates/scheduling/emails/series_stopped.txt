@@ -2,7 +2,7 @@
 
 Your weekly lessons have stopped, so these lessons are cancelled ({{ tz|zone_name }}):
 {% for t in times %}
-- {{ t|date:"l j F, H:i" }}{% endfor %}
+- {{ t|date:"l j F, g:i A" }}{% endfor %}
 
 If that's unexpected, or you'd like to book a lesson anyway, just reply to this email. Your lessons page:
 {{ lessons_url }}

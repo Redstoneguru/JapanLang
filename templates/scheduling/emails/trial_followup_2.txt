@@ -6,7 +6,7 @@ If you're ready to start, you can choose a time for your first lesson here:
 {{ pick_url }}
 {% if times %}
 A few open times ({{ tz|zone_name }}):
-{% for t in times %}- {{ t|date:"l j F, H:i" }}
+{% for t in times %}- {{ t|date:"l j F, g:i A" }}
 {% endfor %}{% endif %}
 If you have any questions at all, just reply to this email.
 

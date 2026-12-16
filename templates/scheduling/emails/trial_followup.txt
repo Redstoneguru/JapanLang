@@ -12,7 +12,7 @@ You can choose the time of your first lesson yourself. This page shows every ope
 {{ pick_url }}
 {% if times %}
 For example, these times are open in the next few days ({{ tz|zone_name }}):
-{% for t in times %}- {{ t|date:"l j F, H:i" }}
+{% for t in times %}- {{ t|date:"l j F, g:i A" }}
 {% endfor %}{% endif %}
 If you have any questions, or none of the times suit you, just reply to this email.
 

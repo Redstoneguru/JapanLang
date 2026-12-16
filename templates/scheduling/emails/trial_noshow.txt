@@ -1,6 +1,6 @@
 {% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-It looks like we missed each other for your free trial lesson on {{ start|date:"l j F, H:i" }} ({{ tz|zone_name }}). No problem at all: these things happen.
+It looks like we missed each other for your free trial lesson on {{ start|date:"l j F, g:i A" }} ({{ tz|zone_name }}). No problem at all: these things happen.
 
 If you'd still like to try a lesson, you're very welcome to choose a new time here:
 {{ book_url }}

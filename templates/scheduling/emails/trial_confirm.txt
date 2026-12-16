@@ -4,7 +4,7 @@ Thank you for booking a free trial lesson. Please confirm your booking with the 
 
 {{ confirm_url }}
 
-When: {{ start|date:"l j F Y, H:i" }}–{{ end|date:"H:i" }} ({{ tz|zone_name }})
+When: {{ start|date:"l j F Y, g:i A" }}–{{ end|date:"g:i A" }} ({{ tz|zone_name }})
 
 I'll hold this time for you for 30 minutes. After that it goes back on the calendar, but the link keeps working for two days, as long as nobody else has booked the time in the meantime.
 

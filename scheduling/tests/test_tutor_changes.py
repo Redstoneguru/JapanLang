@@ -56,7 +56,7 @@ def test_starting_weekly_lessons_emails_the_student(tutor, kai, mailoutbox):
     data = {"student": kai.pk, "weekday": 1, "start_time": "17:00", "starts_on": "2027-03-01"}
     as_user(tutor).post(reverse("series_add"), data)
     email = next(m for m in mailoutbox if m.subject == "Your weekly Japanese lessons")
-    assert email.to == ["kai@example.com"] and "Wednesday 3 March, 01:00" in email.body  # Tue 17:00 LA, in London
+    assert email.to == ["kai@example.com"] and "Wednesday 3 March, 1:00 AM" in email.body  # Tue 17:00 LA, in London
 
 
 def test_stopping_weekly_lessons_emails_the_cancelled_dates(tutor, kai, mailoutbox):
@@ -64,7 +64,7 @@ def test_stopping_weekly_lessons_emails_the_cancelled_dates(tutor, kai, mailoutb
     SeriesExtender(BookingSettings.load(), NOW).extend(series)
     as_user(tutor).post(reverse("series_stop", args=[series.pk]))
     email = next(m for m in mailoutbox if m.subject == "Your weekly lessons have stopped")
-    assert "Wednesday 3 March, 01:00" in email.body and Lesson.objects.scheduled().count() == 0
+    assert "Wednesday 3 March, 1:00 AM" in email.body and Lesson.objects.scheduled().count() == 0
 
 
 def test_no_stop_email_when_nothing_was_cancelled(tutor, kai, mailoutbox):
