@@ -1,0 +1,53 @@
+# Flow recommendations
+
+Suggestions for improving the site's user flows, especially for new visitors. They come from walking every flow end to end while capturing the user-flow screenshots on 2026-12-16 (see `~/JapanLang-user-flows/`). The screenshots predate that day's later commits, so a few points may already be handled.
+
+**Do first:** 2 and 5. They act at the moments a new person is most likely to leave or feel pushed. (1 is done.)
+
+## New-user flows
+
+### 1. Shorten the trial booking pop-up (done)
+On a phone the pop-up had 7 fields: name, email, level, goals, good times, how you heard about us, and a message. The form scrolled inside the window, so "Book my free trial" sat below questions most people won't answer.
+
+- Done: it now asks only for name, email and level. Where the visitor came from is still recorded from `?from=` links, without asking.
+- Decided against asking goals, good times and the message on the "You're booked!" page afterwards, so they aren't collected anywhere now.
+
+### 2. Give people something to do after booking a trial
+"You're booked!" offers the calendar button, change, cancel and "what happens next", but no next step. The warmest leads sit idle for days until the trial.
+
+- Add a "Start learning hiragana before your lesson" link into Start free.
+- It keeps them engaged and gives you a learner account tied to the prospect.
+
+### 3. Let "Start free" skip the deck picker
+Hiragana is already ticked and most beginners keep it, so the picker is an extra screen before the first card.
+
+- Start the cards right away, with a small "Change decks" link above the first card.
+
+### 4. Merge the two banners after direct sign-up
+Signing up from `/start/account/` lands on the first card under two stacked banners: "Please confirm your email" and "Welcome! Your decks are ready". On a phone they push the card down.
+
+- Use one line instead, for example: "Welcome! Your decks are ready. We sent a confirmation link to …".
+
+### 5. Hold the trial invitation until after a first session
+Right after confirming their email, a new learner's home already shows "Want to say these words out loud? Try a short free lesson." They haven't studied yet, so it reads as a pitch.
+
+- Show it from the second visit, or after the first finished session.
+- Keep the existing limit of one invitation a day.
+
+### 6. Make the home page emphasize New on day one
+New learners always see Review at 0 with "all caught up", taking half the main area on their first day.
+
+- Until a learner has reviews, let the New button lead and keep Review small.
+
+### 7. Keep each visitor to one identity
+Someone can request a guide, book a trial and do Start free, and end up as three separate records: a lead, a prospect and a learner. These only come together after the first paid lesson.
+
+- The trial form already fills in a logged-in learner's name and email. Add the reverse: the trial confirmation offers "Set a password to keep your lessons and flashcards in one place."
+
+## Smaller things
+
+- **Cancelling a lesson uses the browser's built-in confirm box,** while cancelling a trial has its own page. A styled confirm step would match and is kinder on phones.
+
+## Left out on purpose
+
+Payment at the first lesson and email follow-ups for guide leads are both on hold (see `planning.md`), so they aren't covered here.
