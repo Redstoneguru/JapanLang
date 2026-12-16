@@ -17,6 +17,7 @@ from .booking import BookingError, BookingService
 from .confirmation_email import ConfirmationEmail
 from .emails import LessonMailer, tutor_name
 from .feed import single_lesson
+from .head_start import HeadStart
 from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
@@ -153,15 +154,19 @@ def _booked(lesson):
 
 def trial_manage(request, token):
     lesson = _trial(token)
-    config = BookingSettings.load()
-    response = render(request, "scheduling/trial_manage.html", {
-        "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": config,
-        "hold_minutes": int(HOLD.total_seconds() // 60), "tutor_name": tutor_name(),
-        "just_confirmed": lesson.is_scheduled and request.GET.get("confirmed") == "1",
-        **(_pending_context(request, lesson) if lesson.is_pending else {}),
-    })
+    response = render(request, "scheduling/trial_manage.html", _manage_context(request, lesson))
     remember_trial(response, lesson)  # the public pages can now show "You're booked"
     return response
+
+
+def _manage_context(request, lesson) -> dict:
+    return {
+        "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": BookingSettings.load(),
+        "hold_minutes": int(HOLD.total_seconds() // 60), "tutor_name": tutor_name(),
+        "just_confirmed": lesson.is_scheduled and request.GET.get("confirmed") == "1",
+        "head_start": HeadStart(request, lesson),
+        **(_pending_context(request, lesson) if lesson.is_pending else {}),
+    }
 
 
 def _pending_context(request, lesson) -> dict:

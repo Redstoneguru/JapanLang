@@ -32,6 +32,7 @@
   </div>
 
   {% if lesson.is_scheduled %}
+    {% if head_start.shown %}{% include "scheduling/_head_start.html" %}{% endif %}
     {% include "scheduling/_trial_booked.html" %}
   {% else %}
     <p><a class="btn primary" href="{% url 'trial_book' %}">Book another time</a></p>
