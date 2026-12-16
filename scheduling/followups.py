@@ -20,6 +20,7 @@ from .models import BookingSettings, Lesson, Prospect
 from .zones import in_zone
 
 TIMES_TO_SUGGEST = 3
+SOCIABLE_HOURS = range(8, 21)  # suggest starts from 8 AM to 8:59 PM in their own time zone
 FOLLOWUP_EVENTS = {"followup", "followup-2", "followup-3", "noshow"}
 
 
@@ -43,12 +44,13 @@ def first_lesson_url(trial: Lesson) -> str:
 
 
 def suggested_times(zone_name: str, now: datetime | None = None) -> list[datetime]:
-    """The first open lesson time on each of the next few days, in their time zone."""
+    """The first open lesson time on each of the next few days, in their time zone, skipping
+    times that would be in the middle of their night (none, if every open time is)."""
     config = BookingSettings.load()
     picked, days = [], set()
     for start in SlotFinder(config, now).slots(config.lesson_minutes):
         local = in_zone(start, zone_name)
-        if local.date() not in days:
+        if local.hour in SOCIABLE_HOURS and local.date() not in days:
             picked.append(local)
             days.add(local.date())
         if len(picked) == TIMES_TO_SUGGEST:

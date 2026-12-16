@@ -63,7 +63,7 @@ TRIAL_EMAILS = [
     ("reminder", "Two-day reminder", "About 48 hours before the trial, while it can still be changed (by the reminder "
                                      "job, which runs every 15 minutes). Not sent for a trial booked less than 48 hours ahead."),
     ("soon", "One-hour reminder", "About an hour before the trial."),
-    ("followup", "Follow-up", "2 hours after the trial: your prices, a few open times and a link to pick a first lesson. "
+    ("followup", "Follow-up", "2 hours after you mark the trial \"Attended\" (or a day after it, if you don't mark it): your prices, a few open times and a link to pick a first lesson. "
                               "Includes your recap line if you've written one on their prospect page."),
     ("followup-2", "Day-3 follow-up", "3 days after the trial, unless they've booked a lesson, replied (you ticked "
                                       "\"pause\"), or you've marked them a no-show or not a fit."),

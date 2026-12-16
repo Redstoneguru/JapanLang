@@ -1,7 +1,8 @@
 """Emails sent on a timer (by the send_lesson_reminders job): a reminder about 48 hours
 before each lesson (while it can still be changed), a one-hour reminder, and the emails after a trial.
 
-After a trial: a follow-up 2 hours later, then on day 3 and day 10, each with the prices
+After a trial: a follow-up 2 hours after the tutor marks it attended (or a day after it,
+if they never mark it, so a no-show marked late isn't thanked for coming), then on day 3 and day 10, each with the prices
 and a link to pick a first lesson. They stop as soon as the prospect is still deciding no
 longer: they became a student, were marked a no-show or not a fit, booked a lesson or
 another trial, or the tutor ticked "Replied, pause follow-ups". Someone marked as a
@@ -19,6 +20,7 @@ from .models import REMIND_BEFORE, Lesson, Prospect
 
 SOON_WITHIN = timedelta(hours=1)
 FOLLOW_UP_AFTER = timedelta(hours=2)
+UNMARKED_AFTER = timedelta(days=1)  # the tutor hasn't said whether they came
 SECOND_AFTER, THIRD_AFTER = timedelta(days=3), timedelta(days=10)
 SEND_WITHIN = timedelta(days=7)  # skip an email that's over a week late (e.g. old trials on first deploy)
 NO_FOLLOW_UP = [Prospect.Status.NO_SHOW, Prospect.Status.NOT_A_FIT, Prospect.Status.STUDENT]
@@ -65,7 +67,10 @@ def still_deciding(trials):
 
 
 def follow_ups(now: datetime):
-    return still_deciding(_trials_ended(now, FOLLOW_UP_AFTER).filter(followup_sent_at__isnull=True))
+    """The first follow-up: soon after a trial marked attended, a day after one left unmarked."""
+    attended = _trials_ended(now, FOLLOW_UP_AFTER).filter(prospect__status=Prospect.Status.ATTENDED)
+    unmarked = _trials_ended(now, UNMARKED_AFTER).filter(prospect__status=Prospect.Status.NEW)
+    return still_deciding((attended | unmarked).filter(followup_sent_at__isnull=True))
 
 
 def second_follow_ups(now: datetime):

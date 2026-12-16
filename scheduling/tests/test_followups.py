@@ -1,4 +1,5 @@
-"""After a free trial: three follow-up emails (2 hours, 3 days, 10 days) that stop once the
+"""After a free trial: three follow-up emails (2 hours after it's marked attended, or a day
+after an unmarked trial; then 3 days, 10 days) that stop once the
 prospect moves on, a no-show email, and a private page to pick a first lesson.
 
 The clock is fixed at Monday 1 March 2027, 09:00 in Los Angeles. Open hours are
@@ -42,10 +43,12 @@ def fixed_clock(settings):
         yield
 
 
-def had_trial(hours_ago=1, email="mia@example.com", **prospect) -> Lesson:
-    """A confirmed trial that ended `hours_ago` hours before NOW."""
+def had_trial(hours_ago=1, email="mia@example.com", zone="Europe/London", **prospect) -> Lesson:
+    """A confirmed trial that ended `hours_ago` hours before NOW, marked attended unless a
+    status is given."""
     end = NOW - timedelta(hours=hours_ago)
-    person = Prospect.objects.create(name="Mia", email=email, time_zone="Europe/London", **prospect)
+    prospect.setdefault("status", Prospect.Status.ATTENDED)
+    person = Prospect.objects.create(name="Mia", email=email, time_zone=zone, **prospect)
     return Lesson.objects.create(start=end - timedelta(minutes=15), end=end, kind=Lesson.Kind.TRIAL, prospect=person)
 
 
@@ -106,7 +109,28 @@ def test_the_follow_up_has_prices_times_the_link_and_the_recap(mailoutbox):
     assert "$50" in body and "$180" in body and "per 30 minutes" not in body
     assert reverse("first_lesson", args=[trial.manage_token]) in body
     assert "We read your first sentence in hiragana!" in body
-    assert "Wednesday 3 March, 00:00" in body  # Tuesday 16:00 in LA, written in their London time
+    assert "Thank you for taking a trial lesson with me." in body
+
+
+def test_the_follow_up_suggests_no_times_in_the_middle_of_their_night(mailoutbox):
+    send_due(had_trial().end + timedelta(hours=2))  # every open time is midnight to 4 AM in London
+    assert "For example" not in mailoutbox[0].body
+
+
+def test_an_unmarked_trial_is_followed_up_a_day_later(mailoutbox):
+    trial = had_trial(status=Prospect.Status.NEW)
+    send_due(trial.end + timedelta(hours=23))
+    assert subjects(mailoutbox) == []
+    send_due(trial.end + timedelta(days=1))
+    assert subjects(mailoutbox) == [FIRST]
+
+
+def test_a_no_show_marked_hours_later_is_never_thanked(mailoutbox):
+    trial = had_trial(status=Prospect.Status.NEW)
+    send_due(trial.end + timedelta(hours=6))
+    Prospect.objects.update(status=Prospect.Status.NO_SHOW)
+    run_sequence(trial)
+    assert subjects(mailoutbox) == [MISSED]
 
 
 def test_the_follow_up_goes_out_without_a_recap(mailoutbox):
@@ -117,7 +141,11 @@ def test_the_follow_up_goes_out_without_a_recap(mailoutbox):
 def test_suggested_times_are_one_per_day_in_their_zone():
     times = suggested_times("Asia/Tokyo")
     assert len(times) == 3 and len({t.date() for t in times}) == 3
-    assert all(t.tzinfo.key == "Asia/Tokyo" for t in times)
+    assert all(t.tzinfo.key == "Asia/Tokyo" and 8 <= t.hour < 21 for t in times)
+
+
+def test_suggested_times_skip_their_night():
+    assert suggested_times("Europe/London") == []  # LA 16:00–20:00 is midnight to 4 AM there
 
 
 # ---------- picking a first lesson ----------

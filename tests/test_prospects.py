@@ -336,6 +336,7 @@ def subjects(mailoutbox):
 
 def test_follow_up_two_hours_after_the_trial(hours, mailoutbox):
     lesson = confirmed(at(2, 16))
+    Prospect.objects.update(status=Prospect.Status.ATTENDED)
     send_due(lesson.end + timedelta(hours=1))
     assert "Thanks for your trial lesson" not in subjects(mailoutbox)
     send_due(lesson.end + timedelta(hours=2))

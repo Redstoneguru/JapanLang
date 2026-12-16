@@ -1,6 +1,6 @@
 {% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
 
-Thank you for taking a trial lesson today. I hope you enjoyed it.
+Thank you for taking a trial lesson with me. I hope you enjoyed it.
 {% if recap %}
 {{ recap }}
 {% endif %}
