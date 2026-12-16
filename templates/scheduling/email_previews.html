@@ -29,7 +29,7 @@
               {% if msg.attachments %}<dt>Attached</dt><dd>{% for a in msg.attachments %}{{ a.0 }} (adds it to their calendar){% endfor %}</dd>{% endif %}
             </dl>
             {% with html=msg|html_version %}{% if html %}
-            <iframe class="email-html" sandbox srcdoc="{{ html }}" title="{{ msg.subject }}" loading="lazy"></iframe>
+            <iframe class="email-html" sandbox srcdoc="{{ html|force_escape }}" title="{{ msg.subject }}" loading="lazy"></iframe>
             <details class="email-text"><summary class="faint">Plain-text version (for email apps that don't show HTML)</summary>
               <pre class="email-body">{{ msg.body }}</pre>
             </details>

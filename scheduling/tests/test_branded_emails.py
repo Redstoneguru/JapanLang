@@ -87,3 +87,11 @@ def test_preview_page_shows_the_html_and_the_plain_text():
     client.force_login(tutor)
     page = client.get(reverse("email_previews")).content.decode()
     assert 'class="email-html" sandbox srcdoc=' in page and "Plain-text version" in page
+
+
+def test_preview_html_is_escaped_so_the_whole_email_shows():
+    tutor = get_user_model().objects.create_user("sensei", "sensei@example.com", "pw", role="tutor")
+    client = Client()
+    client.force_login(tutor)
+    page = client.get(reverse("email_previews")).content.decode()
+    assert 'srcdoc="&lt;!DOCTYPE html&gt;' in page and 'srcdoc="<!DOCTYPE' not in page
