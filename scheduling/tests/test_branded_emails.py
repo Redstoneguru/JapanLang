@@ -95,3 +95,15 @@ def test_preview_html_is_escaped_so_the_whole_email_shows():
     client.force_login(tutor)
     page = client.get(reverse("email_previews")).content.decode()
     assert 'srcdoc="&lt;!DOCTYPE html&gt;' in page and 'srcdoc="<!DOCTYPE' not in page
+
+
+def test_the_lesson_time_is_as_big_and_bold_as_the_date():
+    html = html_part(PreviewMailer(sample_trial()).to_attendee("booked"))
+    date, time = [part.split("</b>")[0] for part in html.split('class="lesson-when" style="font-size:18px;">')[1:3]]
+    assert any(day in date for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"))
+    assert time.endswith(("AM", "PM")) and "–" in time
+
+
+def test_lesson_details_text_is_never_smaller_than_the_body():
+    html = html_part(PreviewMailer(sample_trial()).to_tutor("booked"))
+    assert "font-size:15px" not in html

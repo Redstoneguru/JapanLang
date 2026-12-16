@@ -6,7 +6,7 @@
 {% if event == "cancelled" %}{% include "emails/_lesson_details.html" with hide_link=True %}{% else %}{% include "emails/_lesson_details.html" %}{% endif %}
 {% if their_start %}<p style="margin-top:-8px;font-size:14px;color:#6b6258;">Their time: {{ their_start|date:"l H:i" }} ({{ their_tz|zone_name }})</p>{% endif %}
 {% if lesson.prospect %}{% with p=lesson.prospect %}{% if p.level or p.goals or p.preferred_times or p.heard_from %}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;font-size:15px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;font-size:16px;">
 {% if p.level %}<tr><td style="padding:4px 12px 4px 0;color:#6b6258;white-space:nowrap;vertical-align:top;">Level</td><td style="padding:4px 0;">{{ p.get_level_display }}</td></tr>{% endif %}
 {% if p.goals %}<tr><td style="padding:4px 12px 4px 0;color:#6b6258;white-space:nowrap;vertical-align:top;">Goals</td><td style="padding:4px 0;">{{ p.goals }}</td></tr>{% endif %}
 {% if p.preferred_times %}<tr><td style="padding:4px 12px 4px 0;color:#6b6258;white-space:nowrap;vertical-align:top;">Preferred times</td><td style="padding:4px 0;">{{ p.preferred_times }}</td></tr>{% endif %}
