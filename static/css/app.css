@@ -510,7 +510,8 @@ label.check input { width: auto; margin-top: .2rem; }
 .trial-section h2 { margin-top: 0; }
 .head-start { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; border-color: var(--accent); }
 .head-start p { margin-bottom: 0; }
-.head-start-actions { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
+.head-start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.head-start-actions > .is-first { order: -1; }
 .trial-section p:last-child { margin-bottom: 0; }
 .steps, .ready-list { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; }
 .steps li::marker { color: var(--accent); font-weight: 700; }

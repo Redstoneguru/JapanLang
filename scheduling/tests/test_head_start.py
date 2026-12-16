@@ -1,5 +1,6 @@
 """The "Get a head start before your lesson" card on a booked trial's page."""
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -61,25 +62,40 @@ def test_a_trial_waiting_for_confirmation_does_not_show_the_card(client, hiragan
     assert CARD not in page(client, trial(Lesson.Status.PENDING), query="")
 
 
-def test_a_complete_beginner_can_still_see_every_deck(client, hiragana):
-    html = page(client, trial(level=Prospect.Level.NONE))
-    assert "Already know Hiragana? See all decks" in html
-    assert f'href="{reverse("deck_picker")}"' in html
+def primary_button(html) -> str:
+    """Which head-start button is the primary one: "learn" or "all"."""
+    found = re.findall(r'class="btn primary[^"]*"[^>]*data-head-start="(\w+)"', html)
+    assert len(found) == 1, found
+    return found[0]
+
+
+@pytest.mark.parametrize("level", ["", Prospect.Level.NONE])
+def test_a_complete_beginner_starts_learning_first_and_can_see_all_decks(client, hiragana, level):
+    html = page(client, trial(level=level))
+    assert primary_button(html) == "learn"
+    assert "Start learning Hiragana" in html and "See all decks" in html
+    assert f'href="{reverse("deck_picker")}"' in html and "Learn your first Hiragana characters" in html
 
 
 @pytest.mark.parametrize("level", [Prospect.Level.KANA, Prospect.Level.BEGINNER, Prospect.Level.ADVANCED])
-def test_someone_past_hiragana_chooses_from_every_deck(client, hiragana, level):
+def test_someone_past_hiragana_sees_all_decks_first_and_can_still_start_hiragana(client, hiragana, level):
     html = page(client, trial(level=level))
-    assert CARD in html and "Choose your flashcards" in html
-    assert 'name="decks"' not in html and f'href="{reverse("deck_picker")}"' in html
+    assert primary_button(html) == "all" and 'class="btn primary is-first"' in html
+    assert f'name="decks" value="{hiragana.pk}"' in html and "Start learning Hiragana" in html
+    assert "vocabulary, phrases, kana and more" in html
 
 
-def test_without_a_default_deck_the_card_opens_the_deck_picker(client):
+def test_without_a_default_deck_only_see_all_decks_shows(client):
     html = page(client, trial())
-    assert "Choose your flashcards" in html and 'name="decks"' not in html
+    assert primary_button(html) == "all" and 'name="decks"' not in html and "Start learning" not in html
+
+
+@pytest.mark.parametrize("level, learn_first", [("", True), (Prospect.Level.NONE, True), (Prospect.Level.KANA, False)])
+def test_start_learning_first_follows_the_level(rf, level, learn_first):
+    assert HeadStart(rf.get("/"), trial(level=level)).start_learning_first is learn_first
 
 
 def test_a_trial_without_a_prospect_counts_as_starting_from_scratch(rf, hiragana):
     lesson = trial()
     lesson.prospect = None
-    assert HeadStart(rf.get("/"), lesson).decks == [hiragana]
+    assert HeadStart(rf.get("/"), lesson).start_learning_first and HeadStart(rf.get("/"), lesson).decks == [hiragana]

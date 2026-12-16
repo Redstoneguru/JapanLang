@@ -1,9 +1,10 @@
-{# Something to do between booking and the trial: the free flashcards. #}
-{% with decks=head_start.decks %}
+{# Something to do between booking and the trial: the free flashcards. The primary #}
+{# button depends on their level (scheduling/head_start.py); it's always shown first. #}
+{% with decks=head_start.decks learn_first=head_start.start_learning_first %}
 <section class="panel trial-section head-start">
   <div>
     <h2>Get a head start before your lesson</h2>
-    {% if decks %}
+    {% if decks and learn_first %}
       <p class="muted">Learn your first {{ decks|join:", " }} characters with free flashcards. It takes a few minutes, and no account is needed to try.</p>
     {% else %}
       <p class="muted">Practise with free flashcards: vocabulary, phrases, kana and more. It takes a few minutes, and no account is needed to try.</p>
@@ -11,14 +12,12 @@
   </div>
   <div class="head-start-actions">
     {% if decks %}
-      <form method="post" action="{% url 'deck_picker' %}">{% csrf_token %}
+      <form method="post" action="{% url 'deck_picker' %}"{% if learn_first %} class="is-first"{% endif %}>{% csrf_token %}
         {% for deck in decks %}<input type="hidden" name="decks" value="{{ deck.pk }}">{% endfor %}
-        <button class="btn primary" type="submit">Start free flashcards →</button>
+        <button class="btn{% if learn_first %} primary{% endif %}" type="submit" data-head-start="learn">Start learning {{ decks|join:", " }}{% if learn_first %} →{% endif %}</button>
       </form>
-      <a class="faint" href="{% url 'deck_picker' %}">Already know {{ decks|join:", " }}? See all decks</a>
-    {% else %}
-      <a class="btn primary" href="{% url 'deck_picker' %}">Choose your flashcards →</a>
     {% endif %}
+    <a class="btn{% if not decks or not learn_first %} primary is-first{% endif %}" href="{% url 'deck_picker' %}" data-head-start="all">See all decks{% if not decks or not learn_first %} →{% endif %}</a>
   </div>
 </section>
 {% endwith %}

@@ -1,9 +1,10 @@
 """The "Get a head start before your lesson" card on a booked trial's page.
 
-Complete beginners are sent straight to the first cards of the default deck (Hiragana),
-with a link to every deck in case they already know it. Anyone who told us they know some
-kana or more goes to the deck picker instead. Visitors who are logged in already have
-their decks, so they don't get the card.
+Two buttons: "Start learning" goes straight to the first cards of the default deck
+(Hiragana), and "See all decks" opens the deck picker. Which one is the primary button
+depends on the level they gave when booking: complete beginners (or no answer) start
+learning; anyone who knows some kana or more sees all decks. Visitors who are logged in
+already have their decks, so they don't get the card.
 """
 
 from flashcards.models import Deck
@@ -23,10 +24,13 @@ class HeadStart:
 
     @property
     def decks(self) -> list[Deck]:
-        """The decks the button starts them on; none means "choose from the deck picker"."""
-        if self._level() not in STARTS_FROM_SCRATCH:
-            return []
+        """The decks "Start learning" starts them on; none means only "See all decks" shows."""
         return list(Deck.objects.filter(is_library=True, is_default=True))
+
+    @property
+    def start_learning_first(self) -> bool:
+        """Whether "Start learning" is the primary button (otherwise "See all decks" is)."""
+        return self._level() in STARTS_FROM_SCRATCH
 
     def _level(self) -> str:
         prospect = self.lesson.prospect
