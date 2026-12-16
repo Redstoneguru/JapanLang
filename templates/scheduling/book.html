@@ -17,6 +17,6 @@
 {% else %}
   {% include "scheduling/_picker.html" with button_label="Book this lesson" dialog_title="Book this lesson?" %}
 {% endif %}
-<p class="faint">Lessons can be changed or cancelled up to {{ config.notice_hours }} hours before they start.</p>
+<p class="faint">Lessons can be changed or cancelled up to {{ config.notice_hours }} hour{{ config.notice_hours|pluralize }} before they start.</p>
 {% endblock %}
 {% block scripts %}{% include "scheduling/_picker_script.html" %}{% endblock %}

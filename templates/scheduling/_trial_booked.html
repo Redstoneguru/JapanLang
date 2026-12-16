@@ -2,10 +2,10 @@
 <section class="panel trial-section">
   <h2>Need a different time?</h2>
   {% if changeable %}
-    <p class="muted">No problem. You can move your trial up to {{ config.notice_hours }} hours before it starts.</p>
+    <p class="muted">No problem. You can move your trial up to {{ config.notice_hours }} hour{{ config.notice_hours|pluralize }} before it starts.</p>
     <a class="btn" href="{% url 'trial_change' lesson.manage_token %}">Pick another time</a>
   {% else %}
-    <p class="muted">It's less than {{ config.notice_hours }} hours away, so it can't be changed online any more. Just {% include "_contact.html" %} and we'll sort it out.</p>
+    <p class="muted">It's less than {{ config.notice_hours }} hour{{ config.notice_hours|pluralize }} away, so it can't be changed online any more. Just {% include "_contact.html" %} and we'll sort it out.</p>
   {% endif %}
 </section>
 
