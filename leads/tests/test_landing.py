@@ -66,6 +66,12 @@ def test_the_header_offers_a_free_trial_to_visitors(client):
     assert f'{reverse("trial_book")}?from=Site%20header' in page
 
 
+def test_the_visitor_header_marks_what_phones_can_drop(client):
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    assert 'class="userbox guest"' in page and 'class="guest-start"' in page
+    assert 'Free trial<span class="wide-only"> lesson</span>' in page
+
+
 def test_check_your_inbox_offers_flashcards_before_the_trial(client):
     page = client.get(reverse("guide_sent", args=[SLUG])).content.decode()
     assert page.index("try the free flashcards") < page.index("Or go straight to a free lesson")
