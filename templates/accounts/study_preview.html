@@ -14,7 +14,7 @@
 {% endif %}
 
 {# Open in the HTML so it works without scripts; with scripts it opens after the last card. #}
-<dialog class="modal" data-signup-dialog open aria-labelledby="signup-title"{% if form.errors %} data-has-errors{% endif %}>
+<dialog class="modal" data-signup-dialog open tabindex="-1" aria-labelledby="signup-title"{% if form.errors %} data-has-errors{% endif %}>
   <div class="modal-body">
     <div class="modal-head">
       <h2 id="signup-title">
