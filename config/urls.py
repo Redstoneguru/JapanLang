@@ -6,6 +6,7 @@ from rest_framework.routers import DefaultRouter
 
 from accounts import views as accounts
 from accounts.login_limits import LimitedAdminLoginForm, LimitedLoginForm
+from accounts.logout import ForgetfulLogoutView
 from accounts import views_confirmation as confirmation
 from accounts.password_reset import TaggedPasswordResetForm
 from accounts.verification import ConfirmingSetPasswordForm
@@ -38,7 +39,7 @@ urlpatterns = [
     path("", dashboard.home, name="home"),
     path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html", authentication_form=LimitedLoginForm),
          name="login"),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("logout/", ForgetfulLogoutView.as_view(), name="logout"),
     path("privacy/", TemplateView.as_view(template_name="privacy.html"), name="privacy"),
     path("start/", accounts.start, name="start"),
     path("start/decks/", accounts.deck_picker, name="deck_picker"),

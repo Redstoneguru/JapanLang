@@ -10,6 +10,7 @@
   <div class="lesson-card{% if forloop.first %} is-next{% endif %}">
     <div class="lesson-when">
       {% if forloop.first %}<span class="tag accent">Next lesson</span>{% endif %}
+      {% if lesson.kind == "trial" %}<span class="tag">Free trial</span>{% endif %}
       <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
     </div>
     <div class="lesson-actions">

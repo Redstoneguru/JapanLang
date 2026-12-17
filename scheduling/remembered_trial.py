@@ -27,6 +27,12 @@ def remember_trial(response, lesson: Lesson) -> None:
     )
 
 
+def forget_trial(response) -> None:
+    """Logging out ends what this browser knows about a trial, so the next person on a
+    shared computer doesn't see it (or the email it was booked with)."""
+    response.delete_cookie(COOKIE, samesite="Lax")
+
+
 def remembered_trial(request) -> Lesson | None:
     """Their trial if it's still to come (booked, or waiting for its confirmation click)."""
     token = _token(request)

@@ -12,8 +12,12 @@ from django.db.models import Max, Min, Q
 
 from .models import Lesson, Prospect
 from .trials import CONFIRM_LINK_WORKS_FOR
-DETAILS = ("name", "message", "level", "goals", "preferred_times", "heard_from", "time_zone",
-           "utm_source", "utm_medium", "utm_campaign")  # the latest booking says what led to it
+# What they told the tutor first brought them keeps the first booking's answer. Everything
+# else takes the newest, including the utm_* tags: the funnel page's nudge table counts the
+# booking a nudge led to. The name takes the newest unless it only repeats the start of the
+# earlier one (see _fuller_name).
+FIRST_TOUCH = ("heard_from",)
+LATEST = ("message", "level", "goals", "preferred_times", "time_zone", "utm_source", "utm_medium", "utm_campaign")
 _CONFIRMED = [Lesson.Status.SCHEDULED, Lesson.Status.CANCELLED]  # a pending booking is never cancelled, only removed
 
 
@@ -32,18 +36,32 @@ def _same_person(prospect: Prospect):
 @transaction.atomic
 def merge_with_earlier(prospect: Prospect) -> Prospect:
     """Keep one record per person: on confirming a booking, fold this prospect into an
-    earlier one with the same email (taking the newest details) and return the survivor."""
+    earlier one with the same email (see FIRST_TOUCH and LATEST) and return the survivor."""
     earlier = _same_person(prospect).filter(lessons__status__in=_CONFIRMED).order_by("created_at").first()
     if earlier is None:
         return prospect
-    for field in DETAILS:
-        if getattr(prospect, field):
-            setattr(earlier, field, getattr(prospect, field))
+    _fold_details(prospect, into=earlier)
     earlier.save()
     prospect.lessons.update(prospect=earlier)
     prospect.delete()
     return earlier
 
+
+def _fold_details(newer: Prospect, into: Prospect) -> None:
+    """Fill what the earlier record lacks; its answers give way to newer ones."""
+    for field in FIRST_TOUCH + LATEST:
+        value = getattr(newer, field)
+        if value and (field in LATEST or not getattr(into, field)):
+            setattr(into, field, value)
+    into.name = _fuller_name(into.name, newer.name)
+
+
+def _fuller_name(earlier: str, newer: str) -> str:
+    """The newer name, unless it only repeats the start of the earlier one: booking again while
+    logged in fills in just the account's first name ("Hana" after "Hana Tanaka")."""
+    if not newer or earlier.casefold().startswith(newer.strip().casefold()):
+        return earlier or newer
+    return newer
 
 
 def convert_prospect(prospect: Prospect, student) -> int:

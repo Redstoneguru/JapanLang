@@ -18,7 +18,7 @@
   {% elif nudge %}{% include "leads/_nudge.html" %}{% endif %}
 {% elif next_lesson %}
   <a class="next-lesson-bar" href="{% url 'my_lessons' %}">
-    <span><b>Next lesson:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>
+    <span><b>{% if next_lesson.kind == "trial" %}Your free trial{% else %}Next lesson{% endif %}:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>
     <span class="faint">View or change →</span>
   </a>
 {% else %}
@@ -27,7 +27,8 @@
 
 {% include "dashboard/_study_hero.html" %}
 <p class="faint" style="text-align:center;margin-top:.6rem">
-  {{ summary.new_learned_today }} of {{ summary.daily_limit }} new cards started today ·
+  {% if summary.past_limit %}{{ summary.new_learned_today }} new cards started today, past your daily {{ summary.daily_limit }} ·
+  {% else %}{{ summary.new_learned_today }} of {{ summary.daily_limit }} new cards started today ·{% endif %}
   <a href="{% url 'settings' %}">change daily limit</a>
 </p>
 

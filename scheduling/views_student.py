@@ -49,10 +49,12 @@ def my_lessons(request):
 
 
 def _picker_page(request, form, lesson=None):
-    config = BookingSettings.load()
+    """Free times for a new lesson, or for moving one: a free trial they booked before becoming
+    a student keeps its own length and trial times."""
+    config, kind = BookingSettings.load(), lesson.kind if lesson else Lesson.Kind.LESSON
     return render(request, "scheduling/book.html", {
-        "form": form, "lesson": lesson, "minutes": config.lesson_minutes, "config": config,
-        "slots_url": slots_url(Lesson.Kind.LESSON, lesson),
+        "form": form, "lesson": lesson, "minutes": config.minutes_for(kind), "config": config,
+        "slots_url": slots_url(kind, lesson),
     })
 
 

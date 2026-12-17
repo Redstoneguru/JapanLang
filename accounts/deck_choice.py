@@ -4,13 +4,20 @@ Kept only in their session: nothing is saved until they sign up or log in, and i
 they leave, the picks expire with the session. Only library decks can be picked.
 """
 
+from django.db.models import Case, IntegerField, Value, When
+
 from flashcards.models import Deck, DeckEnrollment
 
 SESSION_KEY = "picked_decks"
+NEXT_AFTER_HIRAGANA = "Katakana"
 
 
 def library_decks():
     return Deck.objects.filter(is_library=True)
+
+
+def _comes_next_first():
+    return Case(When(title=NEXT_AFTER_HIRAGANA, then=Value(0)), default=Value(1), output_field=IntegerField())
 
 
 class DeckChoice:
@@ -24,7 +31,10 @@ class DeckChoice:
         return ids
 
     def decks(self):
-        return library_decks().filter(pk__in=self.session.get(SESSION_KEY, [])).order_by("-is_default", "title")
+        """The picks in learning order: the default deck (Hiragana), then what comes after it
+        (Katakana), then the rest by title. The free trial's cards come from the first."""
+        picked = library_decks().filter(pk__in=self.session.get(SESSION_KEY, []))
+        return picked.order_by("-is_default", _comes_next_first(), "title")
 
     def exists(self) -> bool:
         return bool(self.session.get(SESSION_KEY))

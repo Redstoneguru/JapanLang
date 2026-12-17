@@ -85,14 +85,16 @@ def study_summary(student) -> dict:
     unseen = _active_cards(student).exclude(states__student=student).count()
     pile = new_pile(student)
     waiting = len(pile["leftover"]) + unseen  # cards that need one of today's places
+    started = new_learned_today(student)
     return {
         "due": _due_states(student).count(),
         "new": len(pile["continuing"]) + min(waiting, pile["allowance"]),
         "unfinished": len(pile["continuing"]) + len(pile["leftover"]),
         "unseen": unseen,
-        "new_learned_today": new_learned_today(student),
+        "new_learned_today": started,
         "daily_limit": student.new_cards_per_day,
         "limit_reached": pile["allowance"] == 0 and waiting > 0,
+        "past_limit": started > student.new_cards_per_day,  # e.g. a long trial before sign-up
         "deck_count": enrolled_decks(student).count(),
         "review_hint": NextReviews(student).hint(),
     }

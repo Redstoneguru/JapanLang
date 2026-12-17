@@ -22,6 +22,15 @@ class BookingError(Exception):
     """A booking rule was broken. The message is safe to show to the person booking."""
 
 
+SAME_TIME = "That's already when it is. Pick a different time to move it."
+
+
+def _require_new_time(lesson: Lesson, start: datetime) -> None:
+    """Moving to the time it already has would only send a "has moved" email for nothing."""
+    if start == lesson.start:
+        raise BookingError(SAME_TIME)
+
+
 @contextmanager
 def booking_lock():
     pk = BookingSettings.load().pk
@@ -63,6 +72,7 @@ class BookingService:
         """Move a lesson to a new free time (student or prospect asking)."""
         with booking_lock() as config:
             self._require_changeable(config, lesson)
+            _require_new_time(lesson, start)
             lesson.end = self._require_free(config, start, lesson.kind, exclude=lesson)
             lesson.start = start
             lesson.reset_reminders(self.now)

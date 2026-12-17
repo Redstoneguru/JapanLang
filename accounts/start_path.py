@@ -8,10 +8,9 @@ from django.urls import reverse
 
 from leads.models import FunnelCount
 
-from .deck_choice import DeckChoice, library_decks
+from .deck_choice import NEXT_AFTER_HIRAGANA, DeckChoice, library_decks
 
 NEW, KANA = "new", "kana"
-NEXT_AFTER_HIRAGANA = "Katakana"
 
 
 def default_decks():

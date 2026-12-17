@@ -1,4 +1,5 @@
 {% if not summary.deck_count %}add a deck to get started
 {% elif summary.daily_limit == 0 %}new cards are paused
+{% elif summary.limit_reached and summary.past_limit %}{{ summary.new_learned_today }} done today, more tomorrow
 {% elif summary.limit_reached %}today's {{ summary.daily_limit }} done, more tomorrow
 {% else %}you've seen every card in your decks{% endif %}
