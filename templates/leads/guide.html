@@ -13,6 +13,15 @@
 
   <section class="panel guide-form" id="get">
     <h2>Get the free guide</h2>
+    {% if known %}
+    {# They confirmed a guide in this browser (leads/repeat_guide.py): no form, no second email. #}
+    <form method="post" novalidate>{% csrf_token %}
+      <p>We'll add it to your guides for <b>{{ known.email }}</b>. No email to confirm this time.</p>
+      {% if not known.marketing_consent %}{% load consent_box %}{% marketing_consent form %}{% endif %}
+      <button class="btn primary big full" type="submit">Get it now</button>
+    </form>
+    <p class="faint">Not you? <a href="?other=1#get">Use a different email</a></p>
+    {% else %}
     <form method="post" novalidate>{% csrf_token %}
       {{ form.non_field_errors }}
       <div class="field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
@@ -22,6 +31,7 @@
       {% load bot_check %}{% bot_check %}
       <button class="btn primary big full" type="submit">Email me the guide</button>
     </form>
+    {% endif %}
     {% include "leads/_privacy.html" %}
   </section>
 </div>

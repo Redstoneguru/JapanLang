@@ -71,3 +71,31 @@ def test_one_hour_of_notice_is_written_in_the_singular(client):
     config.save()
     page = client.get("/book/").content.decode()
     assert "up to 1 hour before" in page and "1 hours" not in page
+
+
+# ---------- a learner who already has a trial ----------
+def test_a_learner_with_a_trial_goes_to_it_not_the_picker(client, mailoutbox):
+    client.force_login(learner(confirmed=True))
+    client.post("/book/", TRIAL)
+    lesson = Lesson.objects.get()
+    response = client.get("/book/", follow=True)
+    assert response.redirect_chain[0][0] == f"/book/{lesson.manage_token}/"
+    assert "You already have a free trial booked. You can change or cancel it here." in response.content.decode()
+
+
+def test_a_second_booking_by_the_learner_goes_to_their_trial(client, mailoutbox):
+    client.force_login(learner(confirmed=True))
+    client.post("/book/", TRIAL)
+    response = client.post("/book/", TRIAL | {"start": "2027-03-03T16:00:00-08:00"})
+    assert response.status_code == 302 and Lesson.objects.count() == 1
+
+
+def test_a_learner_without_a_trial_gets_the_picker(client):
+    client.force_login(learner(confirmed=True))
+    response = client.get("/book/")
+    assert response.status_code == 200 and "Book my free trial" in response.content.decode()
+
+
+def test_a_visitor_still_gets_the_picker(client, mailoutbox):
+    client.post("/book/", TRIAL)  # an anonymous booking, waiting for its confirmation click
+    assert client.get("/book/").status_code == 200

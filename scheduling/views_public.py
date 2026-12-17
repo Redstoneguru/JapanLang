@@ -13,6 +13,7 @@ from accounts.proved_email import ProvedEmail
 from accounts.verification import confirm_signed_in_owner
 from config import bot_check
 from config.client_ip import client_ip
+from leads.learner_trial import LearnerTrial
 from leads.tracking import booking_utm, count_visit
 
 from .booking import BookingError, BookingService
@@ -46,9 +47,12 @@ def _trial(token):
 
 
 def trial_book(request):
-    """Tutored students book regular lessons instead; learners book a trial like anyone else."""
+    """Tutored students book regular lessons instead; learners book a trial like anyone else,
+    unless they already have one coming up (then they get its page)."""
     if request.user.is_authenticated and request.user.is_student and not request.user.is_learner:
         return redirect("book_lesson")
+    if _learners_trial(request):
+        return _to_their_trial(request)
     count_visit(request)
     form = TrialBookingForm(request.POST or None, initial=_initial(request), from_app=_is_learner(request))
     if request.method == "POST" and form.is_valid():
@@ -56,6 +60,19 @@ def trial_book(request):
         if lesson:
             return _after_booking(request, lesson)
     return _trial_book_page(request, form)
+
+
+ALREADY_BOOKED = "You already have a free trial booked. You can change or cancel it here."
+
+
+def _learners_trial(request) -> Lesson | None:
+    """A logged-in learner's own upcoming trial: they get its page, not a picker they can't use."""
+    return LearnerTrial(request.user).upcoming if _is_learner(request) else None
+
+
+def _to_their_trial(request):
+    messages.info(request, ALREADY_BOOKED)
+    return redirect("trial_manage", token=_learners_trial(request).manage_token)
 
 
 def _after_booking(request, lesson):

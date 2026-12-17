@@ -907,7 +907,7 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .confirm-alert-text b { font-size: .9rem; }
 }
 
-/* Sign-up form when we already know their name and email (a trial booked in this browser) */
+/* Sign-up form when we already know their name and email (a trial or guide in this browser) */
 .known-identity { margin-bottom: 1rem; }
 .known-identity summary { cursor: pointer; list-style: none; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .known-identity summary::-webkit-details-marker { display: none; }
@@ -916,6 +916,11 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 
 /* The sign-up pop-up: room under the heading when it goes straight into the form */
 [data-signup-dialog] .modal-head { margin-bottom: 1.25rem; }
+/* Its button stays in view at the bottom while the form scrolls, as .modal-actions does for booking */
+[data-signup-dialog] .signup-submit {
+  position: sticky; bottom: 0; z-index: 1; margin: 0 -1.4rem; padding: .75rem 1.4rem .9rem;
+  background: var(--card); border-top: 1px solid var(--line);
+}
 label.checkbox.consent { font-weight: 400; align-items: flex-start; }
 label.checkbox.consent input { margin-top: .3rem; }
 label.checkbox.consent .muted { white-space: nowrap; }

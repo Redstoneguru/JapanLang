@@ -7,6 +7,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.identity import link_to_owner
+from accounts.proved_email import ProvedEmail
 from accounts.verification import confirm_email_owner, confirm_signed_in_owner, confirmed_message
 from config import bot_check
 from scheduling.models import BookingSettings
@@ -14,11 +15,13 @@ from scheduling.remembered_trial import remembered_trial
 
 from .confirm import expired_lead, lead_for_code
 from .emails import send_confirmation
-from .forms import GuideRequestForm
+from .forms import GuideRequestForm, RepeatGuideForm
 from .guides import GUIDES, Guide, find_guide
 from .limits import RateLimit
 from .models import Lead
 from .profile import TUTOR
+from .remembered_lead import remember_lead
+from .repeat_guide import RepeatGuide
 from .showcase import demo_cards, library_decks
 from .tracking import count_visit, remember_utm, utm_for
 
@@ -49,10 +52,22 @@ def guide_page(request, slug):
     guide = find_guide(slug)
     count_visit(request)
     remember_utm(request)
+    repeat = RepeatGuide(request)
+    if repeat.offered:
+        return _repeat_guide(request, guide, repeat)
     form = GuideRequestForm(request.POST or None)
     if request.method == "POST" and form.is_valid() and _take_request(request, form, guide):
         return redirect("guide_sent", slug=slug)
     return _page(request, "leads/guide.html", guide=guide, form=form, guides=_others(guide))
+
+
+def _repeat_guide(request, guide: Guide, repeat: RepeatGuide):
+    """They confirmed a guide in this browser: "Get it now" goes straight to the download."""
+    form = RepeatGuideForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        lead = repeat.give(guide, form.cleaned_data["marketing_consent"])
+        return redirect("guide_thanks", token=lead.token)
+    return _page(request, "leads/guide.html", guide=guide, form=form, known=repeat.lead, guides=_others(guide))
 
 
 def _take_request(request, form, guide: Guide) -> bool:
@@ -113,8 +128,17 @@ def _after_confirm(request, lead: Lead, joined: bool = False):
     if joined or lead.guide == Lead.APP_SIGNUP:
         messages.success(request, confirmed_message(joined))
     if lead.guide != Lead.APP_SIGNUP:
-        return redirect("guide_thanks", token=lead.token)
+        return _guide_confirmed(request, lead)
     return redirect("home")
+
+
+def _guide_confirmed(request, lead: Lead):
+    """This browser opened a link sent to the inbox: the next guide is one click, and signing
+    up here with that address needn't confirm it again (accounts/proved_email.py)."""
+    ProvedEmail(request).remember(lead.email)
+    response = redirect("guide_thanks", token=lead.token)
+    remember_lead(response, lead)
+    return response
 
 
 def _confirmed(token) -> tuple[Lead, Guide]:

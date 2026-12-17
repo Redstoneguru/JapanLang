@@ -15,7 +15,9 @@
   <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
 {{ form.trial_answers }}
   {% load bot_check %}{% bot_check %}
+  {% if trial %}<div class="signup-submit">{# stays in view at the bottom of the pop-up on short screens #}{% endif %}
   <button class="btn primary big full" type="submit">{% if trial %}<span class="when-not-finished">Create account and start studying</span><span class="when-finished">Save my <span data-trial-cards>cards</span></span>{% else %}Create account and start studying{% endif %}</button>
+  {% if trial %}</div>{% endif %}
   {% if trial %}{% include "accounts/_trial_later.html" with in_popup=True %}{% endif %}
 </form>
 <p class="faint">Already have an account? <a href="{{ login_then_study }}">Log in</a></p>

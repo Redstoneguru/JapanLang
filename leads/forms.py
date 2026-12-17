@@ -14,3 +14,9 @@ class GuideRequestForm(forms.Form):
 
     def is_bot(self) -> bool:
         return bool(self.cleaned_data.get("website"))
+
+
+class RepeatGuideForm(forms.Form):
+    """Get it now, for a visitor whose earlier guide was confirmed in this browser (leads/repeat_guide.py)."""
+
+    marketing_consent = forms.BooleanField(required=False, label=CONSENT_LABEL)
