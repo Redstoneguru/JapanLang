@@ -10,9 +10,11 @@ Two ways in:
   signed up and confirmed their email, the account becomes a student account by itself.
 """
 
+from scheduling.email_keys import same_inbox
 from scheduling.models import Prospect
 from scheduling.prospects import convert_prospect
 
+from .identity import Person
 from .learners import make_student
 from .models import User
 
@@ -36,16 +38,16 @@ def take_on_learner(learner: User, prospect: Prospect | None = None) -> str:
 
 
 def link_trials(student: User, prospect: Prospect | None = None) -> None:
-    """Moves their free trial bookings to the account: the given prospect, or one with their email."""
-    prospect = prospect or Prospect.objects.filter(email__iexact=student.email, student__isnull=True).first()
+    """Moves their free trial bookings to the account: the given prospect, and any of theirs (accounts/identity.py)."""
     if prospect:
         convert_prospect(prospect, student)
+    Person(student).take_trials()
 
 
 def invited_prospect(user: User) -> Prospect | None:
     """A prospect with this account's email whom the tutor sent a sign-up link."""
-    found = Prospect.objects.filter(email__iexact=user.email, student__isnull=True, signup_link_sent_at__isnull=False)
-    return found.first() if user.email else None
+    invited = Prospect.objects.filter(student__isnull=True, signup_link_sent_at__isnull=False)
+    return same_inbox(invited, user.email).first()
 
 
 def join_if_invited(user: User) -> bool:

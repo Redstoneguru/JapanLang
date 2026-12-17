@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
+from accounts.identity import link_to_owner
 from accounts.verification import confirm_email_owner, confirm_signed_in_owner, confirmed_message
 from config import bot_check
 from scheduling.models import BookingSettings
@@ -92,7 +93,9 @@ def confirm(request, code):
         return _page(request, "leads/confirm.html", lead=None, signup=bool(old and old.guide == Lead.APP_SIGNUP), status=404)
     if request.method == "POST" or lead.is_confirmed:
         lead.confirm()
-        return _after_confirm(request, lead, _confirm_account(request, lead))
+        joined = _confirm_account(request, lead)
+        link_to_owner(lead)  # a confirmed account with this address now has this request
+        return _after_confirm(request, lead, joined)
     guide = None if lead.guide == Lead.APP_SIGNUP else find_guide(lead.guide)
     return _page(request, "leads/confirm.html", lead=lead, guide=guide)
 

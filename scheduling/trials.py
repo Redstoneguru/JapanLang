@@ -13,7 +13,7 @@ from django.utils import timezone
 from accounts.models import User
 
 from .feed import site_url
-from .email_keys import domain_filter, same_person_emails
+from .email_keys import same_inbox
 from .models import BookingSettings, Lesson, Prospect
 
 HOLD = timedelta(minutes=30)
@@ -26,37 +26,38 @@ class TrialNotAllowed(Exception):
     """Why this email can't book a trial. Safe to show to the person booking."""
 
 
-def _trials_for(email: str):
-    """Trials booked with this email or another spelling of it (scheduling/email_keys.py)."""
-    candidates = Prospect.objects.filter(domain_filter("email", email)).values_list("email", flat=True)
-    emails = same_person_emails(set(candidates), email)
-    return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__email__in=emails)
+def trials_for(email: str, account: User | None = None):
+    """Trials booked with this email or another spelling of it (scheduling/email_keys.py), and
+    any the account has (accounts/identity.py), even under an address it has since changed."""
+    prospects = same_inbox(Prospect.objects.all(), email)
+    if account is not None:
+        prospects = prospects | Prospect.objects.filter(account=account)
+    return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__in=prospects)
 
 
 def _is_student_email(email: str) -> bool:
-    students = User.objects.filter(domain_filter("email", email), role=User.Role.STUDENT)
-    return bool(same_person_emails(students.values_list("email", flat=True), email))
+    return same_inbox(User.objects.filter(role=User.Role.STUDENT), email).exists()
 
 
-def check_email_may_book(config: BookingSettings, email: str, now: datetime) -> None:
+def check_email_may_book(config: BookingSettings, email: str, now: datetime, account: User | None = None) -> None:
     """Raise TrialNotAllowed if this email (in any spelling) belongs to a student, has a trial
-    coming up, or (unless the tutor allows repeats) has already had one. Someone who missed
-    their only trial may book one more."""
+    coming up, or (unless the tutor allows repeats) has already had one; the same for the
+    account booking it, if any. Someone who missed their only trial may book one more."""
     if _is_student_email(email):
         raise TrialNotAllowed("That email belongs to a student account. Please log in to book a lesson.")
-    if _trials_for(email).holding(now).filter(end__gt=now).exists():
+    if trials_for(email, account).holding(now).filter(end__gt=now).exists():
         raise TrialNotAllowed(
             "You already have a free trial booked. Use the link in your confirmation email to change it."
         )
-    if not config.allow_repeat_trials and _has_used_trial(email, now):
+    if not config.allow_repeat_trials and _has_used_trial(trials_for(email, account), now):
         raise TrialNotAllowed(
             "You've already had a free trial. Reply to one of our emails to arrange regular lessons."
         )
 
 
-def _has_used_trial(email: str, now: datetime) -> bool:
+def _has_used_trial(trials, now: datetime) -> bool:
     """They've had a trial. Missing your only one (marked "Didn't show up") doesn't count, once."""
-    past = _trials_for(email).scheduled().filter(end__lte=now)
+    past = trials.scheduled().filter(end__lte=now)
     missed_once = past.count() == 1 and past.filter(prospect__status=Prospect.Status.NO_SHOW).exists()
     return past.exists() and not missed_once
 

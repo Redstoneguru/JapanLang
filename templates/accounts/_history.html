@@ -1,0 +1,28 @@
+{% comment %}A learner's or student's trials, what they said when booking, and the free guides they asked for
+(accounts/person_history.py, AccountHistory). Needs history.{% endcomment %}{% with trials=history.trials answers=history.answers guides=history.guides %}
+{% if trials or guides %}
+<div class="panel" id="history">
+  <h2>Free trial &amp; guides</h2>
+  {% if trials %}
+    <ul class="plain-list">
+      {% for lesson in trials %}<li><a href="{% url 'tutor_lesson' lesson.pk %}">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</a> <span class="tag">Free trial</span>{% if not lesson.is_scheduled %} <span class="tag">Cancelled</span>{% endif %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if answers %}
+    <dl class="details">
+      <dt>Japanese so far</dt><dd>{{ answers.get_level_display|default:"—" }}</dd>
+      <dt>Goals</dt><dd>{{ answers.goals|default:"—"|linebreaksbr }}</dd>
+      <dt>Preferred lesson times</dt><dd>{{ answers.preferred_times|default:"—" }}</dd>
+      <dt>Heard about us</dt><dd>{{ answers.heard_from|default:"—" }}</dd>
+    </dl>
+    <p><a href="{% url 'prospect_detail' answers.pk %}">Trial booking details →</a></p>
+  {% endif %}
+  {% if guides %}
+    <h3>Free guides</h3>
+    <ul class="plain-list">
+      {% for guide in guides %}<li>{{ guide.title }} <span class="faint">{{ guide.asked_on|date:"j M Y" }}{% if not guide.confirmed %} · link not clicked{% endif %}</span></li>{% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endif %}
+{% endwith %}

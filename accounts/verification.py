@@ -12,13 +12,18 @@ someone they emailed a sign-up link after a trial (accounts/signup_links.py).
 
 from django.contrib.auth.forms import SetPasswordForm
 
+from scheduling.email_keys import reaches_same_inbox
+
+from .identity import Person
 from .models import User
 from .student_accounts import join_if_invited
 
 
 def confirmed(user: User) -> bool:
-    """They proved they own the account's address. True if that made them a student."""
+    """They proved they own the account's address: their trial bookings and guide requests under
+    it are now linked to the account (accounts/identity.py). True if that made them a student."""
     user.confirm_email()
+    Person(user).link_proved()
     return join_if_invited(user)
 
 
@@ -44,7 +49,7 @@ def confirm_signed_in_owner(request, email: str) -> bool:
     guide link in their own inbox, it must not confirm the stranger's account.
     """
     user = request.user
-    owner = user.is_authenticated and email and user.email.lower() == email.strip().lower()
+    owner = user.is_authenticated and reaches_same_inbox(user.email, email)
     return confirmed(user) if owner else False
 
 

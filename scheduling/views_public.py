@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.identity import link_to_owner
 from accounts.proved_email import ProvedEmail
 from accounts.verification import confirm_signed_in_owner
 from config import bot_check
@@ -16,6 +17,7 @@ from leads.tracking import booking_utm, count_visit
 
 from .booking import BookingError, BookingService
 from .confirmation_email import ConfirmationEmail
+from .email_keys import reaches_same_inbox
 from .emails import LessonMailer, tutor_name
 from .feed import single_lesson
 from .head_start import HeadStart
@@ -88,7 +90,13 @@ def pending_page(request, lesson, outcome: str, resent: bool = False):
 
 def _owns_confirmed_email(request, email: str) -> bool:
     user = request.user
-    return user.is_authenticated and user.email_confirmed and user.email.lower() == email.strip().lower()
+    return user.is_authenticated and user.email_confirmed and reaches_same_inbox(user.email, email)
+
+
+def _booking_account(request, email: str) -> dict:
+    """A learner booking for their own address: the booking is theirs from the start (accounts/identity.py)."""
+    own = _is_learner(request) and reaches_same_inbox(request.user.email, email)
+    return {"account": request.user} if own else {}
 
 
 def _is_learner(request) -> bool:
@@ -117,7 +125,7 @@ def _book_trial(request, form):
     if data["website"] or not bot_check.passes(request) or over_rate_limit(request):
         form.add_error(None, "Sorry, we couldn't take that booking. Please try again later.")
         return None
-    details = form.prospect_details() | booking_utm(request)
+    details = form.prospect_details() | booking_utm(request) | _booking_account(request, data["email"])
     return run_booking(form, lambda: BookingService().book_trial(data["start"], details))
 
 
@@ -144,6 +152,7 @@ def _confirm(request, lesson):
         return redirect("trial_book")
     if lesson.prospect:
         confirm_signed_in_owner(request, lesson.prospect.email)  # the link came to their inbox
+        link_to_owner(lesson.prospect)  # a confirmed account with this address now has this trial
         ProvedEmail(request).remember(lesson.prospect.email)  # so signing up here needn't confirm again
     return _booked(lesson) if was_pending else redirect("trial_manage", token=lesson.manage_token)
 

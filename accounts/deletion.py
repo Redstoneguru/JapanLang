@@ -1,9 +1,10 @@
 """Free learners can delete their own account from Settings (the privacy notes promise it).
 
 Deleting the account removes its study history, decks and notes (they belong to the
-account), plus everything else kept under its email: free-guide requests (Lead) and past
-trial bookings (Prospect, with their lessons). Only for a confirmed email: anyone can sign up
-with someone else's address, and must not be able to delete that person's records. A trial
+account), plus its other records (accounts/identity.py): free-guide requests (Lead) and past
+trial bookings (Prospect, with their lessons), including any under an address it used before.
+Records found only by email count once the email is confirmed: anyone can sign up with
+someone else's address, and must not be able to delete that person's records. A trial
 that's still coming up has to be cancelled first, so the tutor isn't left waiting for
 someone whose details are gone.
 
@@ -18,8 +19,10 @@ from django.utils import timezone
 
 from leads.models import Lead
 from leads.trial_stage import BOOKED, trial_stage
+from scheduling.email_keys import same_inbox
 from scheduling.models import Lesson, Prospect
 
+from .identity import Person
 from .models import User
 
 logger = logging.getLogger(__name__)
@@ -32,18 +35,17 @@ def why_not_deletable(user: User) -> str:
     """Why this account can't be deleted by its owner right now, or "" if it can."""
     if not user.is_learner:
         return ASK_THE_TUTOR
-    if trial_stage(user.email, timezone.now()) == BOOKED:
+    if trial_stage(user.email, timezone.now(), user) == BOOKED:
         return CANCEL_TRIAL_FIRST
     return ""
 
 
 @transaction.atomic
 def delete_account(user: User) -> None:
-    """Deletes the account and every record kept under its email."""
-    email = user.email if user.email_confirmed else ""  # an unproved address may be someone else's
-    if email:
-        Lead.objects.filter(email__iexact=email).delete()
-        Prospect.objects.filter(email__iexact=email).delete()  # their trial lessons go with them
+    """Deletes the account and every record that is theirs."""
+    person = Person(user)
+    person.leads().delete()
+    person.prospects().delete()  # their trial lessons go with them
     logger.info("Account %s deleted", user.pk)
     user.delete()
 
@@ -68,8 +70,7 @@ class TutorDeletion:
     @staticmethod
     @transaction.atomic
     def delete_user(user: User) -> None:
-        """The account, its lessons and notes, its trial records, and its records by email if confirmed."""
-        Prospect.objects.filter(student=user).delete()
+        """The account, its lessons and notes, and its trial and free-guide records."""
         logger.info("The tutor deleted account %s", user.pk)
         delete_account(user)
 
@@ -77,6 +78,6 @@ class TutorDeletion:
     @transaction.atomic
     def delete_prospect(prospect: Prospect) -> None:
         """The prospect, their trial lessons, and their free-guide requests."""
-        Lead.objects.filter(email__iexact=prospect.email).delete()
+        same_inbox(Lead.objects.all(), prospect.email).delete()
         logger.info("The tutor deleted prospect %s", prospect.pk)
         prospect.delete()

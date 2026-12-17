@@ -1,0 +1,18 @@
+{% comment %}A prospect's flashcard progress (if they have an account) and the free guides they asked for
+(accounts/person_history.py, ProspectExtras). Needs extras and path.{% endcomment %}{% with cards=extras.flashcards guides=extras.guides %}
+{% if cards or guides %}
+<div class="panel" id="extras">
+  {% if cards %}
+    <h2>Flashcards</h2>
+    <p>{{ cards.learned }} card{{ cards.learned|pluralize }} learned · {{ cards.reviews_7d }} review{{ cards.reviews_7d|pluralize }} this week · {% if cards.last_studied %}last studied {{ cards.last_studied|timesince }} ago{% else %}hasn't studied yet{% endif %}</p>
+    <p><a href="{% url 'student_detail' path.account.pk %}">Their account →</a></p>
+  {% endif %}
+  {% if guides %}
+    <h2>Free guides</h2>
+    <ul class="plain-list">
+      {% for guide in guides %}<li>{{ guide.title }} <span class="faint">{{ guide.asked_on|date:"j M Y" }}{% if not guide.confirmed %} · link not clicked{% endif %}</span></li>{% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endif %}
+{% endwith %}

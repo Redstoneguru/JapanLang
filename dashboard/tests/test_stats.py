@@ -4,8 +4,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from dashboard.stats import current_streak
-from flashcards.models import Deck, Review
+from dashboard.stats import current_streak, flashcard_summary
+from flashcards.models import CardState, Deck, Review
 
 pytestmark = pytest.mark.django_db
 NOW = timezone.now()
@@ -40,3 +40,16 @@ def test_a_gap_ends_the_streak(learner, card):
     for days_ago in (1, 3, 4):
         studied(learner, card, days_ago)
     assert current_streak(learner, NOW) == 1  # yesterday still counts until today is over
+
+
+def test_flashcard_summary_of_someone_who_hasnt_studied(learner):
+    assert flashcard_summary(learner) == {"learned": 0, "reviews_7d": 0, "last_studied": None}
+
+
+def test_flashcard_summary_counts_learned_cards_and_this_weeks_reviews(learner, card):
+    studied(learner, card, days_ago=1)
+    studied(learner, card, days_ago=10)
+    CardState.objects.create(student=learner, card=card, fsrs_state=CardState.FSRSState.REVIEW)
+    summary = flashcard_summary(learner)
+    assert summary["learned"] == 1 and summary["reviews_7d"] == 1
+    assert summary["last_studied"] == NOW - timedelta(days=1)

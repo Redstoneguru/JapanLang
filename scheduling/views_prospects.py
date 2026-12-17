@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.deletion import TutorDeletion
+from accounts.person_history import ProspectExtras
 from accounts.signup_links import ProspectAccount, send_signup_link
 from accounts.student_accounts import EmailNotConfirmed, link_trials, take_on_learner
 from config.email_config import email_is_set_up
@@ -32,10 +33,14 @@ def prospect_detail(request, pk):
         form.save()
         messages.success(request, "Saved.")
         return redirect("prospect_detail", pk=pk)
+    return render(request, "scheduling/prospect_detail.html", _detail_context(prospect, form))
+
+
+def _detail_context(prospect, form) -> dict:
+    path = ProspectAccount(prospect)
     trials = prospect.lessons.exclude(status=Lesson.Status.PENDING).order_by("-start")
-    return render(request, "scheduling/prospect_detail.html", {
-        "prospect": prospect, "form": form, "trials": trials, "path": ProspectAccount(prospect),
-    })
+    extras = ProspectExtras(prospect, path.account)
+    return {"prospect": prospect, "form": form, "trials": trials, "path": path, "extras": extras}
 
 
 def _prospect(pk):

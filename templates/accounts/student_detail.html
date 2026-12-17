@@ -35,6 +35,7 @@
 </div>
 
 {% include "dashboard/_stats_panel.html" with api_url=stats_api_url %}
+<div style="margin-top:2rem">{% include "accounts/_history.html" %}</div>
 
 <section class="grid grid-2" style="margin-top:2rem;align-items:start">
   <div class="panel">
@@ -71,7 +72,7 @@
 <form method="post" action="{% url 'tutor_delete_user' student.pk %}" class="panel danger-zone">
   {% csrf_token %}
   <h2>Delete this account</h2>
-  <p class="faint">If they ask to be forgotten: deletes the account, their lessons, notes, decks and study history, and their trial and free-guide records{% if not student.email_confirmed %} (records under their email are kept, as it isn't confirmed){% endif %}.</p>
+  <p class="faint">If they ask to be forgotten: deletes the account, their lessons, notes, decks and study history, and their trial and free-guide records{% if not student.email_confirmed %} (only records made from this account: others under their email are kept, as it isn't confirmed){% endif %}.</p>
   <button class="btn danger small" type="submit" data-confirm="Delete {{ student.name }}'s account and everything in it? This can't be undone.">Delete account</button>
 </form>
 {% endblock %}

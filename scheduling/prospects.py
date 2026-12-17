@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.db.models import Max, Min, Q
 
+from .email_keys import same_inbox
 from .models import Lesson, Prospect
 from .trials import CONFIRM_LINK_WORKS_FOR
 # What they told the tutor first brought them keeps the first booking's answer. Everything
@@ -65,11 +66,12 @@ def _fuller_name(earlier: str, newer: str) -> str:
 
 
 def convert_prospect(prospect: Prospect, student) -> int:
-    """Make a prospect a student: every prospect record with their email is linked to the
-    account, their lessons move over, and their time zone comes too. Returns lessons moved."""
-    same = Q(email__iexact=prospect.email, student__isnull=True) | Q(pk=prospect.pk)
-    ids = list(Prospect.objects.filter(same).values_list("pk", flat=True))
-    Prospect.objects.filter(pk__in=ids).update(student=student, status=Prospect.Status.STUDENT)
+    """Make a prospect a student: every prospect record with their email (any spelling that
+    reaches the same inbox) is linked to the account, their lessons move over, and their time
+    zone comes too. Returns lessons moved."""
+    same = same_inbox(Prospect.objects.filter(student__isnull=True), prospect.email) | Prospect.objects.filter(pk=prospect.pk)
+    ids = list(same.values_list("pk", flat=True))
+    Prospect.objects.filter(pk__in=ids).update(student=student, account=student, status=Prospect.Status.STUDENT)
     if not student.time_zone and prospect.time_zone:
         student.time_zone = prospect.time_zone
         student.save(update_fields=["time_zone"])

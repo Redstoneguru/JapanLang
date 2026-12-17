@@ -1,4 +1,5 @@
-"""Spotting one person behind different spellings of an email, for the one-free-trial rule.
+"""Spotting one person behind different spellings of an email: the one-free-trial rule,
+the nudges, and linking trial bookings and guide requests to an account (accounts/identity.py).
 
 name+anything@x.com reaches name@x.com, and Gmail ignores dots and treats googlemail.com
 as gmail.com, so these all count as the same address when deciding who has had a trial.
@@ -32,3 +33,18 @@ def same_person_emails(values, email: str) -> list[str]:
     """The emails among `values` that reach the same inbox as `email`."""
     key = email_key(email)
     return [v for v in values if email_key(v) == key]
+
+
+def same_inbox(queryset, email: str, field: str = "email"):
+    """The rows of `queryset` whose `field` reaches the same inbox as `email`. The one rule
+    every lookup by email uses, so the trial rules, nudges and account links agree."""
+    if not email:
+        return queryset.none()
+    key = email_key(email)
+    rows = queryset.filter(domain_filter(field, email)).values_list("pk", field)
+    return queryset.filter(pk__in=[pk for pk, value in rows if email_key(value) == key])
+
+
+def reaches_same_inbox(first: str, second: str) -> bool:
+    """Both addresses reach one inbox (blank never matches)."""
+    return bool(first and second) and email_key(first) == email_key(second)

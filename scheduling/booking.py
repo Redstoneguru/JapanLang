@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .availability import SlotFinder
+from .email_keys import reaches_same_inbox
 from .models import BookingSettings, Lesson, Prospect
 from .prospects import discard_lesson, merge_with_earlier
 from .trials import HOLD, TrialNotAllowed, check_email_may_book
@@ -94,9 +95,9 @@ class BookingService:
     # --- prospects -----------------------------------------------------------
     def book_trial(self, start: datetime, details: dict) -> Lesson:
         """Hold a trial time until the prospect confirms their email. `details` are Prospect
-        fields (name, email, level, heard_from, time_zone)."""
+        fields (name, email, level, heard_from, time_zone, and `account` when booked from one)."""
         with booking_lock() as config:
-            self._require_email_may_book(config, details["email"])
+            self._require_email_may_book(config, details["email"], details.get("account"))
             end = self._require_free(config, start, Lesson.Kind.TRIAL)
             return Lesson.objects.create(
                 start=start, end=end, kind=Lesson.Kind.TRIAL, prospect=Prospect.objects.create(**details),
@@ -123,19 +124,23 @@ class BookingService:
         with booking_lock() as config:
             if not lesson.is_pending:
                 raise BookingError("This booking is already confirmed or cancelled.")
-            self._require_email_may_book(config, email)
+            self._require_email_may_book(config, email)  # not the account's: this booking is one of its trials
             self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
             return self._rehold(lesson, email)
 
     def _rehold(self, lesson, email):
-        Prospect.objects.filter(pk=lesson.prospect_id).update(email=email)
-        lesson.prospect.email = email
+        """The booking keeps its account only if the new address still reaches the account's inbox."""
+        prospect = lesson.prospect
+        if prospect.account and not reaches_same_inbox(prospect.account.email, email):
+            prospect.account = None
+        prospect.email = email
+        prospect.save(update_fields=["email", "account"])
         lesson.manage_token, lesson.hold_until = uuid.uuid4(), self.now + HOLD
         lesson.save(update_fields=["manage_token", "hold_until"])
         return lesson
 
     def _recheck_expired_hold(self, config, lesson):
-        self._require_email_may_book(config, lesson.prospect.email)
+        self._require_email_may_book(config, lesson.prospect.email, lesson.prospect.account)
         self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
 
     def _schedule(self, lesson):
@@ -156,9 +161,9 @@ class BookingService:
                 meeting_link=config.default_meeting_link,
             )
 
-    def _require_email_may_book(self, config, email: str):
+    def _require_email_may_book(self, config, email: str, account=None):
         try:
-            check_email_may_book(config, email, self.now)
+            check_email_may_book(config, email, self.now, account)
         except TrialNotAllowed as e:
             raise BookingError(str(e)) from e
 

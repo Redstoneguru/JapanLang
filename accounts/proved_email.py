@@ -7,6 +7,8 @@ that actually clicked the link. A browser that merely booked the trial (maybe wi
 someone else's address) never gets it.
 """
 
+from scheduling.email_keys import reaches_same_inbox
+
 SESSION_KEY = "proved_email"
 
 
@@ -19,8 +21,7 @@ class ProvedEmail:
             self.session[SESSION_KEY] = _normal(email)
 
     def proves(self, email: str) -> bool:
-        proved = self.session.get(SESSION_KEY)
-        return bool(proved and email) and proved == _normal(email)
+        return reaches_same_inbox(self.session.get(SESSION_KEY, ""), email)
 
 
 def _normal(email: str) -> str:

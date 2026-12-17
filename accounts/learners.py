@@ -22,10 +22,8 @@ from leads.models import FunnelCount, Lead
 from leads.tracking import utm_for
 from scheduling.emails import reply_to_addresses, tutor_name
 from scheduling.feed import site_url
-from scheduling.models import Prospect
-from scheduling.prospects import convert_prospect
-
 from .deck_choice import DeckChoice
+from .identity import Person, link_to
 from .models import User
 from .proved_email import ProvedEmail
 from .usernames import suggest_username
@@ -55,6 +53,7 @@ def sign_up(request, data: dict) -> User:
     _start_with_picked_decks(request, user)  # also before login, so the login signal finds no picks
     login(request, user, backend=BACKEND)
     lead = Lead.record(user.email, Lead.APP_SIGNUP, user.first_name, data["marketing_consent"], utm)
+    link_to(lead, user)  # the account's own sign-up
     if proved:
         _already_confirmed(user, lead)
     send_welcome(user, lead)
@@ -98,9 +97,7 @@ def learner_with_email(email: str) -> User | None:
 
 def make_student(learner: User) -> None:
     """The tutor takes them on: same account and study history, now with lessons and notes.
-    Any trial bookings with their email are linked to the account."""
+    Their trial bookings (accounts/identity.py) move to the account."""
     learner.role = User.Role.STUDENT
     learner.save(update_fields=["role"])
-    prospect = Prospect.objects.filter(email__iexact=learner.email, student__isnull=True).first()
-    if prospect:
-        convert_prospect(prospect, learner)
+    Person(learner).take_trials()

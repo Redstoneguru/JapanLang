@@ -104,7 +104,7 @@ class Nudges:
     # ---------- rules ----------
     @cached_property
     def stage(self) -> str:
-        return trial_stage(self.user.email, self.now)
+        return trial_stage(self.user.email, self.now, self.user)
 
     @cached_property
     def config(self) -> BookingSettings:

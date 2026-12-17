@@ -195,3 +195,11 @@ def students_overview(students):
             }
         )
     return rows
+
+
+def flashcard_summary(student) -> dict:
+    """One line of flashcard progress for a page about someone (e.g. a prospect with an account):
+    cards learned (FSRS review state, as on their own pages), reviews this week, last studied."""
+    row = students_overview([student])[0]
+    learned = CardState.objects.filter(student=student, fsrs_state=CardState.FSRSState.REVIEW).count()
+    return {"learned": learned, "reviews_7d": row["reviews_7d"], "last_studied": row["last_studied"]}

@@ -1,8 +1,9 @@
 """A free learner's own trial, for their menu link and home page: "Your trial" while one
 is coming up, "Book a lesson" after it, "Free trial lesson" before any.
 
-Only for a confirmed email: anyone can sign up with someone else's address, and must not
-see that person's trial (leads/trial_stage.py has the same lookup for the nudges).
+Only their own trials (accounts/identity.py): ones booked from the account, and ones under
+its address once it's confirmed. Anyone can sign up with someone else's address, and must
+not see that person's trial.
 """
 
 from functools import cached_property
@@ -10,6 +11,7 @@ from functools import cached_property
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.identity import Person
 from scheduling.models import Lesson
 
 TRIAL_LINK = "?utm_source=app&utm_medium=nav&utm_campaign=nav&from=Flashcard%20app"
@@ -20,9 +22,7 @@ class LearnerTrial:
         self.user, self.now = user, now or timezone.now()
 
     def _trials(self):
-        if not (self.user.is_learner and self.user.email_confirmed):
-            return Lesson.objects.none()
-        return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__email__iexact=self.user.email)
+        return Person(self.user).trials() if self.user.is_learner else Lesson.objects.none()
 
     @cached_property
     def upcoming(self) -> Lesson | None:

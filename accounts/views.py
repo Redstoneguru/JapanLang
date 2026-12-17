@@ -30,6 +30,7 @@ from .email_confirmation import send_confirmation
 from .first_words import first_words
 from .learner_lists import LIST_LIMIT, newest_learners
 from .learners import sign_up
+from .person_history import AccountHistory
 from .models import User
 from .permissions import tutor_required
 from .student_accounts import EmailNotConfirmed, take_on_learner
@@ -83,6 +84,7 @@ def _student_context(student, form) -> dict:
         "documents": student.documents.filter(archived=False)[:8],
         "decks": enrolled_decks(student),
         "stats_api_url": reverse("api_student_stats", args=[student.pk]),
+        "history": AccountHistory(student),
         **student_schedule(student),
     }
 

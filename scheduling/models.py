@@ -166,6 +166,11 @@ class Prospect(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="prospect_records",
         help_text="Set once they become a student.",
     )
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="trial_records",
+        help_text="Their learner or student account, once we know it's theirs (accounts/identity.py). "
+                  "Unlike `student`, set before they become a student, and kept if they change their email.",
+    )
     signup_link_sent_at = models.DateTimeField(
         null=True, blank=True, help_text="When you emailed them a link to make their own account. Once they sign "
                                          "up and confirm their email, the account becomes a student account by itself.",

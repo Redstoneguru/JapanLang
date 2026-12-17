@@ -16,6 +16,7 @@ from django.utils.http import urlencode
 from config.branded_email import BrandedEmail
 from config.mail import tagged
 from scheduling.emails import reply_to_addresses, tutor_name
+from scheduling.email_keys import same_inbox
 from scheduling.feed import site_url
 from scheduling.models import Prospect
 
@@ -63,13 +64,18 @@ class ProspectAccount:
 
     def __init__(self, prospect: Prospect):
         self.prospect = prospect
-        self.account = prospect.student or self._account_with_email(prospect.email)
+        self.account = prospect.student or self._linked(prospect) or self._account_with_email(prospect.email)
+
+    @staticmethod
+    def _linked(prospect: Prospect) -> User | None:
+        """The account the booking is linked to (accounts/identity.py), unless it's the tutor's."""
+        account = prospect.account
+        return account if account and account.role in (User.Role.LEARNER, User.Role.STUDENT) else None
 
     @staticmethod
     def _account_with_email(email: str) -> User | None:
-        """A learner's or student's account with this email (never the tutor's)."""
-        found = User.objects.filter(email__iexact=email, role__in=[User.Role.LEARNER, User.Role.STUDENT])
-        return found.first() if email else None
+        """A learner's or student's account with this email, in any spelling (never the tutor's)."""
+        return same_inbox(User.objects.filter(role__in=[User.Role.LEARNER, User.Role.STUDENT]), email).first()
 
     @property
     def state(self) -> str:

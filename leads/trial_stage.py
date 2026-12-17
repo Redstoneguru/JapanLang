@@ -1,28 +1,24 @@
 """Where a learner's email stands with free trials, for deciding which nudge (if any) to show.
 
-Matches the booking rules in scheduling/trials.py: one trial per email, unless the tutor
-allows repeats.
+Matches the booking rules in scheduling/trials.py (the same lookup): one trial per email,
+unless the tutor allows repeats.
 """
 
 from datetime import date, datetime, timedelta
 
-from scheduling.models import BookingSettings, Lesson
-from scheduling.trials import WeeklyTrialLimit
+from scheduling.models import BookingSettings
+from scheduling.trials import WeeklyTrialLimit, trials_for
 
 NONE, BOOKED, HAD = "none", "booked", "had"
 
 
-def _trials(email: str):
-    return Lesson.objects.filter(kind=Lesson.Kind.TRIAL, prospect__email__iexact=email)
-
-
-def trial_stage(email: str, now: datetime) -> str:
-    """BOOKED: a trial is coming up (or waiting for its confirmation click). HAD: one is over."""
-    if not email:
-        return NONE
-    if _trials(email).holding(now).filter(end__gt=now).exists():
+def trial_stage(email: str, now: datetime, account=None) -> str:
+    """BOOKED: a trial is coming up (or waiting for its confirmation click). HAD: one is over.
+    Counts the trials under this email in any spelling, and the account's own (accounts/identity.py)."""
+    trials = trials_for(email, account)
+    if trials.holding(now).filter(end__gt=now).exists():
         return BOOKED
-    return HAD if _trials(email).scheduled().filter(end__lte=now).exists() else NONE
+    return HAD if trials.scheduled().filter(end__lte=now).exists() else NONE
 
 
 def next_open_week(config: BookingSettings, now: datetime) -> date | None:

@@ -4,6 +4,7 @@ from django.contrib.auth import password_validation
 from flashcards.models import Deck
 from leads.consent import LABEL as CONSENT_LABEL
 
+from .identity import Person
 from .models import User
 
 EMAIL_TAKEN = "There's already an account with this email."
@@ -15,9 +16,11 @@ def email_in_use(email: str, exclude_pk=None) -> User | None:
 
 
 class ChangingEmailMixin:
-    """A changed email must be free, and isn't trusted until it's confirmed again."""
+    """A changed email must be free, and isn't trusted until it's confirmed again. What's kept
+    under the old, proved address stays linked to the account (accounts/identity.py)."""
 
     taken_message = "{name} already uses this email."
+    left_proved_email = ""
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -25,8 +28,18 @@ class ChangingEmailMixin:
         if other:
             raise forms.ValidationError(self.taken_message.format(name=other.name))
         if email != (self.instance.email or "").lower():
-            self.instance.email_confirmed_at = None  # a new address hasn't been proved yet
+            self._leave_email()
         return email
+
+    def _leave_email(self):
+        """A new address hasn't been proved yet. Remembers the old one if it was."""
+        self.left_proved_email = self.instance.email if self.instance.email_confirmed else ""
+        self.instance.email_confirmed_at = None
+
+    def save(self, commit=True):
+        if commit and self.left_proved_email:
+            Person(self.instance).link_inbox(self.left_proved_email)
+        return super().save(commit=commit)
 
 
 class StudentNotesForm(ChangingEmailMixin, forms.ModelForm):

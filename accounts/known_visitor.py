@@ -4,6 +4,7 @@ account: the form would only refuse it, and it may be someone else's on a shared
 
 from django.contrib.auth import get_user_model
 
+from scheduling.email_keys import same_inbox
 from scheduling.remembered_trial import remembered_trial
 
 FIRST_NAME_MAX = 60
@@ -19,7 +20,7 @@ def known_details(request) -> dict:
 
 
 def _has_account(email: str) -> bool:
-    return get_user_model().objects.filter(email__iexact=email.strip()).exists()
+    return same_inbox(get_user_model().objects.all(), email.strip()).exists()
 
 
 def first_name(name: str) -> str:

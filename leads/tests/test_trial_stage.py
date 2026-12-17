@@ -4,7 +4,7 @@ import pytest
 from django.utils import timezone
 
 from leads.trial_stage import BOOKED, HAD, NONE, next_open_week, trial_stage
-from scheduling.models import BookingSettings
+from scheduling.models import BookingSettings, Prospect
 
 from .conftest import make_trial
 
@@ -35,6 +35,18 @@ def test_cancelled_trials_dont_count():
     make_trial("mia@example.com", NOW + timedelta(days=1), status="cancelled")
     make_trial("mia@example.com", NOW - timedelta(days=1), status="cancelled")
     assert trial_stage("mia@example.com", NOW) == NONE
+
+
+def test_another_spelling_of_the_address_counts():
+    make_trial("M.ia+trial@googlemail.com", NOW + timedelta(days=1))
+    assert trial_stage("mia@gmail.com", NOW) == BOOKED
+
+
+def test_the_accounts_own_trial_counts_under_any_address(learner):
+    trial = make_trial("old@example.com", NOW - timedelta(days=2))
+    Prospect.objects.filter(pk=trial.prospect_id).update(account=learner)
+    assert trial_stage("new@example.com", NOW) == NONE
+    assert trial_stage("new@example.com", NOW, learner) == HAD
 
 
 def test_no_weekly_cap_means_no_next_week():
