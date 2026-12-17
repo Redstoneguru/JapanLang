@@ -794,6 +794,7 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 /* ---------- email confirmation and how students join ---------- */
 .confirm-banner { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-bottom: 1.25rem; }
 .confirm-banner form { margin: 0; }
+.confirm-banner .confirm-banner-close { margin-left: auto; }
 .join-steps { margin: 0 0 1rem; padding-left: 1.2rem; }
 .join-steps li { margin-bottom: .6rem; }
 .copy-link { display: block; margin-top: .35rem; padding: .4rem .6rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: .85rem; overflow-wrap: anywhere; user-select: all; }

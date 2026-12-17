@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import srs
+from .next_reviews import NextReviews
 from .models import Card, CardState, Deck, DeckEnrollment, Review, StudySession
 
 
@@ -93,6 +94,7 @@ def study_summary(student) -> dict:
         "daily_limit": student.new_cards_per_day,
         "limit_reached": pile["allowance"] == 0 and waiting > 0,
         "deck_count": enrolled_decks(student).count(),
+        "review_hint": NextReviews(student).hint(),
     }
 
 

@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from .confirm_banner import ConfirmBanner
 from .email_confirmation import resend_confirmation, user_for_code
 from .models import User
 from .permissions import tutor_required
@@ -34,6 +35,14 @@ def resend_my_confirmation(request):
     """The "resend it" button in the banner of someone who hasn't confirmed yet."""
     result = resend_confirmation(request.user)
     (messages.success if result.ok else messages.error)(request, result.message())
+    return redirect(_back(request, "home"))
+
+
+@require_POST
+@login_required
+def close_confirm_banner(request):
+    """The banner's Close button: hides it for a week (accounts/confirm_banner.py)."""
+    ConfirmBanner(request).close()
     return redirect(_back(request, "home"))
 
 

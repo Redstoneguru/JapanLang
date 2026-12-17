@@ -1,6 +1,12 @@
 from django.conf import settings
 
+from .confirm_banner import ConfirmBanner
 from .impersonation import Impersonation
+
+
+def confirm_banner(request):
+    """`confirm_banner`: whether to remind this person to confirm their email (accounts/confirm_banner.py)."""
+    return {"confirm_banner": ConfirmBanner(request).shows()}
 
 
 def impersonation(request):

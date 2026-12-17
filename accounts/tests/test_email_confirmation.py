@@ -1,5 +1,6 @@
 """The "confirm your email" email: its link, asking for it again, and the banner."""
 
+from datetime import timedelta
 from unittest import mock
 from urllib.parse import urlsplit
 
@@ -118,6 +119,7 @@ def test_resend_messages(learner, outcome, for_tutor, text):
 
 # ---------- the banner and its button ----------
 def test_an_unconfirmed_learner_sees_the_banner(learner):
+    User.objects.filter(pk=learner.pk).update(date_joined=learner.date_joined - timedelta(days=2))  # first day is quiet
     page = client_for(learner).get(reverse("deck_list")).content.decode()
     assert "Please confirm your email address" in page and reverse("resend_my_confirmation") in page
 

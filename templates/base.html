@@ -55,17 +55,20 @@
 </header>
 {% endwith %}
 <main>
-  {% if user.is_authenticated and not user.is_tutor and user.email and not user.email_confirmed %}
+  {% if messages %}
+    <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+  {% elif confirm_banner %}{# one notice at a time: a message wins, the reminder waits (accounts/confirm_banner.py) #}
   <div class="notice confirm-banner">
     <span>Please confirm your email address. We sent a link to <b>{{ user.email }}</b>. <a href="{% url 'settings' %}">Wrong address?</a></span>
     <form method="post" action="{% url 'resend_my_confirmation' %}">{% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
       <button class="link-btn" type="submit">Resend it</button>
     </form>
+    <form class="confirm-banner-close" method="post" action="{% url 'close_confirm_banner' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="link-btn" type="submit" aria-label="Close this reminder for a week">Close</button>
+    </form>
   </div>
-  {% endif %}
-  {% if messages %}
-    <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
   {% endif %}
   {% if my_trial %}{% include "scheduling/_my_trial_bar.html" with lesson=my_trial %}{% endif %}
   {% block content %}{% endblock %}

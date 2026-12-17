@@ -253,15 +253,12 @@ def _save_trial(request, form, trial: TrialCards):
     learned = trial.save_to(request.user, form.cleaned_data["trial_answers"])
     if trial.answered > TRIAL_SIZE:
         FunnelCount.add(FunnelCount.Event.SIGNED_UP_AFTER_MORE_CARDS)
-    if not learned:
-        return _welcome(request, form)
-    plural = "" if learned == 1 else "s"
-    messages.success(request, f"Progress saved: {learned} card{plural} learned. They'll come back for review tomorrow.")
-    return redirect("home")
+    # No "Progress saved" message: the home page's Review tile says what was saved (flashcards/next_reviews.py).
+    return redirect("home") if learned else _welcome(request, form)
 
 
 def _welcome(request, form):
-    messages.success(request, "Welcome! Your decks are ready. Here are your first new cards.")
+    """Straight to the first cards, with nothing above them: the cards say the decks are ready."""
     return redirect(STUDY_NEW)
 
 

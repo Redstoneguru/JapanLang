@@ -23,10 +23,11 @@ Hiragana is already ticked and most beginners keep it, so the picker is an extra
 
 - Start the cards right away, with a small "Change decks" link above the first card.
 
-### 4. Merge the two banners after direct sign-up
-Signing up from `/start/account/` lands on the first card under two stacked banners: "Please confirm your email" and "Welcome! Your decks are ready". On a phone they push the card down.
+### 4. Nothing above a new learner's first screen (done)
+New learners landed under two stacked notices: "Please confirm your email" plus "Welcome! Your decks are ready" after `/start/account/`, or "Progress saved" after the free cards, while the Review tile said "all caught up". Confirming blocks nothing on day one, and the welcome email already asks for it.
 
-- Use one line instead, for example: "Welcome! Your decks are ready. We sent a confirmation link to …".
+- Done: no "Welcome!" or "Progress saved" message. The Review tile says "5 cards saved, back for review tomorrow" (or "nothing to review yet").
+- Done: the confirm banner is hidden on the first day after sign-up, has a Close button that hides it for a week, and waits whenever the page shows another message.
 
 ### 5. Hold the trial invitation until after a first session
 Right after confirming their email, a new learner's home already shows "Want to say these words out loud? Try a short free lesson." They haven't studied yet, so it reads as a pitch.

@@ -109,11 +109,12 @@ def test_signing_up_records_the_trial_as_real_reviews_due_tomorrow(client, katak
     assert TRIAL not in client.session and PICKS not in client.session
 
 
-def test_the_home_page_says_the_progress_was_saved(client, katakana, mailoutbox):
+def test_the_review_tile_says_the_progress_was_saved(client, katakana, mailoutbox):
     pick(client, katakana)
     ids = [c["id"] for c in trial_cards(trial_page(client))]
     response = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": answers_learning(ids)}, follow=True)
-    assert "Progress saved: 5 cards learned" in response.content.decode()
+    page = response.content.decode()
+    assert "5 cards saved, back for review tomorrow" in page and "Progress saved" not in page
 
 
 def test_signing_up_before_finishing_starts_a_normal_session(client, katakana, mailoutbox):

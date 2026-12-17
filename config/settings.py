@@ -95,6 +95,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.impersonation",
                 "accounts.context_processors.contact",
+                "accounts.context_processors.confirm_banner",
                 "leads.learner_trial.learner_nav",
             ],
         },

@@ -47,6 +47,7 @@ urlpatterns = [
     path("start/account/", accounts.signup, name="signup"),
     path("confirm-email/<str:code>/", confirmation.confirm_email, name="confirm_email"),
     path("settings/resend-confirmation/", confirmation.resend_my_confirmation, name="resend_my_confirmation"),
+    path("settings/close-confirm-banner/", confirmation.close_confirm_banner, name="close_confirm_banner"),
     path(
         "password/reset/",
         auth_views.PasswordResetView.as_view(
