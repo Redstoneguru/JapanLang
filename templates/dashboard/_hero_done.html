@@ -1,0 +1,9 @@
+{# Nothing due and nothing new: one panel, not two greyed-out tiles. #}
+<section class="study-hero is-single">
+  <div class="hero-done">
+    <span class="hero-label">{{ hero.done_title }}</span>
+    <span class="hero-hint">New: {% include "dashboard/_new_empty_reason.html" %}</span>
+    <span class="hero-hint">Review: {{ summary.review_hint }}</span>
+    {% if not summary.deck_count %}<a class="btn primary" href="{% url 'deck_list' %}">Choose a deck</a>{% endif %}
+  </div>
+</section>

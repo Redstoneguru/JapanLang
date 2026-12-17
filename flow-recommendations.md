@@ -37,10 +37,13 @@ Right after confirming their email, a new learner's home already showed "Want to
 - The menu's "Free trial lesson" link always shows, and the limit of one invitation a day stays.
 - To check after launch: trials booked from `utm_campaign=home` vs `session-end` on the funnel page.
 
-### 6. Make the home page emphasize New on day one
-New learners always see Review at 0 with "all caught up", taking half the main area on their first day.
+### 6. Let New lead the home page when nothing is due (done)
+New learners saw a greyed-out Review 0 tile taking half the main area, above the one thing they could do.
 
-- Until a learner has reviews, let the New button lead and keep Review small.
+- With nothing due, New is one wide button ("Start your first cards" before any card is started, else "Learn N new cards") and Review is a line under it keeping fix 4's hint ("5 cards saved, back for review tomorrow"). Rules: `flashcards/home_hero.py`.
+- The rule is "nothing due", not "no reviews yet": most new learners arrive from Start free with 5 cards saved.
+- With nothing new either, one "Done for today" panel replaces two greyed-out tiles.
+- To check after launch: share of new learners who start New cards on day one, and who come back to review on day two.
 
 ### 7. Keep each visitor to one identity
 Someone can request a guide, book a trial and do Start free, and end up as three separate records: a lead, a prospect and a learner. These only come together after the first paid lesson.

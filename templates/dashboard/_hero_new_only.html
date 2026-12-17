@@ -1,0 +1,8 @@
+{# Nothing due: New is the one thing to do, and Review is a line saying when cards come back. #}
+<section class="study-hero is-single">
+  <a class="hero-btn new hero-main" href="{% url 'study' %}?mode=new">
+    <span class="hero-label">{{ hero.new_label }}</span>
+    <span class="hero-hint">{% if hero.first_cards %}{{ summary.new }} new card{{ summary.new|pluralize }}{% else %}mixed{% endif %} from {{ summary.deck_count }} deck{{ summary.deck_count|pluralize }}</span>
+  </a>
+  <p class="hero-review-line"><b>Review:</b> {{ summary.review_hint }}</p>
+</section>

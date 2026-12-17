@@ -1,0 +1,4 @@
+{# Which layout: flashcards/home_hero.py #}
+{% if hero.layout == "both" %}{% include "dashboard/_hero_both.html" %}
+{% elif hero.layout == "new-only" %}{% include "dashboard/_hero_new_only.html" %}
+{% else %}{% include "dashboard/_hero_done.html" %}{% endif %}

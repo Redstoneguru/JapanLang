@@ -1,0 +1,24 @@
+{# Reviews are due: Review and New side by side. #}
+<section class="study-hero">
+  <a class="hero-btn review" href="{% url 'study' %}?mode=review">
+    <span class="hero-label">Review</span>
+    <span class="hero-count">{{ summary.due }}</span>
+    <span class="hero-hint">card{{ summary.due|pluralize }} due from all your decks</span>
+  </a>
+
+  {% if summary.new %}
+    <a class="hero-btn new" href="{% url 'study' %}?mode=new">
+      <span class="hero-label">New</span>
+      <span class="hero-count">{{ summary.new }}</span>
+      <span class="hero-hint">new card{{ summary.new|pluralize }} mixed from {{ summary.deck_count }} deck{{ summary.deck_count|pluralize }}</span>
+    </a>
+  {% else %}
+    <span class="hero-btn new is-disabled" aria-disabled="true">
+      <span class="hero-label">New</span>
+      <span class="hero-count">0</span>
+      <span class="hero-hint">
+        {% include "dashboard/_new_empty_reason.html" %}
+      </span>
+    </span>
+  {% endif %}
+</section>

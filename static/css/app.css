@@ -242,6 +242,16 @@ a.hero-btn.new:hover { border-color: var(--easy); }
 .hero-btn.is-disabled { opacity: .6; box-shadow: none; background: var(--paper); cursor: default; }
 .hero-btn.is-disabled .hero-count { color: var(--ink-faint); }
 @media (max-width: 560px) { .study-hero { grid-template-columns: 1fr; } }
+/* nothing due: one wide New button (or a Done panel) with Review as a line under it */
+.study-hero.is-single { grid-template-columns: minmax(0, 616px); }
+.hero-main { padding: 1.9rem 1rem; }
+.hero-main .hero-label { font-size: 1.45rem; color: var(--easy); }
+.hero-review-line { margin: 0; text-align: center; color: var(--ink-soft); font-size: .95rem; }
+.hero-done {
+  display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1.4rem 1rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px; text-align: center;
+}
+.hero-done .btn { margin-top: .5rem; }
 
 /* deck tiles with add/remove */
 .deck-tile { position: relative; padding: 0; }

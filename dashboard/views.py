@@ -11,6 +11,7 @@ from accounts.models import User
 from accounts.permissions import tutor_required
 from documents.models import Document
 from flashcards.models import Deck, Review
+from flashcards.home_hero import HomeHero
 from flashcards.services import deck_progress, enrolled_decks, study_summary
 from leads.learner_trial import LearnerTrial
 from leads.nudges import Nudges
@@ -44,9 +45,10 @@ def student_home(request):
     user = request.user
     decks = [{"deck": d, "enrolled": True, **deck_progress(d, user)} for d in enrolled_decks(user).order_by("enrollments__added_at")]
     docs = Document.objects.visible_to(user).filter(archived=False)[:5]
-    stats = student_stats(user, days=30)["summary"]
+    stats, summary = student_stats(user, days=30)["summary"], study_summary(user)
     return render(request, "dashboard/student_home.html", {
-        "decks": decks, "docs": docs, "stats": stats, "summary": study_summary(user), "next_lesson": next_lesson(user),
+        "decks": decks, "docs": docs, "stats": stats, "summary": summary, "next_lesson": next_lesson(user),
+        "hero": HomeHero(user, summary),
         "nudge": Nudges.for_request(request).on_home() if user.is_learner else None,
         "my_trial_lesson": LearnerTrial(user).upcoming if user.is_learner else None,
     })
