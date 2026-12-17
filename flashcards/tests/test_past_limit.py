@@ -1,5 +1,5 @@
-"""More new cards started today than the daily limit (a long free trial saved at sign-up, or a
-lowered limit) reads as such on the home page, never as "20 of 10" or "today's 10 done"."""
+"""More new cards started today than the daily limit (the limit was lowered after studying)
+reads as such on the home page, never as "20 of 10" or "today's 10 done"."""
 
 from html import unescape
 

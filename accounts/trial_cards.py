@@ -99,10 +99,13 @@ def _still_existing(answers: list[dict]) -> list[dict]:
 
 
 def _record(user, answers: list[dict]) -> None:
-    """One New session holding the trial's reviews, timed from how long they took to answer."""
+    """One New session holding the trial's reviews, timed from how long they took to answer.
+    Marked as the free trial, so these cards don't use up sign-up day's new-card limit."""
     cards = Card.objects.in_bulk({a["card"] for a in answers})
     took = timedelta(milliseconds=sum(a["response_ms"] or 0 for a in answers))
-    session = StudySession.objects.create(student=user, mode=StudySession.Mode.NEW, started_at=timezone.now() - took)
+    session = StudySession.objects.create(
+        student=user, mode=StudySession.Mode.NEW, started_at=timezone.now() - took, from_free_trial=True
+    )
     for a in answers:
         record_review(user, cards[a["card"]], a["rating"], a["response_ms"], session, a["reading_shown"])
     session.ended_at = timezone.now()

@@ -133,6 +133,10 @@ class StudySession(models.Model):
     mode = models.CharField(max_length=10, default=Mode.REVIEW)
     started_at = models.DateTimeField(default=timezone.now)
     ended_at = models.DateTimeField(null=True, blank=True)
+    # The free cards a visitor studied before they had an account, saved at sign-up
+    # (accounts/trial_cards.py). They don't use up that day's new-card limit.
+    # db_default: the old app version can still start sessions while a deploy is migrating.
+    from_free_trial = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         ordering = ["-started_at"]

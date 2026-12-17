@@ -102,3 +102,13 @@ def test_the_popup_gives_the_reason_and_the_words(client, big_deck):
     assert "aren't saved yet" in page and "Close this tab and they're gone." in page and "come back tomorrow" in page
     assert page.count("data-trial-cards") == 4  # pop-up title and button, end-screen heading and button
     assert 'id="first-words"' in page and "data-first-word" in page and "js/first_word.js" in page
+
+
+def test_a_full_free_trial_leaves_sign_up_day_its_new_cards(client, mailoutbox):
+    """All 20 free cards studied before sign-up don't use up the first day's daily limit."""
+    deck = deck_of(TRIAL_SIZE * MAX_SETS + 15)
+    cards = start(client, deck).context["trial_cards"]
+    home = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": learned(cards)}, follow=True)
+    page = " ".join(home.content.decode().split())
+    limit = User.objects.get(email="mia@example.com").new_cards_per_day
+    assert f"Learn {limit} new cards" in page and f"0 of {limit} new cards started today" in page

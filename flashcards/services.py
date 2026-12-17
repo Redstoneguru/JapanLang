@@ -32,8 +32,10 @@ def _active_cards(student):
 
 def new_card_ids_today(student) -> set[int]:
     """Cards worked on as new cards today: first shown today, or a leftover unfinished
-    card continued in a New session today. Each counts once towards the daily limit."""
+    card continued in a New session today. Each counts once towards the daily limit.
+    Free cards studied before sign-up don't count, so sign-up day still has its full limit."""
     today = Review.objects.filter(student=student, is_practice=False, reviewed_at__gte=start_of_today(student))
+    today = today.exclude(session__from_free_trial=True)
     as_new = today.filter(Q(was_new=True) | Q(session__mode=StudySession.Mode.NEW))
     return set(as_new.values_list("card_id", flat=True))
 
@@ -94,7 +96,7 @@ def study_summary(student) -> dict:
         "new_learned_today": started,
         "daily_limit": student.new_cards_per_day,
         "limit_reached": pile["allowance"] == 0 and waiting > 0,
-        "past_limit": started > student.new_cards_per_day,  # e.g. a long trial before sign-up
+        "past_limit": started > student.new_cards_per_day,  # e.g. the limit was lowered today
         "deck_count": enrolled_decks(student).count(),
         "review_hint": NextReviews(student).hint(),
     }

@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import RequestFactory
 
 from accounts.trial_cards import MAX_ANSWERS, MAX_SETS, SESSION_KEY, TRIAL_SIZE, TrialCards, learned_count, trial_card_json
-from flashcards.models import Card, Deck, Review
+from flashcards.models import Card, Deck, Review, StudySession
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
@@ -93,6 +93,13 @@ def test_save_to_records_reviews_and_forgets_the_trial(trial):
     raw = json.dumps([{"card": ids(trial)[0], "rating": GOT_IT}] * 2)
     assert trial.save_to(user, raw) == 1
     assert Review.objects.filter(student=user).count() == 2 and SESSION_KEY not in trial.session
+
+
+def test_save_to_marks_the_session_as_the_free_trial(trial):
+    user = User.objects.create_user("mia", password="pw", role="learner")
+    trial.save_to(user, json.dumps([{"card": ids(trial)[0], "rating": GOT_IT}]))
+    session = StudySession.objects.get(student=user)
+    assert session.from_free_trial and session.mode == StudySession.Mode.NEW
 
 
 def test_save_to_with_nothing_records_nothing(trial):
