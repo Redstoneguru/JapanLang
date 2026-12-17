@@ -82,7 +82,7 @@ class LearnerSignupForm(forms.Form):
     password = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
                                help_text="At least 8 characters.")
     marketing_consent = forms.BooleanField(
-        required=False, label="Also send me free Japanese lessons and tips by email (optional)",
+        required=False, label="Send me one short Japanese lesson a week. Unsubscribe anytime.",
     )
     # Hidden from people; bots tend to fill every field.
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))

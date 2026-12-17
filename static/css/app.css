@@ -867,3 +867,6 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 
 /* The sign-up pop-up: room under the heading when it goes straight into the form */
 [data-signup-dialog] .modal-head { margin-bottom: 1.25rem; }
+label.checkbox.consent { font-weight: 400; align-items: flex-start; }
+label.checkbox.consent input { margin-top: .3rem; }
+label.checkbox.consent .muted { white-space: nowrap; }
