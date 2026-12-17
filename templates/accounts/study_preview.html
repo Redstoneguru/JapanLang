@@ -3,10 +3,6 @@
 {% block title %}Your first cards{% endblock %}
 {% block content %}
 {% if trial_cards %}
-<div class="trial-banner">
-  <span><b>Try your first {{ trial_cards|length }} cards free.</b> No account needed yet.</span>
-  <button type="button" class="link-btn" data-open-signup>Create my account now</button>
-</div>
 {% include "flashcards/_study_session.html" with trial=True quit_url=start_url label=deck_names mode_label="New cards" %}
 {{ trial_cards|json_script:"trial-cards" }}
 {% else %}

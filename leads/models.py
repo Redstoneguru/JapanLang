@@ -73,7 +73,9 @@ class FunnelCount(models.Model):
 
     class Event(models.TextChoices):
         VISIT = "visit", "Visited a public page (once per browser session)"
-        PICKED_DECKS = "picked_decks", "Picked decks on /start/"
+        STARTED_NEW = "started_new", "Said they're brand new on /start/"
+        STARTED_KNOWING_KANA = "started_knowing_kana", "Said they read some hiragana on /start/"
+        PICKED_DECKS = "picked_decks", "Picked decks to start with"
         SIGNED_UP_WITH_PICKS = "signed_up_with_picks", "Signed up after picking decks"
         LOGGED_IN_WITH_PICKS = "logged_in_with_picks", "Logged in to an existing account after picking decks"
 

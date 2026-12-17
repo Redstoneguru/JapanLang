@@ -105,4 +105,4 @@ def test_trials_booked_from_the_app_per_nudge():
 def test_start_free_steps_are_listed_without_visits():
     FunnelCount.add(FunnelCount.Event.PICKED_DECKS)
     FunnelCount.add(FunnelCount.Event.VISIT)
-    assert FunnelReport().start_steps() == [{"label": "Picked decks on /start/", "n": 1}]
+    assert FunnelReport().start_steps() == [{"label": "Picked decks to start with", "n": 1}]

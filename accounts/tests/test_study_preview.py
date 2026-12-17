@@ -55,7 +55,7 @@ def test_trial_page_is_the_real_study_page_with_the_first_five_cards(client, kat
     page = response.content.decode()
     assert [c["front"] for c in trial_cards(response)] == list("アイウエオ")
     assert 'id="trial-cards"' in page and 'id="card"' in page and 'data-rating="3"' in page
-    assert "trial_source.js" in page and "study.js" in page and "Try your first 5 cards free" in page
+    assert "trial_source.js" in page and "study.js" in page and "trial-banner" not in page
     assert client.session[TRIAL] == [c["id"] for c in trial_cards(response)]
 
 
@@ -77,8 +77,8 @@ def test_signup_popup_is_on_the_page_and_holds_the_answers_field(client, katakan
     assert "data-signup-dialog open" in page and 'name="trial_answers"' in page and "Sign up to save your progress" in page
 
 
-def test_without_picks_the_trial_sends_them_to_the_picker(client):
-    assert trial_page(client).url == reverse("deck_picker")
+def test_without_picks_the_trial_sends_them_to_the_first_question(client):
+    assert trial_page(client).url == reverse("start")
 
 
 def test_logged_in_users_go_home(learner):

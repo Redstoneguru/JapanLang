@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Start learning Japanese free{% endblock %}
+{% block content %}
+{# Step 1 of "Start free": one tap, and it leads to a deck (accounts/start_path.py). #}
+<div class="narrow picker start-question">
+  <span class="kicker"><span class="jp">無料</span> Free flashcards</span>
+  <h1>Where are you starting?</h1>
+  <form method="post" class="pick-list" data-start-choices>{% csrf_token %}
+    <button class="pick-tile start-choice" type="submit" name="start" value="new">
+      <span class="pick-body"><span class="pick-title">I'm new to Japanese</span><span class="pick-desc">Start with hiragana</span></span>
+      <span class="start-arrow" aria-hidden="true">→</span>
+    </button>
+    <button class="pick-tile start-choice" type="submit" name="start" value="kana">
+      <span class="pick-body"><span class="pick-title">I can read hiragana</span><span class="pick-desc">Pick my decks</span></span>
+      <span class="start-arrow" aria-hidden="true">→</span>
+    </button>
+  </form>
+  <p class="faint">No account needed to try. Already have one? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/start_choice.js' %}?v=4"></script>
+{% endblock %}

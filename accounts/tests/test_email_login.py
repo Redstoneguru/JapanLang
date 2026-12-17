@@ -33,4 +33,4 @@ def test_login_page_accepts_an_email(client, learner):
 
 def test_login_page_offers_sign_up_and_password_reset(client):
     page = client.get(reverse("login")).content.decode()
-    assert reverse("deck_picker") in page and reverse("password_reset") in page and "Email or username" in page
+    assert f'href="{reverse("start")}"' in page and reverse("password_reset") in page and "Email or username" in page

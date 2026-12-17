@@ -694,17 +694,21 @@ img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
 .pick-title { font-weight: 600; }
 .pick-desc { color: var(--ink-soft); font-size: .9rem; }
 .picker-note { text-align: center; margin-top: .6rem; }
+
+/* "Where are you starting?": two picker tiles that go on when tapped (static/js/start_choice.js) */
+.start-choice { width: 100%; align-items: center; text-align: left; font: inherit; color: var(--ink); }
+.start-choice .pick-desc { font-size: .9rem; }
+.start-arrow { margin-left: auto; color: var(--ink-faint); font-size: 1.2rem; transition: transform .15s, color .15s; }
+.start-choice:hover .start-arrow, .start-choice.is-chosen .start-arrow { color: var(--accent); transform: translateX(3px); }
+.start-choice:disabled { cursor: default; }
+.start-choice.is-chosen { border-color: var(--accent); background: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) { .start-arrow { transition: none; } }
 .deck-chips { display: flex; flex-wrap: wrap; gap: .4rem .5rem; align-items: center; margin-bottom: 1.25rem; }
 .deck-chips .tag { font-size: .85rem; padding: .2rem .65rem; }
 .taken-hint { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .5rem 0 0; }
 
 
 /* Free trial on /start/study/: first cards before an account (static/js/trial_page.js) */
-.trial-banner {
-  max-width: 680px; margin: 0 auto 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center;
-  justify-content: space-between; background: var(--accent-soft); border-radius: 9px; padding: .6rem .9rem; font-size: .92rem;
-}
-.trial-banner .link-btn { color: var(--accent); font-weight: 600; }
 .when-finished { display: none; }
 .trial-finished .when-finished { display: revert; }
 .trial-finished .when-not-finished { display: none; }

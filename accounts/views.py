@@ -13,7 +13,6 @@ from django.views.decorators.http import require_POST
 
 from config import bot_check
 from dashboard.stats import students_overview
-from flashcards.models import Deck
 from flashcards.services import enrolled_decks
 from leads.limits import RateLimit
 from leads.showcase import library_decks
@@ -22,6 +21,7 @@ from scheduling.feed import site_url
 from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
+from .start_path import KANA, StartPath, default_decks, kana_reader_order, next_decks
 from .deletion import TutorDeletion, delete_account as delete_learner, why_not_deletable
 from .forms import EMAIL_TAKEN, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
@@ -172,17 +172,30 @@ def make_learner_a_student(request, pk):
 STUDY_NEW = "/study/?mode=new"
 
 
-def deck_picker(request):
-    """Step 1 of "Start free": pick decks. Kept in the session only, until they sign up."""
+def start(request):
+    """Step 1 of "Start free": "Have you learned hiragana yet?" (accounts/start_path.py)."""
     if request.user.is_authenticated:
         return redirect("home")
+    if request.method == "POST":
+        return redirect(StartPath(request).take(request.POST.get("start", "")))
+    return render(request, "accounts/start.html")
+
+
+def deck_picker(request):
+    """Every deck to choose from: for those who read some kana, or want to change their picks.
+    Kept in the session only, until they sign up."""
+    if request.user.is_authenticated:
+        return redirect("home")
+    knows_kana = request.GET.get("knows") == KANA
     data = request.POST if request.method == "POST" else None  # an empty submit still counts
-    form = DeckPickForm(data, initial={"decks": _picked_or_default(request)})
+    form = DeckPickForm(data, initial={"decks": _picked_or_default(request, knows_kana)})
     if request.method == "POST" and form.is_valid():
         DeckChoice(request).save([d.pk for d in form.cleaned_data["decks"]])
         FunnelCount.add(FunnelCount.Event.PICKED_DECKS)
         return redirect("study_preview")
-    return render(request, "accounts/deck_picker.html", {"form": form, "decks": library_decks(), "chosen": _chosen(form)})
+    decks = kana_reader_order(library_decks()) if knows_kana else library_decks()
+    return render(request, "accounts/deck_picker.html", {"form": form, "decks": decks,
+                                                         "chosen": _chosen(form), "knows_kana": knows_kana})
 
 
 def _chosen(form) -> set[int]:
@@ -192,10 +205,15 @@ def _chosen(form) -> set[int]:
     return {d.pk for d in form.initial["decks"]}
 
 
-def _picked_or_default(request):
-    """The decks to show as chosen: their picks, or the default deck(s) (Hiragana)."""
+def _picked_or_default(request, knows_kana: bool = False):
+    """The decks to show as chosen. Someone who reads some kana always starts with what comes
+    after hiragana (Katakana), whatever they picked before; else their picks, else the default."""
     choice = DeckChoice(request)
-    return choice.decks() if choice.exists() else Deck.objects.filter(is_library=True, is_default=True)
+    if knows_kana and next_decks().exists():
+        return next_decks()
+    if choice.exists():
+        return choice.decks()
+    return default_decks()
 
 
 def signup(request):
@@ -207,7 +225,7 @@ def study_preview(request):
     """Step 2 of "Start free": study the first few cards of their picks with no account
     (the free trial). Afterwards a sign-up pop-up saves that progress to a new account."""
     if not request.user.is_authenticated and not DeckChoice(request).exists():
-        return redirect("deck_picker")
+        return redirect("start")
     page = _trial(request)
     trial = TrialCards(request)  # reads the session now: logging in can clear it (an old login in it)
     return _signup_page(request, "accounts/study_preview.html", on_signed_up=partial(_save_trial, trial=trial), **page)
@@ -217,7 +235,7 @@ def _trial(request) -> dict:
     decks = list(DeckChoice(request).decks())
     cards = TrialCards(request).pick(decks) if decks else []
     return {"trial_cards": [trial_card_json(c) for c in cards], "deck_names": ", ".join(d.title for d in decks),
-            "start_url": reverse("deck_picker")}
+            "start_url": reverse("start")}
 
 
 def _save_trial(request, form, trial: TrialCards):

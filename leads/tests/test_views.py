@@ -146,21 +146,21 @@ def test_home_page_shows_the_free_flashcards(client):
     deck = Deck.objects.create(title="Hiragana", is_library=True, is_default=True)
     deck.cards.create(front="あ", back="a")
     page = client.get("/").content.decode()
-    assert "Or start free with flashcards" in page and reverse("deck_picker") in page
+    assert "Or start free with flashcards" in page and f'href="{reverse("start")}"' in page
     assert "Hiragana" in page and "1 cards" in page and 'class="demo-card"' in page and "demo_cards.js" in page
-    assert page.index(reverse("deck_picker")) < page.index('id="guides"')
+    assert page.index(f'href="{reverse("start")}"') < page.index('id="guides"')
 
 
 def test_thanks_and_next_pages_offer_the_free_flashcards(client):
     lead = confirmed_lead()
     for url in (reverse("guide_thanks", args=[lead.token]), reverse("guide_next", args=[SLUG])):
-        assert reverse("deck_picker") in client.get(url).content.decode()
+        assert f'href="{reverse("start")}"' in client.get(url).content.decode()
 
 
 def test_logged_in_users_are_sent_to_their_flashcards_instead(client, django_user_model):
     client.force_login(django_user_model.objects.create_user("mia", password="pw", role="learner"))
     page = client.get(reverse("guide_next", args=[SLUG])).content.decode()
-    assert "Go to your flashcards" in page and reverse("deck_picker") not in page
+    assert "Go to your flashcards" in page and f'href="{reverse("start")}"' not in page
 
 
 def test_confirming_a_flashcard_signup_goes_home(client):

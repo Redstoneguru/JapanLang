@@ -65,5 +65,5 @@ def offer_context(trial: Lesson, zone_name: str) -> dict:
         "plans": TUTOR.plans, "times": suggested_times(zone_name), "pick_url": first_lesson_url(trial),
         "recap": prospect.recap.strip(), "goals": prospect.goals.strip(),
         "has_account": User.objects.filter(email__iexact=prospect.email).exists() if prospect.email else False,
-        "flashcards_url": site_url(reverse("deck_picker")),
+        "flashcards_url": site_url(reverse("start")),
     }

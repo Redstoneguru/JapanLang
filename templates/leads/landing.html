@@ -9,7 +9,7 @@
   <p class="hero-lead">Book a free {{ trial_minutes }}-minute lesson: we'll find your level and make a plan to get you reading and speaking.</p>
   <div class="row">
     <a class="btn primary big" href="{% url 'trial_book' %}?from=Home%20page">Book a free {{ trial_minutes }}-min lesson</a>
-    <a class="btn big" href="{% url 'deck_picker' %}">Or start free with flashcards</a>
+    <a class="btn big" href="{% url 'start' %}">Or start free with flashcards</a>
   </div>
   <p class="faint hero-note">No payment, no account needed. Just browsing? <a href="#guides">Take a free guide</a>.</p>
 </section>
@@ -28,7 +28,7 @@
       {% for deck in decks %}<li><span>{{ deck.title }}</span><span class="faint">{{ deck.card_count }} cards</span></li>{% endfor %}
       <li><span>Your own decks</span><span class="faint">as many as you like</span></li>
     </ul>
-    <a class="btn primary" href="{% url 'deck_picker' %}">Create a free account</a>
+    <a class="btn primary" href="{% url 'start' %}">Create a free account</a>
     <p class="faint showcase-trial">Flashcards help you recognise words. <a href="{% url 'trial_book' %}?from=Home%20page">A lesson gets you saying them →</a></p>
   </div>
   <div class="demo">

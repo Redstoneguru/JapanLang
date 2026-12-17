@@ -6,6 +6,6 @@
   {% if user.is_authenticated %}
     <p class="pitch-actions"><a class="btn primary" href="{% url 'home' %}">Go to your flashcards</a></p>
   {% else %}
-    <p class="pitch-actions"><a class="btn primary" href="{% url 'deck_picker' %}">Start learning free</a></p>
+    <p class="pitch-actions"><a class="btn primary" href="{% url 'start' %}">Start learning free</a></p>
   {% endif %}
 </section>
