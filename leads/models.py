@@ -21,7 +21,7 @@ class Lead(models.Model):
     email = models.EmailField()
     first_name = models.CharField(max_length=60)
     guide = models.CharField(max_length=60, help_text="Slug of the PDF they asked for (leads/guides.py), or \"app\" for a flashcard sign-up.")
-    marketing_consent = models.BooleanField(default=False, help_text="Ticked \"send me lessons and tips\".")
+    marketing_consent = models.BooleanField(default=False, help_text="Ticked \"send me one short Japanese lesson a week\".")
     consent_at = models.DateTimeField(null=True, blank=True)
     consent_pending = models.BooleanField(default=False, help_text="Ticked the box, but hasn't clicked the emailed link since.")
     utm_source = models.CharField(max_length=100, blank=True)

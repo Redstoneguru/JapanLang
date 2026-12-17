@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import password_validation
 
 from flashcards.models import Deck
+from leads.consent import LABEL as CONSENT_LABEL
 
 from .models import User
 
@@ -82,7 +83,7 @@ class LearnerSignupForm(forms.Form):
     password = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
                                help_text="At least 8 characters.")
     marketing_consent = forms.BooleanField(
-        required=False, label="Send me one short Japanese lesson a week. Unsubscribe anytime.",
+        required=False, label=CONSENT_LABEL,
     )
     # Hidden from people; bots tend to fill every field.
     website = forms.CharField(required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"}))
