@@ -36,9 +36,13 @@
   const stats = { reviewed: 0, correct: 0, forgot: 0, started: Date.now() };
   const firstTry = new Map(); // card id -> was the first answer correct?
 
-  // A checkbox setting remembered in this browser.
+  // A checkbox setting remembered in this browser. Until it's been changed here, the box
+  // starts as the page sets it (ticked on the free trial, so kanji come with readings).
   function bindPref(box, key, onChange) {
-    try { box.checked = localStorage.getItem(key) === "1"; } catch (e) {}
+    try {
+      const saved = localStorage.getItem(key);
+      box.checked = saved === null ? box.defaultChecked : saved === "1";
+    } catch (e) {}
     box.addEventListener("change", () => {
       try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch (e) {}
       if (current && !flipped) onChange();
@@ -166,25 +170,44 @@
     el.hidden = false;
   }
 
+  // The results: this session's, or a source's own (the free trial counts every set,
+  // across reloads and "Later").
   async function finish() {
+    showDoneBox();
+    const minutes = await endSession();
+    const results = source.summary ? source.summary() : sessionSummary(minutes);
+    document.dispatchEvent(new CustomEvent("study:finished", { detail: results }));
+    showSummary(results);
+  }
+
+  function showDoneBox() {
     current = null;
     $("bar").style.width = "100%";
     $("counter").textContent = "Done";
     $("study").hidden = true;
     $("done").hidden = false;
+  }
+
+  async function endSession() {
     let minutes = Math.max(1, Math.round((Date.now() - stats.started) / 60000));
     try {
       const r = await source.end(session);
       if (r) minutes = Math.max(1, Math.round(r.duration_seconds / 60));
       if (r && r.nudge) showNudge(r.nudge);
     } catch (e) {}
-    const unique = firstTry.size;
+    return minutes;
+  }
+
+  function sessionSummary(minutes) {
     const right = [...firstTry.values()].filter(Boolean).length;
-    document.dispatchEvent(new CustomEvent("study:finished", { detail: { unique, right, forgot: stats.forgot, minutes } }));
+    return { unique: firstTry.size, right, forgot: stats.forgot, minutes };
+  }
+
+  function showSummary({ unique, right, forgot, minutes }) {
     const tiles = [
       [unique, "cards studied"],
       [unique ? Math.round((100 * right) / unique) + "%" : "–", "right first try"],
-      [stats.forgot, "times “Forgot”"],
+      [forgot, "times “Forgot”"],
       [minutes + " min", "study time"],
     ];
     $("summary").innerHTML = tiles

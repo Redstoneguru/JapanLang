@@ -747,3 +747,8 @@ def test_the_tutor_cant_rename_students(tutor, student):
     c = client_for(tutor)
     assert 'name="display_name"' not in c.get("/students/").content.decode()
     assert 'name="display_name"' not in c.get(f"/students/{student.pk}/").content.decode()
+
+
+def test_the_study_page_leaves_show_reading_to_the_learner(student):
+    page = client_for(student).get("/study/?mode=new").content.decode()
+    assert '<input type="checkbox" id="auto-reading">' in page

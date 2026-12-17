@@ -15,7 +15,8 @@
   <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
 {{ form.trial_answers }}
   {% load bot_check %}{% bot_check %}
-  <button class="btn primary big full" type="submit">{% if trial %}<span class="when-not-finished">Create account and start studying</span><span class="when-finished">Save my progress</span>{% else %}Create account and start studying{% endif %}</button>
+  <button class="btn primary big full" type="submit">{% if trial %}<span class="when-not-finished">Create account and start studying</span><span class="when-finished">Save my <span data-trial-cards>cards</span></span>{% else %}Create account and start studying{% endif %}</button>
+  {% if trial %}{% include "accounts/_trial_later.html" with in_popup=True %}{% endif %}
 </form>
 <p class="faint">Already have an account? <a href="{{ login_then_study }}">Log in</a></p>
 <p class="faint">Privacy: we use your email for your account and, only if you tick the box, a short weekly lesson. We never share it. Reply to any of our emails to stop them, and delete your account any time in Settings. <a href="{% url 'privacy' %}">More about privacy</a>.</p>

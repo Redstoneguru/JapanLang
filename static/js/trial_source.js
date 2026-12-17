@@ -5,15 +5,28 @@
 // One trial per tab: once a card has been answered, the tab keeps those cards. Picking
 // other decks afterwards brings the same cards back, with their answers, rather than new
 // ones (the picks still decide the account's decks). Before any answer, new picks give
-// new cards. The server accepts answers for every card it has handed out (trial_cards.py).
+// new cards.
+//
+// Sets: the server sends a deck's first few sets of cards; the tab studies as many sets
+// as it has opened (one to start; "Later" in the sign-up pop-up opens the next, up to
+// TRIAL.maxSets). The count lives in the tab, so a new tab always starts with one set.
+// A kept trial grows only with cards from its own deck. The server accepts answers for
+// every card it has handed out (trial_cards.py).
 window.trialSource = (function () {
   const KEY = "jl-trial-answers";
   const CARDS_KEY = "jl-trial-cards";
+  const SETS_KEY = "jl-trial-sets";
+  const { size: SET_SIZE, maxSets: MAX_SETS } = window.TRIAL || { size: 5, maxSets: 4 };
   const served = JSON.parse(document.getElementById("trial-cards").textContent);
   const kept = load(CARDS_KEY);
   const keptAnswers = answersFor(kept, load(KEY));
   const locked = keptAnswers.length > 0;
-  const cards = locked ? kept : served;
+  const sets = Math.min(Math.max(Number(load(SETS_KEY)) || 1, 1), MAX_SETS);
+  const newer = locked ? newerCards(kept, served) : served;
+  const base = locked ? kept : [];
+  const cards = base.concat(newer.slice(0, Math.max(0, sets * SET_SIZE - base.length)));
+  const moreOnOffer = sets < MAX_SETS && base.length + newer.length > cards.length;
+  let fresh = [];
   const answers = locked ? keptAnswers : answersFor(served, load(KEY));
 
   function load(key) {
@@ -22,6 +35,13 @@ window.trialSource = (function () {
 
   function store(key, value) {
     try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  // The served cards a kept trial hasn't got yet, from its own deck only.
+  function newerCards(keptCards, servedCards) {
+    const decks = new Set(keptCards.map((c) => c.deck_title));
+    const ids = new Set(keptCards.map((c) => c.id));
+    return servedCards.filter((c) => decks.has(c.deck_title) && !ids.has(c.id));
   }
 
   function answersFor(someCards, someAnswers) {
@@ -43,6 +63,7 @@ window.trialSource = (function () {
 
   function start() {
     const left = trialRule.unfinished(cards, answers);
+    fresh = left.slice();
     return Promise.resolve({ session: null, cards: left, finished: answers.length > 0 && !left.length });
   }
 
@@ -57,7 +78,14 @@ window.trialSource = (function () {
     end: () => Promise.resolve(null),
     leave: () => {},
     answers: () => answers.slice(),
+    summary: () => trialRule.summary(answers), // the whole trial, every set, for the results
+    cards: () => cards.slice(),
+    more: () => moreOnOffer, // can "Later" open another set?
+    openNextSet: () => store(SETS_KEY, sets + 1),
+    fresh: () => fresh.slice(), // the cards this visit started with: the newest set
     locked,
-    forget: () => { try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(CARDS_KEY); } catch (e) {} },
+    forget: () => {
+      try { [KEY, CARDS_KEY, SETS_KEY].forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
+    },
   };
 })();

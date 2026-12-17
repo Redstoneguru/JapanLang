@@ -1,5 +1,7 @@
 """The free trial on /start/study/: a visitor's first few cards, studied before they
-have an account. The browser keeps their answers (static/js/trial_source.js) and sends
+have an account. The page gets a deck's first MAX_SETS sets of TRIAL_SIZE cards; the tab
+studies one set, and "Later" in the sign-up pop-up opens the next (static/js/trial_source.js
+counts them, per tab). The browser keeps their answers and sends
 them with the sign-up form; here they're checked and recorded as the new account's
 first reviews, as if they'd studied logged in (learned cards are due tomorrow).
 """
@@ -13,7 +15,8 @@ from flashcards.models import Card, Review, StudySession
 from flashcards.services import record_review
 
 TRIAL_SIZE = 5
-MAX_ANSWERS = 60  # 5 cards rarely need more than ~15 answers
+MAX_SETS = 4  # 20 free cards before an account is the most on offer
+MAX_ANSWERS = 12 * TRIAL_SIZE * MAX_SETS  # a card rarely needs more than ~3 answers
 MAX_RESPONSE_MS = 10 * 60 * 1000
 GOT_IT_IN_A_ROW = 2  # same rule as static/js/trial_rule.js
 RATINGS = {Review.Rating.AGAIN, Review.Rating.GOOD}  # the study page's Forgot / Got it
@@ -37,12 +40,17 @@ class TrialCards:
     def __init__(self, request):
         self.session = request.session
         self.allowed = set(self.session.get(SESSION_KEY, []))  # kept even if the session is cleared later
+        self.deck_has_more = False  # set by pick(): the deck has more than one set
+        self.answered = 0  # set by save_to(): how many cards the saved answers cover
 
     def pick(self, decks) -> list[Card]:
-        """The first cards of the first picked deck that has any, remembered for checking answers."""
+        """The first sets of cards of the first picked deck that has any, remembered for
+        checking answers. The tab decides how many of them to study."""
+        size = TRIAL_SIZE * MAX_SETS
         for deck in decks:
-            cards = list(deck.cards.filter(is_active=True).select_related("deck").order_by("position", "id")[:TRIAL_SIZE])
+            cards = list(deck.cards.filter(is_active=True).select_related("deck").order_by("position", "id")[:size])
             if cards:
+                self.deck_has_more = len(cards) > TRIAL_SIZE
                 self._hand_out(cards)
                 return cards
         return []
@@ -50,7 +58,7 @@ class TrialCards:
     def _hand_out(self, cards) -> None:
         """Adds to the cards they may send answers for: the browser keeps a trial's cards once
         one is answered, even if they pick other decks after (static/js/trial_source.js).
-        Only the first few cards of each library deck, so the list stays short."""
+        Only the first few sets of each library deck, so the list stays short."""
         handed_out = list(dict.fromkeys(self.session.get(SESSION_KEY, []) + [c.pk for c in cards]))
         self.session[SESSION_KEY] = handed_out
         self.allowed = set(handed_out)
@@ -68,6 +76,7 @@ class TrialCards:
         """Records the answers on the new account. Returns how many cards they learned."""
         answers = _still_existing(self.parse(raw))
         self.session.pop(SESSION_KEY, None)
+        self.answered = len({a["card"] for a in answers})
         if answers:
             _record(user, answers)
         return learned_count(answers)

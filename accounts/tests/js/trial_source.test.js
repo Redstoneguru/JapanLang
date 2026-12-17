@@ -19,11 +19,11 @@ function fakeStorage(items = {}) {
 }
 
 // Opens the trial page in a tab (its storage) with the cards the server sent.
-function openPage(storage, served) {
+function openPage(storage, served, trial = { size: 2, maxSets: 3 }) {
   const label = { textContent: "From the server" };
   const elements = { "trial-cards": { textContent: JSON.stringify(served) }, "study-label": label };
   Object.assign(global, {
-    window: {}, sessionStorage: storage, trialRule: require("../../../static/js/trial_rule.js"),
+    window: { TRIAL: trial }, sessionStorage: storage, trialRule: require("../../../static/js/trial_rule.js"),
     document: { getElementById: (id) => elements[id] || null },
   });
   delete require.cache[SOURCE];
@@ -80,4 +80,75 @@ test("forget clears the tab's trial", async () => {
   await answerFirst(source, hiragana[0]);
   source.forget();
   assert.deepStrictEqual(tab.items, {});
+});
+
+// Sets ("Later"): the page hands out a deck's first sets; the tab studies the sets it has
+// opened. These tests use sets of 2 cards, at most 3 sets.
+const deck = [1, 2, 3, 4, 5, 6, 7].map((id) => ({ id, deck_title: "Hiragana" }));
+
+async function learnAll(source, cards) {
+  for (const card of cards) { await answerFirst(source, card); await answerFirst(source, card); }
+}
+
+async function finishSetAndTapLater(tab) {
+  const { source } = openPage(tab, deck);
+  await learnAll(source, (await source.start()).cards);
+  source.openNextSet();
+}
+
+test("a new tab studies only the first set of what the page hands out", async () => {
+  const { source } = openPage(fakeStorage(), deck);
+  assert.deepStrictEqual(await shownIds(source), [1, 2]);
+  assert.strictEqual(source.more(), true);
+});
+
+test("after Later, the tab studies the next set and keeps the earlier one", async () => {
+  const tab = fakeStorage();
+  await finishSetAndTapLater(tab);
+  const { source } = openPage(tab, deck);
+  assert.deepStrictEqual(await shownIds(source), [3, 4]);
+  assert.deepStrictEqual(source.cards().map((c) => c.id), [1, 2, 3, 4]);
+  assert.deepStrictEqual(source.fresh().map((c) => c.id), [3, 4]);
+  assert.strictEqual(source.answers().length, 4);
+});
+
+test("a reload without Later doesn't open another set", async () => {
+  const tab = fakeStorage();
+  const first = openPage(tab, deck).source;
+  await learnAll(first, (await first.start()).cards);
+  const { source } = openPage(tab, deck);
+  assert.deepStrictEqual(source.cards().map((c) => c.id), [1, 2]);
+});
+
+test("Later stops at the last set", async () => {
+  const tab = fakeStorage();
+  await finishSetAndTapLater(tab);
+  await finishSetAndTapLater(tab);
+  const { source } = openPage(tab, deck);
+  assert.strictEqual(source.cards().length, 6);
+  assert.strictEqual(source.more(), false);
+});
+
+test("a deck with nothing past the first set offers no Later", () => {
+  assert.strictEqual(openPage(fakeStorage(), deck.slice(0, 2)).source.more(), false);
+});
+
+test("a new tab starts at one set whatever another tab opened", async () => {
+  await finishSetAndTapLater(fakeStorage());
+  assert.deepStrictEqual(await shownIds(openPage(fakeStorage(), deck).source), [1, 2]);
+});
+
+test("cards from another deck are never added to a tab's trial", async () => {
+  const tab = fakeStorage();
+  await finishSetAndTapLater(tab);
+  const { source } = openPage(tab, [...katakana, ...deck]);
+  assert.deepStrictEqual(source.cards().map((c) => c.id), [1, 2, 3, 4]);
+});
+
+test("the results count every set the tab studied, not just the last", async () => {
+  const tab = fakeStorage();
+  await finishSetAndTapLater(tab);
+  const { source } = openPage(tab, deck);
+  await learnAll(source, (await source.start()).cards);
+  assert.deepStrictEqual(source.summary(), { unique: 4, right: 4, forgot: 0, minutes: 1 });
 });

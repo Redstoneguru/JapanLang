@@ -43,6 +43,7 @@ urlpatterns = [
     path("start/", accounts.start, name="start"),
     path("start/decks/", accounts.deck_picker, name="deck_picker"),
     path("start/study/", accounts.study_preview, name="study_preview"),
+    path("start/study/more/", accounts.trial_more, name="trial_more"),
     path("start/account/", accounts.signup, name="signup"),
     path("confirm-email/<str:code>/", confirmation.confirm_email, name="confirm_email"),
     path("settings/resend-confirmation/", confirmation.resend_my_confirmation, name="resend_my_confirmation"),

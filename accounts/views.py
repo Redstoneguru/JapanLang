@@ -27,12 +27,13 @@ from .forms import EMAIL_TAKEN, DeckPickForm, DeleteAccountForm, LearnerSignupFo
 from .impersonation import Impersonation
 from .known_visitor import known_details
 from .email_confirmation import send_confirmation
+from .first_words import first_words
 from .learner_lists import LIST_LIMIT, newest_learners
 from .learners import sign_up
 from .models import User
 from .permissions import tutor_required
 from .student_accounts import EmailNotConfirmed, take_on_learner
-from .trial_cards import TrialCards, trial_card_json
+from .trial_cards import MAX_SETS, TRIAL_SIZE, TrialCards, trial_card_json
 
 SIGNUPS = RateLimit("learner-signups", per_hour=5)
 # "There's already an account with this email" tells whoever sees it that the address is
@@ -233,13 +234,25 @@ def study_preview(request):
 
 def _trial(request) -> dict:
     decks = list(DeckChoice(request).decks())
-    cards = TrialCards(request).pick(decks) if decks else []
+    trial = TrialCards(request)
+    cards = trial.pick(decks) if decks else []
     return {"trial_cards": [trial_card_json(c) for c in cards], "deck_names": ", ".join(d.title for d in decks),
-            "start_url": reverse("start")}
+            "start_url": reverse("start"), "first_words": first_words(), "trial_size": TRIAL_SIZE,
+            "max_sets": MAX_SETS, "more_cards": trial.deck_has_more}
+
+
+@require_POST
+def trial_more(request):
+    """"Later" in the trial's sign-up pop-up. The tab opens the next set itself
+    (static/js/trial_source.js); this only counts the tap."""
+    FunnelCount.add(FunnelCount.Event.TRIAL_MORE_CARDS)
+    return redirect("study_preview")
 
 
 def _save_trial(request, form, trial: TrialCards):
     learned = trial.save_to(request.user, form.cleaned_data["trial_answers"])
+    if trial.answered > TRIAL_SIZE:
+        FunnelCount.add(FunnelCount.Event.SIGNED_UP_AFTER_MORE_CARDS)
     if not learned:
         return _welcome(request, form)
     plural = "" if learned == 1 else "s"

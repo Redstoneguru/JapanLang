@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from accounts.deck_choice import SESSION_KEY as PICKS
-from accounts.trial_cards import SESSION_KEY as TRIAL
+from accounts.trial_cards import SESSION_KEY as TRIAL, TRIAL_SIZE
 from flashcards.models import CardState, Deck, DeckEnrollment, Review, StudySession
 
 from .conftest import client_for
@@ -35,7 +35,8 @@ def trial_page(client):
 
 
 def trial_cards(response) -> list[dict]:
-    return response.context["trial_cards"]
+    """The first set: what a new tab studies (the page hands out more for "Later")."""
+    return response.context["trial_cards"][:TRIAL_SIZE]
 
 
 def answers_learning(card_ids, extra=()) -> str:
@@ -56,13 +57,13 @@ def test_trial_page_is_the_real_study_page_with_the_first_five_cards(client, kat
     assert [c["front"] for c in trial_cards(response)] == list("アイウエオ")
     assert 'id="trial-cards"' in page and 'id="card"' in page and 'data-rating="3"' in page
     assert "trial_source.js" in page and "study.js" in page and "trial-banner" not in page
-    assert client.session[TRIAL] == [c["id"] for c in trial_cards(response)]
+    assert client.session[TRIAL] == [c["id"] for c in response.context["trial_cards"]]  # every set handed out
 
 
 def test_scripts_load_in_the_order_the_trial_needs(client, katakana):
     pick(client, katakana)
     page = trial_page(client).content.decode()
-    order = [page.index(s) for s in ("trial_rule.js", "trial_source.js", "window.STUDY", "trial_page.js", "retry.js", "study.js?v=5")]
+    order = [page.index(s) for s in ("trial_rule.js", "trial_source.js", "window.STUDY", "trial_page.js", "retry.js", "study.js?v=")]
     assert order == sorted(order)
 
 
@@ -74,7 +75,7 @@ def test_trial_cards_come_from_the_first_picked_deck(client, hiragana, katakana)
 def test_signup_popup_is_on_the_page_and_holds_the_answers_field(client, katakana):
     pick(client, katakana)
     page = trial_page(client).content.decode()
-    assert "data-signup-dialog open" in page and 'name="trial_answers"' in page and "Sign up to save your progress" in page
+    assert 'data-trial-size="5" open' in page and 'name="trial_answers"' in page and "aren't saved yet" in page
 
 
 def test_without_picks_the_trial_sends_them_to_the_first_question(client):
@@ -208,5 +209,10 @@ def test_the_sign_up_popup_shows_no_deck_information(client, katakana):
 def test_the_finished_message_is_one_line(client, katakana):
     pick(client, katakana)
     page = trial_page(client).content.decode()
-    assert '<span class="when-finished">Sign up to save your progress</span>' in page
+    assert '<span class="when-finished">Your <span data-trial-cards>cards</span> aren\'t saved yet</span>' in page
     assert "trial-result" not in page and "data-first-try" not in page and "data-learned" not in page
+
+
+def test_the_trial_shows_readings_from_the_start(client, katakana):
+    pick(client, katakana)
+    assert '<input type="checkbox" id="auto-reading" checked>' in trial_page(client).content.decode()

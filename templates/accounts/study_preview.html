@@ -5,20 +5,24 @@
 {% if trial_cards %}
 {% include "flashcards/_study_session.html" with trial=True quit_url=start_url label=deck_names mode_label="New cards" %}
 {{ trial_cards|json_script:"trial-cards" }}
+{{ first_words|json_script:"first-words" }}
+{% if more_cards %}<form id="trial-later" method="post" action="{% url 'trial_more' %}" hidden>{% csrf_token %}</form>{% endif %}
 {% else %}
 <div class="narrow"><p class="muted">These decks have no cards yet. <a href="{% url 'deck_picker' %}">Pick other decks</a> or create your account below.</p></div>
 {% endif %}
 
 {# Open in the HTML so it works without scripts; with scripts it opens after the last card. #}
-<dialog class="modal" data-signup-dialog open tabindex="-1" aria-labelledby="signup-title"{% if form.errors %} data-has-errors{% endif %}>
+<dialog class="modal" data-signup-dialog data-trial-size="{{ trial_size }}" open tabindex="-1" aria-labelledby="signup-title"{% if form.errors %} data-has-errors{% endif %}>
   <div class="modal-body">
     <div class="modal-head">
       <h2 id="signup-title">
-        <span class="when-finished">Sign up to save your progress</span>
+        <span class="when-finished">Your <span data-trial-cards>cards</span> aren't saved yet</span>
         <span class="when-not-finished">Create your free account</span>
       </h2>
       <button type="button" class="modal-close" data-close aria-label="Close">×</button>
     </div>
+    <p class="when-finished muted">Close this tab and they're gone. Save them for free and they'll come back tomorrow, just before you'd forget them.</p>
+    {% include "accounts/_first_word.html" %}
     <p class="when-not-finished muted">Your account saves your progress, so each card comes back just before you'd forget it. No credit card.</p>
     {% include "accounts/_signup_form.html" with trial=True %}
   </div>
@@ -26,11 +30,13 @@
 {% endblock %}
 {% block scripts %}
 {% if trial_cards %}
-<script src="{% static 'js/trial_rule.js' %}"></script>
-<script src="{% static 'js/trial_source.js' %}"></script>
+<script src="{% static 'js/trial_rule.js' %}?v=2"></script>
+<script>window.TRIAL = { size: {{ trial_size }}, maxSets: {{ max_sets }} };</script>
+<script src="{% static 'js/trial_source.js' %}?v=4"></script>
 <script>window.STUDY = { deckId: null, mode: "new", source: window.trialSource };</script>
-<script src="{% static 'js/trial_page.js' %}?v=3"></script>
+<script src="{% static 'js/first_word.js' %}?v=2"></script>
+<script src="{% static 'js/trial_page.js' %}?v=8"></script>
 <script src="{% static 'js/retry.js' %}"></script>
-<script src="{% static 'js/study.js' %}?v=5"></script>
+<script src="{% static 'js/study.js' %}?v=7"></script>
 {% endif %}
 {% endblock %}

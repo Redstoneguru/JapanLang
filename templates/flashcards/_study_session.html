@@ -9,7 +9,7 @@ Optional: deck, quit_url, label, trial (the free trial on /start/study/: no "bac
   <div class="row faint" style="justify-content:space-between;margin-bottom:.6rem">
     <span><span id="study-label">{% if label %}{{ label }}{% elif deck %}{{ deck.title }}{% else %}All my decks{% endif %}</span> · {{ mode_label }}</span>
     <div class="row study-options">
-      <label class="checkbox" title="Show each card's reading on the front without clicking"><input type="checkbox" id="auto-reading"> Always show reading</label>
+      <label class="checkbox" title="Show each card's reading on the front without clicking"><input type="checkbox" id="auto-reading"{% if trial %} checked{% endif %}> Always show reading</label>
     </div>
   </div>
 
@@ -33,12 +33,18 @@ Optional: deck, quit_url, label, trial (the free trial on /start/study/: no "bac
     </div>
   </div>
 
-  <div class="panel done-box" id="done" hidden>
+  <div class="panel done-box{% if trial %} trial-done{% endif %}" id="done" hidden>
     <div class="big">お疲れ様！</div>
     {% if trial %}
-      <p class="muted" style="margin-top:.5rem">Your progress isn't saved yet. Create a free account to keep it.</p>
-      <div class="stats" style="margin:1.5rem 0" id="summary"></div>
-      <div class="row" style="justify-content:center"><button type="button" class="btn primary" data-open-signup>Save my progress</button></div>
+      {# Sign-up first: what they'd lose, then the one action; the word and results come after. #}
+      <h2 class="trial-unsaved">Your <span data-trial-cards>cards</span> aren't saved yet</h2>
+      <p class="muted">Close this tab and they're gone. Save them for free and they'll come back tomorrow, just before you'd forget them.</p>
+      <div class="trial-save">
+        <button type="button" class="btn primary big full" data-open-signup><span>Save my <span data-trial-cards>cards</span></span></button>
+        {% include "accounts/_trial_later.html" %}
+      </div>
+      {% include "accounts/_first_word.html" %}
+      <div class="stats" id="summary"></div>
     {% else %}
       <p class="muted" style="margin-top:.5rem">Nice work — session complete.</p>
       <div class="stats" style="margin:1.5rem 0" id="summary"></div>

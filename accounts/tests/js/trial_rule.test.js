@@ -28,9 +28,14 @@ test("unfinished keeps unlearned cards in their order", () => {
 
 test("the summary counts each card once, by its first answer", () => {
   const answers = [a(1, GOT_IT), a(2, FORGOT), a(1, GOT_IT), a(2, GOT_IT), a(3, 2)];
-  assert.deepStrictEqual(rule.summary(answers), { unique: 3, right: 2 });
+  assert.deepStrictEqual(rule.summary(answers), { unique: 3, right: 2, forgot: 1, minutes: 1 });
 });
 
 test("the summary of no answers is empty", () => {
-  assert.deepStrictEqual(rule.summary([]), { unique: 0, right: 0 });
+  assert.deepStrictEqual(rule.summary([]), { unique: 0, right: 0, forgot: 0, minutes: 1 });
+});
+
+test("the summary's minutes add up the time spent answering", () => {
+  const timed = [{ card: 1, rating: GOT_IT, response_ms: 90000 }, { card: 1, rating: GOT_IT, response_ms: 60000 }];
+  assert.strictEqual(rule.summary(timed).minutes, 3);
 });

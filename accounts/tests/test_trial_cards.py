@@ -6,7 +6,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory
 
-from accounts.trial_cards import MAX_ANSWERS, SESSION_KEY, TrialCards, learned_count, trial_card_json
+from accounts.trial_cards import MAX_ANSWERS, MAX_SETS, SESSION_KEY, TRIAL_SIZE, TrialCards, learned_count, trial_card_json
 from flashcards.models import Card, Deck, Review
 
 User = get_user_model()
@@ -35,12 +35,21 @@ def ids(trial) -> list[int]:
     return trial.session[SESSION_KEY]
 
 
-def test_pick_takes_the_first_five_active_cards_in_order(deck):
+def test_pick_takes_the_first_active_cards_in_order_up_to_every_set(deck):
     deck.cards.filter(position=0).update(is_active=False)
     request = RequestFactory().get("/")
     request.session = {}
-    cards = TrialCards(request).pick([Deck.objects.create(title="Empty", is_library=True), deck])
-    assert [c.front for c in cards] == ["k1", "k2", "k3", "k4", "k5"]
+    trial = TrialCards(request)
+    cards = trial.pick([Deck.objects.create(title="Empty", is_library=True), deck])
+    assert [c.front for c in cards] == ["k1", "k2", "k3", "k4", "k5", "k6"] and trial.deck_has_more
+
+
+def test_pick_stops_at_every_set_on_offer(deck):
+    for n in range(7, TRIAL_SIZE * MAX_SETS + 3):
+        deck.cards.create(front=f"k{n}", back=str(n), position=n)
+    request = RequestFactory().get("/")
+    request.session = {}
+    assert len(TrialCards(request).pick([deck])) == TRIAL_SIZE * MAX_SETS
 
 
 def test_card_json_has_what_the_study_page_shows(deck):
@@ -62,7 +71,7 @@ def test_parse_drops_nonsense(trial, bad):
 
 
 def test_parse_drops_cards_outside_the_trial_and_cleans_odd_values(trial, deck):
-    outside = deck.cards.get(position=6).pk
+    outside = Deck.objects.create(title="Other", is_library=True).cards.create(front="x", back="x").pk
     raw = json.dumps([{"card": outside, "rating": 3}, {"card": ids(trial)[1], "rating": 1, "response_ms": -5, "reading_shown": "yes"}])
     assert trial.parse(raw) == [{"card": ids(trial)[1], "rating": FORGOT, "response_ms": None, "reading_shown": False}]
 

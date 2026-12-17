@@ -20,13 +20,15 @@
     return cards.filter((c) => !isLearned(answers, c.id));
   }
 
-  // How the trial went, from every answer saved so far (they survive a reload, so this is
-  // right even after a sign-up form comes back with an error): cards seen, and how many
-  // were right the first time (anything but "Forgot").
+  // How the whole trial went, from every answer saved so far (they survive a reload and
+  // "Later", so this covers every set): cards seen, how many were right the first time
+  // (anything but "Forgot"), how many "Forgot"s, and minutes spent answering (at least 1).
   function summary(answers) {
     const first = new Map();
     for (const a of answers) if (!first.has(a.card)) first.set(a.card, a.rating >= 2);
-    return { unique: first.size, right: [...first.values()].filter(Boolean).length };
+    const ms = answers.reduce((sum, a) => sum + (a.response_ms || 0), 0);
+    return { unique: first.size, right: [...first.values()].filter(Boolean).length,
+             forgot: answers.filter((a) => a.rating === 1).length, minutes: Math.max(1, Math.round(ms / 60000)) };
   }
 
   const rule = { GOT_IT_IN_A_ROW, streak, isLearned, unfinished, summary };

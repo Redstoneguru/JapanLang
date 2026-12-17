@@ -78,6 +78,8 @@ class FunnelCount(models.Model):
         PICKED_DECKS = "picked_decks", "Picked decks to start with"
         SIGNED_UP_WITH_PICKS = "signed_up_with_picks", "Signed up after picking decks"
         LOGGED_IN_WITH_PICKS = "logged_in_with_picks", "Logged in to an existing account after picking decks"
+        TRIAL_MORE_CARDS = "trial_more_cards", "Tapped Later for more free cards"
+        SIGNED_UP_AFTER_MORE_CARDS = "signed_up_after_more", "Signed up after more than the first free cards"
 
     day = models.DateField()
     event = models.CharField(max_length=30, choices=Event.choices)
