@@ -2,7 +2,7 @@
 
 Suggestions for improving the site's user flows, especially for new visitors. They come from walking every flow end to end while capturing the user-flow screenshots on 2026-12-16 (see `~/JapanLang-user-flows/`). The screenshots predate that day's later commits, so a few points may already be handled.
 
-**Do first:** 2 and 5. They act at the moments a new person is most likely to leave or feel pushed. (1 is done.)
+**Do first:** 2 and 5 (both done). They act at the moments a new person is most likely to leave or feel pushed. (1 is done.)
 
 ## New-user flows
 
@@ -29,11 +29,13 @@ New learners landed under two stacked notices: "Please confirm your email" plus 
 - Done: no "Welcome!" or "Progress saved" message. The Review tile says "5 cards saved, back for review tomorrow" (or "nothing to review yet").
 - Done: the confirm banner is hidden on the first day after sign-up, has a Close button that hides it for a week, and waits whenever the page shows another message.
 
-### 5. Hold the trial invitation until after a first session
-Right after confirming their email, a new learner's home already shows "Want to say these words out loud? Try a short free lesson." They haven't studied yet, so it reads as a pitch.
+### 5. Hold the trial invitation until after a first session (done)
+Right after confirming their email, a new learner's home already showed "Want to say these words out loud? Try a short free lesson." They hadn't studied yet, so it read as a pitch.
 
-- Show it from the second visit, or after the first finished session.
-- Keep the existing limit of one invitation a day.
+- Done: the home bar waits until the learner has studied a card and is past their sign-up day. Their first invitation is the one at the end of a study session.
+- Counting visits was dropped: "has studied a card" is simpler and matches fix 6's rule.
+- The menu's "Free trial lesson" link always shows, and the limit of one invitation a day stays.
+- To check after launch: trials booked from `utm_campaign=home` vs `session-end` on the funnel page.
 
 ### 6. Make the home page emphasize New on day one
 New learners always see Review at 0 with "all caught up", taking half the main area on their first day.

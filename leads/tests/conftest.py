@@ -34,6 +34,19 @@ def learner(db):
 
 
 @pytest.fixture
+def returning_learner(learner, hiragana):
+    """A learner past their sign-up day who has studied a card: the home bar may show."""
+    return make_returning(learner, hiragana)
+
+
+def make_returning(user, deck):
+    User.objects.filter(pk=user.pk).update(date_joined=timezone.now() - timedelta(days=2))
+    review(user, deck.cards.first())
+    user.refresh_from_db()
+    return user
+
+
+@pytest.fixture
 def tutor(db):
     return User.objects.create_user("sensei", email="sensei@example.com", password="pw", role=User.Role.TUTOR)
 

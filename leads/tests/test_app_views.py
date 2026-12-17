@@ -30,15 +30,21 @@ def end_session(client, user, finished=True):
     return client.post(url, {"finished": True} if finished else {}, content_type="application/json").json()
 
 
-def test_learners_home_shows_the_bar_with_a_close_button(learner, hiragana):
-    page = client_for(learner).get("/").content.decode()
+def test_learners_home_shows_the_bar_with_a_close_button(returning_learner):
+    page = client_for(returning_learner).get("/").content.decode()
     assert HOME_BAR in page and reverse("close_nudge_bar") in page and "utm_campaign=home" in page
 
 
-def test_closing_the_bar_hides_it(learner, hiragana):
-    c = client_for(learner)
+def test_closing_the_bar_hides_it(returning_learner):
+    c = client_for(returning_learner)
+    assert HOME_BAR in c.get("/").content.decode()
     assert c.post(reverse("close_nudge_bar")).url == reverse("home")
     assert HOME_BAR not in c.get("/").content.decode()
+
+
+def test_a_new_learners_home_has_no_bar_but_keeps_the_menu_link(learner, hiragana):
+    page = client_for(learner).get("/").content.decode()
+    assert HOME_BAR not in page and "Free trial lesson" in page
 
 
 def test_a_finished_session_returns_a_nudge(learner):

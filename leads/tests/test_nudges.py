@@ -4,6 +4,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from django.utils import timezone
 
+from accounts.models import User
 from flashcards.models import CardState
 from leads.models import NudgeState
 from leads.nudges import AFTER_TRIAL, HOME, PROGRESS, SESSION_END, Nudges, trial_link
@@ -59,16 +60,38 @@ def test_progress_without_recall_yet(learner):
     assert "speaking the words" in nudges(learner).on_progress(None).text
 
 
-def test_the_home_bar_shows_every_visit_without_using_up_the_day(learner):
-    assert nudges(learner).on_home().closable
-    assert nudges(learner).on_home() is not None
-    assert nudges(learner).at_session_end() is not None
+def test_the_home_bar_shows_every_visit_without_using_up_the_day(returning_learner):
+    assert nudges(returning_learner).on_home().closable
+    assert nudges(returning_learner).on_home() is not None
+    assert nudges(returning_learner).at_session_end() is not None
 
 
-def test_a_closed_home_bar_stays_away_for_a_week(learner):
-    nudges(learner).close_bar()
-    assert nudges(learner, NOW + timedelta(days=6)).on_home() is None
-    assert nudges(learner, NOW + timedelta(days=7, minutes=1)).on_home() is not None
+def test_a_closed_home_bar_stays_away_for_a_week(returning_learner):
+    nudges(returning_learner).close_bar()
+    assert nudges(returning_learner, NOW + timedelta(days=6)).on_home() is None
+    assert nudges(returning_learner, NOW + timedelta(days=7, minutes=1)).on_home() is not None
+
+
+def test_no_home_bar_before_the_first_card(learner, hiragana):
+    User.objects.filter(pk=learner.pk).update(date_joined=NOW - timedelta(days=2))
+    learner.refresh_from_db()
+    assert nudges(learner).on_home() is None
+
+
+def test_no_home_bar_on_the_sign_up_day_even_after_studying(learner, hiragana):
+    review(learner, hiragana.cards.first())
+    assert nudges(learner).on_home() is None
+    assert nudges(learner, NOW + timedelta(days=1, hours=1)).on_home().kind == HOME
+
+
+def test_a_new_learners_first_invitation_is_at_the_end_of_a_session(learner, hiragana):
+    review(learner, hiragana.cards.first())
+    assert nudges(learner).at_session_end().kind == SESSION_END
+
+
+def test_after_a_trial_a_new_learner_still_gets_the_quiet_link(learner, tutor):
+    make_trial(learner.email, NOW - timedelta(days=1))
+    assert nudges(learner).on_home().kind == AFTER_TRIAL
 
 
 def test_only_learners_get_nudges(tutor):
@@ -88,16 +111,16 @@ def test_after_a_trial_only_the_quiet_regular_lessons_link(learner, tutor):
     assert nudges(learner).at_session_end() is None
 
 
-def test_after_a_trial_with_repeat_trials_on_the_nudges_carry_on(learner):
+def test_after_a_trial_with_repeat_trials_on_the_nudges_carry_on(returning_learner):
     BookingSettings.objects.update_or_create(pk=BookingSettings.load().pk, defaults={"allow_repeat_trials": True})
-    make_trial(learner.email, NOW - timedelta(days=1))
-    assert nudges(learner).on_home().kind == HOME
+    make_trial(returning_learner.email, NOW - timedelta(days=1))
+    assert nudges(returning_learner).on_home().kind == HOME
 
 
-def test_a_full_week_says_when_the_next_free_trials_are(learner):
+def test_a_full_week_says_when_the_next_free_trials_are(returning_learner):
     BookingSettings.objects.update_or_create(pk=BookingSettings.load().pk, defaults={"max_trials_per_week": 1})
     make_trial("ben@example.com", NOW + timedelta(minutes=30))
-    assert "This week's free trials are taken" in nudges(learner).on_home().text
+    assert "This week's free trials are taken" in nudges(returning_learner).on_home().text
 
 
 def test_viewing_as_the_learner_records_nothing(learner):

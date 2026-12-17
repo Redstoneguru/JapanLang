@@ -3,6 +3,8 @@ from django.urls import reverse
 
 from documents.models import Document
 
+from leads.tests.conftest import make_returning
+
 from .conftest import client_for
 
 pytestmark = pytest.mark.django_db
@@ -14,8 +16,8 @@ def test_learners_nav_has_flashcards_and_a_trial_link_but_no_lessons_or_notes(le
     assert f'href="{reverse("document_list")}"' not in page and f'href="{reverse("my_lessons")}"' not in page
 
 
-def test_learners_home_nudges_towards_a_trial_instead_of_lessons_and_notes(learner):
-    page = client_for(learner).get("/").content.decode()
+def test_learners_home_nudges_towards_a_trial_instead_of_lessons_and_notes(learner, hiragana):
+    page = client_for(make_returning(learner, hiragana)).get("/").content.decode()
     assert "Want to say these words out loud?" in page
     assert "Lesson notes" not in page and "No lesson booked yet" not in page
 

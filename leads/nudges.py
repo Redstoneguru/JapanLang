@@ -8,6 +8,9 @@ home page, and the progress page. The rules keep them rare:
 - one nudge a day: once the end-of-session, milestone or progress one has shown, nothing
   else that day, and the home bar hides too. The progress one may show again on reload;
 - the home bar stays away for a week after it's closed;
+- the home bar waits until the learner has studied a card and isn't on their sign-up day,
+  so a new learner's first screen points at their cards. Their first invitation is the
+  one at the end of a study session. The menu's "Free trial lesson" link is always there;
 - if this week's trials are all taken, the nudge says which week has free ones.
 
 Every link is tagged utm_source=app and utm_campaign=<kind>, so the funnel page shows
@@ -33,6 +36,7 @@ from .models import NudgeState
 from .trial_stage import BOOKED, HAD, next_open_week, trial_stage
 
 SESSION_END, HOME, PROGRESS, AFTER_TRIAL = "session-end", "home", "progress", "after-trial"
+HOME_BAR_WAITS = timedelta(days=1)  # after sign-up
 
 
 @dataclass(frozen=True)
@@ -81,7 +85,7 @@ class Nudges:
     def on_home(self) -> Nudge | None:
         if self._after_trial:
             return self._regular_lessons()
-        if not self._pitching or self.state.shown_today(self.today) or self.state.bar_closed(self.now):
+        if not self._pitching or self._home_bar_waits or self._home_bar_used_up:
             return None
         return self._offer(HOME, "Want to say these words out loud? Try a short free lesson with a tutor.", closable=True)
 
@@ -124,6 +128,16 @@ class Nudges:
     @property
     def _after_trial(self) -> bool:
         return self.user.is_learner and self.stage == HAD and not self.config.allow_repeat_trials
+
+    @property
+    def _home_bar_waits(self) -> bool:
+        """A new learner: signed up within a day, or hasn't studied a card yet."""
+        new = self.now - self.user.date_joined < HOME_BAR_WAITS
+        return new or not Review.objects.filter(student=self.user).exists()
+
+    @property
+    def _home_bar_used_up(self) -> bool:
+        return self.state.shown_today(self.today) or self.state.bar_closed(self.now)
 
     def _claim(self, kind: str, milestone: str = "", repeatable: bool = False) -> bool:
         """Takes today's one nudge for this kind, if it's still free."""
