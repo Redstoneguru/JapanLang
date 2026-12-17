@@ -1,6 +1,6 @@
 // The free trial page: the sign-up pop-up opens after the last card (or from "create my
-// account now"), shows how it went, and sends the answers with the form so they're saved
-// to the new account. Must load before study.js, which announces "study:finished".
+// account now") and sends the answers with the form so they're saved to the new account.
+// Must load before study.js, which announces "study:finished".
 
 // showModal() focuses the first button, the × close, so a stray Space or Enter right
 // after the last card would close the pop-up. Focus the pop-up itself instead.
@@ -23,9 +23,6 @@ if (typeof document !== "undefined") (function () {
   document.querySelectorAll("[data-open-signup]").forEach((b) => b.addEventListener("click", open));
 
   document.addEventListener("study:finished", () => {
-    const { unique, right } = trialRule.summary(window.trialSource.answers());
-    dialog.querySelector("[data-learned]").textContent = `${unique} card${unique === 1 ? "" : "s"}`;
-    dialog.querySelector("[data-first-try]").textContent = unique ? `${Math.round((100 * right) / unique)}%` : "–";
     document.body.classList.add("trial-finished");
     open();
   });

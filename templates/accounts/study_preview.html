@@ -18,12 +18,11 @@
   <div class="modal-body">
     <div class="modal-head">
       <h2 id="signup-title">
-        <span class="when-finished">お疲れ様！ You learned <span data-learned>your first cards</span></span>
+        <span class="when-finished">Sign up to save your progress</span>
         <span class="when-not-finished">Create your free account</span>
       </h2>
       <button type="button" class="modal-close" data-close aria-label="Close">×</button>
     </div>
-    <p class="when-finished trial-result"><span data-first-try>–</span> right first try. Create a free account to save your progress: these cards come back tomorrow, just before you'd forget them.</p>
     <p class="when-not-finished muted">Your account saves your progress, so each card comes back just before you'd forget it. No credit card.</p>
     {% include "accounts/_signup_form.html" with trial=True %}
   </div>
@@ -34,7 +33,7 @@
 <script src="{% static 'js/trial_rule.js' %}"></script>
 <script src="{% static 'js/trial_source.js' %}"></script>
 <script>window.STUDY = { deckId: null, mode: "new", source: window.trialSource };</script>
-<script src="{% static 'js/trial_page.js' %}"></script>
+<script src="{% static 'js/trial_page.js' %}?v=3"></script>
 <script src="{% static 'js/retry.js' %}"></script>
 <script src="{% static 'js/study.js' %}?v=5"></script>
 {% endif %}

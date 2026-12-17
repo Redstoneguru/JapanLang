@@ -74,7 +74,7 @@ def test_trial_cards_come_from_the_first_picked_deck(client, hiragana, katakana)
 def test_signup_popup_is_on_the_page_and_holds_the_answers_field(client, katakana):
     pick(client, katakana)
     page = trial_page(client).content.decode()
-    assert "data-signup-dialog open" in page and 'name="trial_answers"' in page and "You learned" in page
+    assert "data-signup-dialog open" in page and 'name="trial_answers"' in page and "Sign up to save your progress" in page
 
 
 def test_without_picks_the_trial_sends_them_to_the_picker(client):
@@ -203,3 +203,10 @@ def test_the_sign_up_popup_shows_no_deck_information(client, katakana):
     page = trial_page(client).content.decode()
     popup = page[page.index("data-signup-dialog"):]
     assert "deck-chips" not in popup and "Katakana</span>" not in popup
+
+
+def test_the_finished_message_is_one_line(client, katakana):
+    pick(client, katakana)
+    page = trial_page(client).content.decode()
+    assert '<span class="when-finished">Sign up to save your progress</span>' in page
+    assert "trial-result" not in page and "data-first-try" not in page and "data-learned" not in page
