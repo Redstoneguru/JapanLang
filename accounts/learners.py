@@ -2,7 +2,9 @@
 
 Signing up makes an account (role LEARNER), logs them in, records them as a lead
 (with their marketing choice and which post sent them) and emails a welcome with a
-link to confirm their address. Becoming a student later keeps the same account.
+link to confirm their address. If this browser already proved the address (by clicking
+their free trial's confirmation link) the account starts confirmed and the welcome has
+no link. Becoming a student later keeps the same account.
 """
 
 import logging
@@ -25,6 +27,7 @@ from scheduling.prospects import convert_prospect
 
 from .deck_choice import DeckChoice
 from .models import User
+from .proved_email import ProvedEmail
 from .usernames import suggest_username
 
 logger = logging.getLogger(__name__)
@@ -48,11 +51,22 @@ def sign_up(request, data: dict) -> User:
     them in, records the lead and sends the welcome email."""
     user = create_learner(data["first_name"], data["email"], data["password"])
     utm = utm_for(request)  # read the session before login, which clears it if an old login is in it
+    proved = ProvedEmail(request).proves(user.email)  # also before login
     _start_with_picked_decks(request, user)  # also before login, so the login signal finds no picks
     login(request, user, backend=BACKEND)
     lead = Lead.record(user.email, Lead.APP_SIGNUP, user.first_name, data["marketing_consent"], utm)
+    if proved:
+        _already_confirmed(user, lead)
     send_welcome(user, lead)
     return user
+
+
+def _already_confirmed(user: User, lead: Lead) -> None:
+    """This browser clicked a link sent to the address (accounts/proved_email.py): no need to ask again."""
+    from .verification import confirmed  # imports this module (via student_accounts)
+
+    confirmed(user)
+    lead.confirm()
 
 
 def _start_with_picked_decks(request, user: User) -> None:

@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.proved_email import ProvedEmail
 from accounts.verification import confirm_signed_in_owner
 from config import bot_check
 from config.client_ip import client_ip
@@ -143,6 +144,7 @@ def _confirm(request, lesson):
         return redirect("trial_book")
     if lesson.prospect:
         confirm_signed_in_owner(request, lesson.prospect.email)  # the link came to their inbox
+        ProvedEmail(request).remember(lesson.prospect.email)  # so signing up here needn't confirm again
     return _booked(lesson) if was_pending else redirect("trial_manage", token=lesson.manage_token)
 
 

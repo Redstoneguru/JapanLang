@@ -196,3 +196,10 @@ def test_signing_up_still_works_when_a_trial_card_was_deleted(client, katakana, 
     response = client.post(reverse("study_preview"), SIGNUP | {"trial_answers": answers_learning(ids)})
     user = User.objects.get(email="mia@example.com")
     assert response.status_code == 302 and Review.objects.filter(student=user).count() == 8
+
+
+def test_the_sign_up_popup_shows_no_deck_information(client, katakana):
+    pick(client, katakana)
+    page = trial_page(client).content.decode()
+    popup = page[page.index("data-signup-dialog"):]
+    assert "deck-chips" not in popup and "Katakana</span>" not in popup

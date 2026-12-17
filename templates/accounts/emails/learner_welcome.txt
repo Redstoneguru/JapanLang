@@ -1,11 +1,11 @@
 {% autoescape off %}Hi {{ user.first_name }},
 
 Welcome to {{ brand_name }}! Your free flashcards are ready to study.
-
+{% if not user.email_confirmed %}
 First, please confirm your email address, so your account is linked to you (and to any lessons you book later):
 
 {{ confirm_url }}
-
+{% endif %}
 You can log in at any time with this email address:
 {{ login_url }}
 

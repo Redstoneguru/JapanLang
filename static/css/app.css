@@ -858,3 +858,10 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .confirm-alert { padding-left: .75rem; padding-right: .75rem; }
   .confirm-alert-text b { font-size: .9rem; }
 }
+
+/* Sign-up form when we already know their name and email (a trial booked in this browser) */
+.known-identity { margin-bottom: 1rem; }
+.known-identity summary { cursor: pointer; list-style: none; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.known-identity summary::-webkit-details-marker { display: none; }
+.known-identity[open] summary { display: none; } /* once they choose to change it, the boxes replace the line */
+.known-identity .link-like { color: var(--accent); text-decoration: underline; }

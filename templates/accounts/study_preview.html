@@ -25,10 +25,6 @@
     </div>
     <p class="when-finished trial-result"><span data-first-try>–</span> right first try. Create a free account to save your progress: these cards come back tomorrow, just before you'd forget them.</p>
     <p class="when-not-finished muted">Your account saves your progress, so each card comes back just before you'd forget it. No credit card.</p>
-    <div class="deck-chips">
-      {% for deck in decks %}<span class="tag accent">{{ deck.title }}</span>{% endfor %}
-      <a href="{% url 'deck_picker' %}">Change</a>
-    </div>
     {% include "accounts/_signup_form.html" with trial=True %}
   </div>
 </dialog>

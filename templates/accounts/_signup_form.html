@@ -1,9 +1,15 @@
 {# The learner sign-up form: on /start/account/ and in the pop-up over the study preview. #}
 <form method="post" novalidate>{% csrf_token %}
   {{ form.non_field_errors }}
+  {% if known_identity %}
+  {# We already know who they are (their trial booking): show it, with the boxes one click away. #}
+  <details class="known-identity"{% if form.first_name.errors or form.email.errors %} open{% endif %}>
+    <summary>Saving to <b>{{ form.email.value }}</b> <span class="faint">· Not you? <span class="link-like">Change</span></span></summary>
+  {% endif %}
   <div class="field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
   <div class="field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}
     {% if form.email_taken %}<p class="taken-hint"><a class="btn small primary" href="{{ login_then_study }}">Log in instead</a> {% if picked %}<span class="faint">Your picked decks will be added to your account.</span> {% endif %}<a class="faint" href="{% url 'password_reset' %}">Forgot your password?</a></p>{% endif %}</div>
+  {% if known_identity %}</details>{% endif %}
   <div class="field">{{ form.password.label_tag }}{{ form.password }}<span class="helptext">{{ form.password.help_text }}</span>{{ form.password.errors }}</div>
   <div class="field"><label class="checkbox">{{ form.marketing_consent }} {{ form.marketing_consent.label }}</label></div>
   <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>

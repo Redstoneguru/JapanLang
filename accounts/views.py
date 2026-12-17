@@ -25,6 +25,7 @@ from .deck_choice import DeckChoice
 from .deletion import TutorDeletion, delete_account as delete_learner, why_not_deletable
 from .forms import EMAIL_TAKEN, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
+from .known_visitor import known_details
 from .email_confirmation import send_confirmation
 from .learner_lists import LIST_LIMIT, newest_learners
 from .learners import sign_up
@@ -244,8 +245,10 @@ def _signup_page(request, template: str, on_signed_up=_welcome, **extra):
 
 
 def _signup_initial(request) -> dict:
-    """Name and email from a sign-up link the tutor emailed (accounts/signup_links.py)."""
-    return {key: request.GET.get(key, "")[:150] for key in ("first_name", "email") if request.GET.get(key)}
+    """Name and email from a sign-up link the tutor emailed (accounts/signup_links.py), or
+    else from the free trial they booked in this browser (accounts/known_visitor.py)."""
+    from_link = {key: request.GET.get(key, "")[:150] for key in ("first_name", "email") if request.GET.get(key)}
+    return from_link or known_details(request)
 
 
 def _limit_taken_email_answers(request, form) -> None:
@@ -256,7 +259,8 @@ def _limit_taken_email_answers(request, form) -> None:
 
 def _signup_context(request, form) -> dict:
     return {"form": form, "decks": _picked_or_default(request), "picked": DeckChoice(request).exists(),
-            "login_then_study": reverse("login") + "?" + urlencode({"next": STUDY_NEW})}
+            "login_then_study": reverse("login") + "?" + urlencode({"next": STUDY_NEW}),
+            "known_identity": bool(form.initial.get("first_name") and form.initial.get("email"))}
 
 
 def _take_signup(request, form) -> bool:
