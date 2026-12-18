@@ -47,10 +47,12 @@ def test_logged_in_learners_dont(client):
     assert "No account needed" not in page(client)
 
 
-def test_a_students_email_gets_a_log_in_link(client):
+def test_a_students_email_gets_a_log_in_link_by_email(client, mailoutbox):
+    """The page looks like any booking, so it doesn't reveal who's a student (F30)."""
     User.objects.create_user("kai", email="kai@example.com", password="pw", role=User.Role.STUDENT)
-    html = client.post("/book/", TRIAL).content.decode()
-    assert STUDENT_EMAIL in html and LOGIN_TO_BOOK in html and not Lesson.objects.exists()
+    html = client.post("/book/", TRIAL, follow=True).content.decode()
+    assert STUDENT_EMAIL not in html and LOGIN_TO_BOOK not in html
+    assert STUDENT_EMAIL in mailoutbox[0].body and reverse("login") in mailoutbox[0].body
 
 
 def test_other_errors_get_no_log_in_link(client):

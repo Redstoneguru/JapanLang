@@ -24,7 +24,7 @@ from scheduling.emails import LessonMailer
 from scheduling.models import BookingSettings, Lesson, Prospect, WeeklyAvailability
 from scheduling.prospects import discard_unconfirmed, merge_with_earlier
 from scheduling.reminders import send_due
-from scheduling.trials import confirm_url
+from scheduling.trials import HAD_TRIAL, STUDENT_EMAIL, confirm_url, refusal_for
 
 User = get_user_model()
 pytestmark = pytest.mark.django_db
@@ -203,19 +203,18 @@ def test_stale_unconfirmed_bookings_are_cleared(hours):
 # ---------- 2. who may book ----------
 def test_student_emails_are_sent_to_log_in(hours):
     User.objects.create_user("mia", password="x-12345-pw", role="student", email="Mia@Example.com")
-    with pytest.raises(BookingError, match="student account"):
-        book(at(2, 16))
+    assert refusal_for(book(at(2, 16)), NOW) == STUDENT_EMAIL
 
 
 def test_one_trial_per_person_unless_the_tutor_allows_more(hours):
     confirmed(at(2, 16))
     later = at(3, 9)
-    with pytest.raises(BookingError, match="already had"):
-        book(at(5, 16), now=later)
+    again = book(at(5, 16), now=later)
+    assert refusal_for(again, later) == HAD_TRIAL
     config = BookingSettings.load()
     config.allow_repeat_trials = True
     config.save()
-    assert book(at(5, 16), now=later).is_pending
+    assert refusal_for(again, later) == ""
 
 
 def test_a_cancelled_trial_does_not_count(hours):

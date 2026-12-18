@@ -230,7 +230,9 @@ def test_an_address_that_already_has_a_trial_is_refused(client, mailoutbox):
     second = Lesson.objects.get(prospect__email="second@gmail.com")
     client.post(confirm_path(mailoutbox[0]))
     html = client.post(f"/book/{second.manage_token}/email/", {"email": "first@gmail.com"}).content.decode()
-    assert "already have a free trial" in html
+    assert "already have a free trial" not in html  # the page reveals nothing about the address (F30)
+    assert mailoutbox[-1].subject == "About your free trial booking"
+    assert "already have a free trial" in mailoutbox[-1].body
 
 
 def test_a_confirmed_trial_cannot_change_its_email(client, mailoutbox):

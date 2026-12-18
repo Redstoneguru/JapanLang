@@ -108,9 +108,12 @@ class BookingService:
     # --- prospects -----------------------------------------------------------
     def book_trial(self, start: datetime, details: dict) -> Lesson:
         """Hold a trial time until the prospect confirms their email. `details` are Prospect
-        fields (name, email, level, heard_from, time_zone, and `account` when booked from one)."""
+        fields (name, email, level, heard_from, time_zone, and `account` when booked from one).
+        A stranger's email isn't checked here: if it can't have a trial, the confirmation email
+        says why instead (trials.refusal_for), so the page reveals nothing about the address."""
         with booking_lock() as config:
-            self._require_email_may_book(config, details["email"], details.get("account"))
+            if details.get("account"):  # signed in: it's about their own account, so say it here
+                self._require_email_may_book(config, details["email"], details["account"])
             end = self._require_free(config, start, Lesson.Kind.TRIAL)
             return Lesson.objects.create(
                 start=start, end=end, kind=Lesson.Kind.TRIAL, prospect=Prospect.objects.create(**details),
@@ -125,6 +128,7 @@ class BookingService:
                 return lesson
             if not lesson.is_pending:
                 raise BookingError("This booking was cancelled. Please book a new time.")
+            self._require_email_may_book(config, lesson.prospect.email, lesson.prospect.account, exclude=lesson)
             if lesson.hold_until <= self.now:
                 self._recheck_expired_hold(config, lesson)
             else:  # the weekly cap counts confirmed trials, so it may have filled up meanwhile
@@ -138,7 +142,6 @@ class BookingService:
         with booking_lock() as config:
             if not lesson.is_pending:
                 raise BookingError("This booking is already confirmed or cancelled.")
-            self._require_email_may_book(config, email)  # not the account's: this booking is one of its trials
             self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
             return self._rehold(lesson, email)
 
@@ -154,7 +157,6 @@ class BookingService:
         return lesson
 
     def _recheck_expired_hold(self, config, lesson):
-        self._require_email_may_book(config, lesson.prospect.email, lesson.prospect.account)
         self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
 
     def _schedule(self, lesson):
@@ -175,9 +177,9 @@ class BookingService:
                 meeting_link=config.default_meeting_link,
             )
 
-    def _require_email_may_book(self, config, email: str, account=None):
+    def _require_email_may_book(self, config, email: str, account=None, exclude=None):
         try:
-            check_email_may_book(config, email, self.now, account)
+            check_email_may_book(config, email, self.now, account, exclude)
         except TrialNotAllowed as e:
             raise BookingError(str(e)) from e
 

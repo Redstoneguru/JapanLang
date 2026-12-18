@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}{% load tz zone_names %}
+{% block preheader %}About the free trial lesson you just booked.{% endblock %}
+{% block content %}{% localtime off %}
+<h1>About your free trial booking</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>Thank you for booking a free trial lesson for {{ start|date:"l j F, g:i A" }} ({{ tz|zone_name }}). I'm sorry, but I can't book it for you:</p>
+<p><b>{{ refusal }}</b></p>
+{% if is_student %}{% include "emails/_button.html" with url=login_url label="Log in" %}{% endif %}
+<p>If you think that's a mistake, just reply to this email and I'll sort it out.</p>
+<p style="color:#6b6258;font-size:14px;">Didn't book this? You can safely ignore this email.</p>
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}You're receiving this email because a free trial lesson was booked with {{ brand_name }} using this address.{% endblock %}

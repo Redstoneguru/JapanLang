@@ -3,11 +3,13 @@ types, so it goes through the limits on emails strangers can make us send, and a
 wait between sends so pressing "Resend" again and again doesn't use those limits up."""
 
 from django.core.cache import cache
+from django.utils import timezone
 
 from deliverability.guard import TOO_MANY_TO_ADDRESS, UnaskedEmailGuard
 
 from .emails import LessonMailer
 from .models import Lesson
+from .trials import refusal_for
 
 
 class ConfirmationEmail:
@@ -26,9 +28,14 @@ class ConfirmationEmail:
         guard = UnaskedEmailGuard(self.lesson.prospect.email)
         if not guard.allows():
             return self.TOO_MANY if guard.why_not() == TOO_MANY_TO_ADDRESS else self.BLOCKED
-        LessonMailer(self.lesson).send("confirm", notify_tutor=False)
+        LessonMailer(self.lesson).send(self.event(), notify_tutor=False)
         cache.set(self._recent_key(), True, self.WAIT_SECONDS)
         return self.SENT
+
+    def event(self) -> str:
+        """The confirm link, or, for an address that can't have a trial, why not (looks the
+        same on the page, so the page never reveals it)."""
+        return "refused" if refusal_for(self.lesson, timezone.now()) else "confirm"
 
     def _recent_key(self) -> str:
         return f"trial-confirm-sent:{self.lesson.pk}:{self.lesson.prospect.email.lower()}"

@@ -258,8 +258,9 @@ def test_trial_booking_creates_prospect_once_per_email(hours):
     lesson = BookingService().book_trial(at(2, 16), mia())
     assert lesson.kind == Lesson.Kind.TRIAL and lesson.duration == timedelta(minutes=15)
     assert lesson.prospect.name == "Mia" and lesson.attendee_email == "mia@example.com"
-    with pytest.raises(BookingError, match="already have"):
-        BookingService().book_trial(at(3, 16), mia(email="MIA@example.com"))
+    again = BookingService().book_trial(at(3, 16), mia(email="MIA@example.com"))
+    with pytest.raises(BookingError, match="already have"):  # told by email, and can't confirm (F30)
+        BookingService().confirm_trial(again)
 
 
 def test_tutor_can_book_anywhere_but_not_on_top(student, other_student):

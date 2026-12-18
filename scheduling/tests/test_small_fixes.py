@@ -39,11 +39,11 @@ def trial(start, name="Mia", status=Lesson.Status.SCHEDULED):
 # ---------- F11 ----------
 def test_a_name_with_a_line_break_becomes_one_line():
     WeeklyAvailability.objects.create(weekday=3, start_time=time(16), end_time=time(20))
-    data = {"start": datetime(2027, 3, 4, 16, tzinfo=LA).isoformat(), "name": "Mia\r\nBcc: x@evil.test",
+    data = {"start": datetime(2027, 3, 4, 16, tzinfo=LA).isoformat(), "name": "Mia\r\nTanaka",
             "email": "mia@example.com"}
     form = TrialBookingForm(data)
     assert form.is_valid(), form.errors
-    assert form.cleaned_data["name"] == "Mia Bcc: x@evil.test"
+    assert form.cleaned_data["name"] == "Mia Tanaka"
 
 
 def test_the_tutor_still_hears_about_an_old_name_with_a_line_break(mailoutbox):

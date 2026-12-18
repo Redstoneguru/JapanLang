@@ -22,13 +22,14 @@ from .booking import BookingService
 from .feed import single_lesson, site_url
 from .followups import FOLLOWUP_EVENTS, first_lesson_url, offer_context, trial_of
 from .models import BookingSettings, Lesson
-from .trials import confirm_url
+from .trials import STUDENT_EMAIL, confirm_url, refusal_for
 from .zones import in_zone, their_time, zone
 
 logger = logging.getLogger(__name__)
 
 SUBJECTS = {
     "confirm": "Please confirm your free trial lesson",
+    "refused": "About your free trial booking",
     "booked": "Your {what} is booked",
     "changed": "Your {what} has moved",
     "updated": "Your {what} details have changed",
@@ -42,10 +43,10 @@ SUBJECTS = {
 }
 TUTOR_EVENTS = {"booked", "changed", "cancelled"}
 TEMPLATES = {  # others: attendee.txt
-    "confirm": "trial_confirm.txt", "followup": "trial_followup.txt", "followup-2": "trial_followup_2.txt",
+    "confirm": "trial_confirm.txt", "refused": "trial_refused.txt", "followup": "trial_followup.txt", "followup-2": "trial_followup_2.txt",
     "followup-3": "trial_followup_3.txt", "noshow": "trial_noshow.txt",
 }
-NO_CALENDAR_FILE = {"confirm"} | FOLLOWUP_EVENTS  # confirm: not booked yet
+NO_CALENDAR_FILE = {"confirm", "refused"} | FOLLOWUP_EVENTS  # not booked (yet)
 
 
 def manage_url(lesson: Lesson) -> str:
@@ -86,6 +87,11 @@ def subject_for(event: str, lesson: Lesson) -> str:
     return SUBJECTS[event].format(what=lesson_noun(lesson))
 
 
+def refusal_context(lesson: Lesson, now: datetime) -> dict:
+    reason = refusal_for(lesson, now)
+    return {"refusal": reason, "is_student": reason == STUDENT_EMAIL, "login_url": site_url(reverse("login"))}
+
+
 def change_window(lesson: Lesson, zone_name: str, now: datetime) -> dict:
     """Whether they can still change or cancel it themselves, and until when (in their zone).
     Inside the notice period they can't, so the emails ask them to reply instead."""
@@ -112,7 +118,8 @@ class LessonMailer:
             "tutor_name": tutor_name(), "what": lesson_noun(self.lesson),
             "greeting_name": greeting_name(self.lesson),
         } | change_window(self.lesson, zone_name, self.now) | (
-            offer_context(self.lesson, zone_name) if event in FOLLOWUP_EVENTS else {})
+            offer_context(self.lesson, zone_name) if event in FOLLOWUP_EVENTS else {}) | (
+            refusal_context(self.lesson, self.now) if event == "refused" else {})
 
     def attendee_zone(self) -> str:
         return self.lesson.attendee_time_zone or self.tutor_zone

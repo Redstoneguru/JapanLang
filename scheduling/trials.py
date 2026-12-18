@@ -23,6 +23,8 @@ CONFIRM_SALT = "scheduling.trial-confirm"
 
 
 STUDENT_EMAIL = "That email belongs to a student account. Please log in to book a lesson."
+HAS_TRIAL_BOOKED = "You already have a free trial booked. Use the link in your confirmation email to change it."
+HAD_TRIAL = "You've already had a free trial. Reply to one of our emails to arrange regular lessons."
 
 
 class TrialNotAllowed(Exception):
@@ -42,20 +44,30 @@ def _is_student_email(email: str) -> bool:
     return same_inbox(User.objects.filter(role=User.Role.STUDENT), email).exists()
 
 
-def check_email_may_book(config: BookingSettings, email: str, now: datetime, account: User | None = None) -> None:
+def check_email_may_book(config: BookingSettings, email: str, now: datetime, account: User | None = None,
+                         exclude: Lesson | None = None) -> None:
     """Raise TrialNotAllowed if this email (in any spelling) belongs to a student, has a trial
     coming up, or (unless the tutor allows repeats) has already had one; the same for the
-    account booking it, if any. Someone who missed their only trial may book one more."""
+    account booking it, if any. Someone who missed their only trial may book one more.
+    `exclude`: the booking being checked, which doesn't count against itself."""
     if _is_student_email(email):
         raise TrialNotAllowed(STUDENT_EMAIL)
-    if trials_for(email, account).holding(now).filter(end__gt=now).exists():
-        raise TrialNotAllowed(
-            "You already have a free trial booked. Use the link in your confirmation email to change it."
-        )
-    if not config.allow_repeat_trials and _has_used_trial(trials_for(email, account), now):
-        raise TrialNotAllowed(
-            "You've already had a free trial. Reply to one of our emails to arrange regular lessons."
-        )
+    others = trials_for(email, account).exclude(pk=exclude.pk) if exclude else trials_for(email, account)
+    if others.holding(now).filter(end__gt=now).exists():
+        raise TrialNotAllowed(HAS_TRIAL_BOOKED)
+    if not config.allow_repeat_trials and _has_used_trial(others, now):
+        raise TrialNotAllowed(HAD_TRIAL)
+
+
+def refusal_for(lesson: Lesson, now: datetime) -> str:
+    """Why this held trial's email can't have it, or "" if it can. A stranger booking isn't told
+    on the page (that would reveal who is a student or had a trial): the reason is emailed."""
+    prospect = lesson.prospect
+    try:
+        check_email_may_book(BookingSettings.load(), prospect.email, now, prospect.account, exclude=lesson)
+    except TrialNotAllowed as e:
+        return str(e)
+    return ""
 
 
 def _has_used_trial(trials, now: datetime) -> bool:
@@ -97,8 +109,9 @@ class WeeklyTrialLimit:
         return {week for week, n in counts.items() if n >= self.config.max_trials_per_week}
 
     def _trial_starts(self):
-        """Confirmed trials only: unconfirmed holds don't count, so fake bookings can't fill a week."""
-        trials = Lesson.objects.scheduled().filter(kind=Lesson.Kind.TRIAL, end__gt=self.now - timedelta(days=7))
+        """Confirmed trials and holds still waiting for their confirmation click, so nobody else is
+        let through to confirm a week that's already full (the bot check keeps fake holds out)."""
+        trials = Lesson.objects.holding(self.now).filter(kind=Lesson.Kind.TRIAL, end__gt=self.now - timedelta(days=7))
         if self.exclude is not None:
             trials = trials.exclude(pk=self.exclude.pk)
         return trials.values_list("start", flat=True)

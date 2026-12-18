@@ -1,0 +1,16 @@
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
+
+Thank you for booking a free trial lesson for {{ start|date:"l j F, g:i A" }} ({{ tz|zone_name }}). I'm sorry, but I can't book it for you:
+
+{{ refusal }}
+{% if is_student %}
+Log in here:
+{{ login_url }}
+{% endif %}
+If you think that's a mistake, just reply to this email and I'll sort it out.
+
+Didn't book this? You can safely ignore this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because a free trial lesson was booked with {{ brand_name }} using this address.
+{% endlocaltime %}{% endautoescape %}
