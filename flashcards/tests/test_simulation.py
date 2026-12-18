@@ -6,7 +6,8 @@ lowered limit and a deck removed and added back. After every step the promises h
 - Review offers only due, learned cards; New only unseen or unfinished ones
 - a finished Review or New session leaves nothing more of that kind for now
 - no study day takes on more new cards than its limit
-- the server sends a new card back until it's learned, and never in Review
+- the server sends a new card back until it's learned, and a forgotten review card
+  back until it's answered correctly
 - rebuilding from the log gives the same schedule as the live one
 """
 
@@ -26,6 +27,7 @@ from .helpers import LA, LEARNING, api_for, local, make_deck, make_user
 pytestmark = pytest.mark.django_db
 DAYS = 28
 MAX_ANSWERS_PER_CARD = 25
+RELEARNING = CardState.FSRSState.RELEARNING
 
 
 class Clock:
@@ -79,7 +81,6 @@ class Learner:
             answers[card] += 1
             assert answers[card] <= MAX_ANSWERS_PER_CARD
             if self.answer(card, data["session"]):
-                assert mode == "new", "only New sends cards back"
                 pile.insert(min(len(pile), self.rng.randint(0, 3)), card)
         self.post(f"/api/sessions/{data['session']}/end/", {"finished": stop_after is None})
 
@@ -103,9 +104,9 @@ def sitting(learner, abandon=False):
     """One sitting: Review first, then New, checking the counts against each session."""
     learner.note_limit()
     learner.study("review", check_review)
-    # Everything due at the start was answered. (A card forgotten early in a long session
-    # can be due again by the end: its re-check is 10 minutes later.)
+    # Everything due at the start was answered, and every forgotten card was got right.
     assert not services._due_states(learner.user, learner.started).exists()
+    assert not CardState.objects.filter(student=learner.user, fsrs_state=RELEARNING).exists()
     learner.study("new", check_new, stop_after=3 if abandon else None)
     if not abandon:
         assert learner.get("/api/study/summary/")["new"] == 0

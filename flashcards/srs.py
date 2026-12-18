@@ -29,8 +29,9 @@ from fsrs import Rating, Scheduler, State
 # New cards: "Got it" makes the card due once more ~10 minutes later and
 # "Forgot" ~1 minute later; the New session shows those again straight away
 # (see flashcards/api.py). Two "Got it"s in a row graduate the card, and it's
-# due the next day (see first_day_cap). A forgotten learned card is due for a
-# re-check ~10 minutes later, i.e. in the student's next Review session.
+# due the next day (see first_day_cap). A forgotten learned card comes back in
+# the same Review session until it's answered correctly; if the session is left
+# first, it's due for a re-check ~10 minutes later, in the next Review session.
 LEARNING_STEPS = (timedelta(minutes=1), timedelta(minutes=10))
 RELEARNING_STEPS = (timedelta(minutes=10),)
 

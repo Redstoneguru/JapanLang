@@ -149,14 +149,17 @@ def test_new_cards_come_back_until_two_got_its(student, library):
     assert answer_in(c, second, session["session"], 3) is False
 
 
-def test_review_sessions_never_repeat_a_card(student, library):
+def test_review_sessions_repeat_a_forgotten_card_until_got_right(student, library):
     card = library.cards.first()
     learn_in_past(student, [card])
     c = client_for(student)
     session = study(c, "review").json()
-    assert answer_in(c, card.id, session["session"], 1) is False  # Forgot: FSRS re-checks it next time
+    assert answer_in(c, card.id, session["session"], 1) is True  # Forgot: shown again
     state = CardState.objects.get(student=student, card=card)
-    assert state.fsrs_state == CardState.FSRSState.RELEARNING and state.due_at > timezone.now()
+    assert state.fsrs_state == CardState.FSRSState.RELEARNING
+    assert answer_in(c, card.id, session["session"], 3) is False  # Got it: done for now
+    state.refresh_from_db()
+    assert state.fsrs_state == CardState.FSRSState.REVIEW and state.due_at > timezone.now()
 
 
 def test_answers_outside_a_session_are_not_repeated(student, library):

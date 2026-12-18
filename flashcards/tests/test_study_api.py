@@ -169,11 +169,28 @@ def test_a_card_learned_just_before_4am_is_done(mia, deck, time):
     assert CardState.objects.get(card=card).fsrs_state != LEARNING
 
 
-def test_review_sessions_never_send_a_card_back(mia, deck):
+def review_answers(student, card, ratings):
+    session = start(api_for(student), mode="review").json()["session"]
+    return [answer(api_for(student), card.pk, session, r).json()["requeue"] for r in ratings]
+
+
+def test_a_forgotten_review_card_comes_back_until_got_right(mia, deck):
     card = deck.cards.first()
     learn(mia, card)
-    session = start(api_for(mia), mode="review").json()["session"]
-    assert answer(api_for(mia), card.pk, session, FORGOT).json()["requeue"] is False
+    assert review_answers(mia, card, [FORGOT, FORGOT, GOT_IT]) == [True, True, False]
+    assert CardState.objects.get(card=card).fsrs_state == CardState.FSRSState.REVIEW
+
+
+def test_a_remembered_review_card_is_done(mia, deck):
+    card = deck.cards.first()
+    learn(mia, card)
+    assert review_answers(mia, card, [GOT_IT]) == [False]
+
+
+def test_hard_counts_as_right_in_review(mia, deck):
+    card = deck.cards.first()
+    learn(mia, card)
+    assert review_answers(mia, card, [FORGOT, 2]) == [True, False]
 
 
 def test_practice_sends_back_only_forgotten_cards(mia, deck):

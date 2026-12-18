@@ -168,14 +168,15 @@ def comes_back_this_session(session, review) -> bool:
     New:      yes while the card is still being learned, so a new card is seen until
               it's had two "Got it"s in a row. (Not "due within minutes": a card learned
               just before 4am is due at 4am, the next study day, and is done.)
-    Review:   never: FSRS's schedule decides when it's seen next.
+    Review:   yes after a "Forgot", until it's answered correctly. Each answer goes to
+              FSRS, so the "Got it" that ends it takes the card out of relearning.
     Practice: yes after a "Forgot" (practice never changes the schedule).
     """
     if session is None:
         return False
-    if session.mode == StudySession.Mode.PRACTICE:
-        return review.rating == Review.Rating.AGAIN
-    return session.mode == StudySession.Mode.NEW and _still_learning(review)
+    if session.mode == StudySession.Mode.NEW:
+        return _still_learning(review)
+    return not review.correct
 
 
 def _still_learning(review) -> bool:
