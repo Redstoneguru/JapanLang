@@ -52,7 +52,7 @@
   <div class="panel">
     <h2>Cards ({{ cards|length }})</h2>
     {% if cards %}
-      <p class="faint">{% if not can_edit %}This deck can't be changed, but you{% else %}You{% endif %} can add your own note to any card. Only you see it, on the back of the card when you study.</p>
+      <p class="faint">{% if not can_edit %}This deck can't be changed, but you{% else %}You{% endif %} can add your own note to any card. It's shown on the back of the card when you study. Only you and your tutor can see it.</p>
       <div class="card-list">
         <table>
           {% for c in cards %}
@@ -69,7 +69,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'js/card_notes.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
   document.querySelectorAll("[data-card-note]").forEach((el) => cardNotes.mount(el, el.dataset.cardNote, el.dataset.text));
 </script>
 {% endblock %}

@@ -5,12 +5,23 @@ from django.utils import timezone
 
 
 class DeckQuerySet(models.QuerySet):
+    def live(self):
+        return self.filter(deleted_at__isnull=True)
+
     def visible_to(self, user):
         """Library decks are visible to everyone; personal decks to their owner.
         The tutor can see every deck (to review what students made)."""
         if user.is_tutor:
             return self
         return self.filter(Q(is_library=True) | Q(owner=user))
+
+
+class LiveDeckManager(models.Manager.from_queryset(DeckQuerySet)):
+    """Decks that haven't been deleted. A deleted deck someone studied stays in the database,
+    hidden, so its review history (and every stat built on it) is kept."""
+
+    def get_queryset(self):
+        return super().get_queryset().live()
 
 
 class Deck(models.Model):
@@ -30,8 +41,12 @@ class Deck(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    deleted_at = models.DateTimeField(
+        null=True, blank=True, help_text="Deleted, but kept hidden because someone studied it (their history stays)."
+    )
 
-    objects = DeckQuerySet.as_manager()
+    objects = LiveDeckManager()
+    all_objects = DeckQuerySet.as_manager()  # deleted ones too
 
     class Meta:
         ordering = ["-is_library", "category", "title"]
@@ -43,6 +58,15 @@ class Deck(models.Model):
         if user.is_tutor:
             return True
         return not self.is_library and self.owner_id == user.id
+
+    def remove(self) -> None:
+        """Deletes the deck. If anyone studied it, it's only hidden, so their reviews stay."""
+        if not self.reviews.exists():
+            self.delete()
+            return
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["deleted_at"])
+        self.enrollments.update(active=False)
 
 
 class DeckEnrollment(models.Model):
@@ -195,10 +219,17 @@ class Review(models.Model):
     ease_before = models.FloatField(null=True, blank=True)
     ease_after = models.FloatField(null=True, blank=True)
     reviewed_at = models.DateTimeField(default=timezone.now, db_index=True)
+    # The study page's id for this answer, so a retry after a lost reply is saved only once.
+    client_id = models.UUIDField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["-reviewed_at"]
         indexes = [models.Index(fields=["student", "reviewed_at"]), models.Index(fields=["student", "card"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "client_id"], condition=Q(client_id__isnull=False), name="unique_review_client_id"
+            ),
+        ]
 
     @property
     def correct(self):

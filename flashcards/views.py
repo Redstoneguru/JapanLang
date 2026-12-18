@@ -1,36 +1,48 @@
 from django.contrib import messages
+from django.db.models import Q
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from accounts.models import User
+
 from . import services
 from .forms import DeckForm
 from .limits import TOO_MANY_DECKS, may_make_deck
 from .models import CardNote, Deck, DeckEnrollment, StudySession
 from .services import deck_progress
+from .write_limits import TOO_FAST, allows_write
 
 
 @login_required
 def deck_list(request):
     """My decks (what the student is studying) and decks they can add."""
     user = request.user
-    enrolled_ids = set(
-        DeckEnrollment.objects.filter(student=user, active=True).values_list("deck_id", flat=True)
-    )
-    mine, available, students = [], [], []
-    for deck in Deck.objects.visible_to(user).select_related("owner"):
-        item = {"deck": deck, "enrolled": deck.id in enrolled_ids, **deck_progress(deck, user)}
-        if item["enrolled"]:
-            mine.append(item)
-        elif deck.is_library or deck.owner_id == user.id:
-            available.append(item)
-        elif deck.owner and deck.owner.role == deck.owner.Role.STUDENT:
-            students.append(item)  # the tutor sees decks their students made (not every free learner's)
-    return render(
-        request, "flashcards/deck_list.html", {"mine": mine, "available": available, "students": students}
-    )
+    enrolled_ids = set(DeckEnrollment.objects.filter(student=user, active=True).values_list("deck_id", flat=True))
+    shelves = {"mine": [], "available": [], "students": []}
+    for deck in _listed_decks(user).select_related("owner"):
+        enrolled = deck.id in enrolled_ids
+        shelves[_shelf(deck, user, enrolled)].append({"deck": deck, "enrolled": enrolled, **deck_progress(deck, user)})
+    return render(request, "flashcards/deck_list.html", shelves)
+
+
+def _shelf(deck, user, enrolled: bool) -> str:
+    """Which list the deck goes in. _listed_decks only lets through the tutor's students' decks,
+    not every free learner's, so whatever isn't mine or available is a student's."""
+    if enrolled:
+        return "mine"
+    return "available" if deck.is_library or deck.owner_id == user.id else "students"
+
+
+def _listed_decks(user):
+    """The decks the Decks page can show. For the tutor that leaves out free learners' own
+    decks, which it never lists: working out each one's progress made the page slower with every sign-up."""
+    decks = Deck.objects.visible_to(user)
+    if not user.is_tutor:
+        return decks
+    return decks.filter(Q(is_library=True) | Q(owner=user) | Q(owner__role=User.Role.STUDENT))
 
 
 @login_required
@@ -39,11 +51,19 @@ def deck_new(request):
         messages.error(request, TOO_MANY_DECKS)
         return redirect("deck_list")
     form = DeckForm(request.POST if request.method == "POST" else None)
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and _may_write_deck(request, form):
         deck = form.save_for(request.user, library=request.POST.get("is_library") == "on")
         DeckEnrollment.enroll(request.user, deck)
         return redirect("deck_edit", pk=deck.pk)
     return render(request, "flashcards/deck_new.html", {"form": form})
+
+
+def _may_write_deck(request, form) -> bool:
+    """New decks count towards the account's hourly limit (flashcards/write_limits.py)."""
+    if allows_write(request.user, "decks"):
+        return True
+    form.add_error(None, TOO_FAST)
+    return False
 
 
 def _get_visible(request, pk):
@@ -90,7 +110,7 @@ def deck_delete(request, pk):
     deck = _get_visible(request, pk)
     if not deck.can_edit(request.user):
         raise PermissionDenied
-    deck.delete()
+    deck.remove()
     return redirect("deck_list")
 
 

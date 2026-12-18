@@ -4,6 +4,13 @@
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; }
   };
   const csrf = () => (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
+  const answerId = () => {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80; // version 4, RFC 4122 variant
+    const hex = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  };
 
   // Where cards come from and answers go. Normally the server; the free trial on
   // /start/study/ passes its own (static/js/trial_source.js) that keeps everything
@@ -11,7 +18,11 @@
   const serverSource = {
     notes: true,
     start: () => api.post("/api/study/", { mode, ...(deckId ? { deck: deckId } : {}), time_zone: browserZone() }),
-    answer: (card, answer) => withRetry(() => api.post("/api/reviews/", { card: card.id, ...answer })),
+    // One id per answer, kept across retries, so an answer whose reply was lost is saved once.
+    answer: (card, answer) => {
+      const body = { card: card.id, client_id: answerId(), ...answer };
+      return withRetry(() => api.post("/api/reviews/", body));
+    },
     end: (session) => (session ? api.post(`/api/sessions/${session}/end/`, { finished: true }) : Promise.resolve(null)),
     leave: (session) => fetch(`/api/sessions/${session}/end/`, {
       method: "POST", keepalive: true, credentials: "same-origin", headers: { "X-CSRFToken": csrf() },

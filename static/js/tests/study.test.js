@@ -335,3 +335,43 @@ test("leaving mid-session records the end; leaving after finishing doesn't", asy
   page.ctx.fire("pagehide");
   assert.deepStrictEqual(source.leaves, [42]);
 });
+
+// The real server source: each answer gets one client_id, sent again unchanged on a retry.
+async function openWithServer() {
+  const doc = new FakeDocument();
+  studyPage(doc);
+  const posts = [];
+  const ctx = browserContext(doc, { cardNotes: { mount() {} }, crypto: require("node:crypto").webcrypto });
+  ctx.STUDY = { deckId: null, mode: "new" };
+  runScript(ctx, "study_prefs.js");
+  ctx.api = { post: (url, body) => { posts.push({ url, body }); return Promise.resolve(url === "/api/study/" ? { session: 7, cards: CARDS.map((c) => ({ ...c })) } : {}); } };
+  ctx.withRetry = async (send) => { await send(); return send(); }; // as if the first reply was lost
+  runScript(ctx, "study.js");
+  await flush();
+  return { doc, answers: () => posts.filter((p) => p.url === "/api/reviews/").map((p) => p.body) };
+}
+
+test("a retried answer carries the same client_id; the next answer a new one", async () => {
+  const page = await openWithServer();
+  for (const key of ["2", "2"]) { page.doc.key(" "); page.doc.key(key); await flush(); }
+  const [first, retry, second] = page.answers();
+  assert.match(first.client_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.strictEqual(retry.client_id, first.client_id);
+  assert.notStrictEqual(second.client_id, first.client_id);
+});
+
+test("without crypto.randomUUID the id is still a version 4 UUID", async () => {
+  const { webcrypto } = require("node:crypto");
+  const doc = new FakeDocument();
+  studyPage(doc);
+  const bodies = [];
+  const ctx = browserContext(doc, { cardNotes: { mount() {} }, crypto: { getRandomValues: (a) => webcrypto.getRandomValues(a) } });
+  ctx.STUDY = { deckId: null, mode: "new" };
+  runScript(ctx, "study_prefs.js");
+  ctx.api = { post: (url, body) => { bodies.push(body); return Promise.resolve(url === "/api/study/" ? { session: 7, cards: CARDS } : {}); } };
+  ctx.withRetry = (send) => send();
+  runScript(ctx, "study.js");
+  await flush();
+  doc.key(" "); doc.key("2"); await flush();
+  assert.match(bodies[1].client_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});

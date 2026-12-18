@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import IntegrityError
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -12,7 +12,9 @@ from leads.nudges import Nudges
 from scheduling.zones import remember_zone
 
 from . import services
+from .card_saving import DeckCardSaver
 from .limits import require_card_room, require_deck_room
+from .write_limits import require_write_room
 from .models import Card, CardNote, CardState, Deck, DeckEnrollment, Review, StudySession
 from .serializers import (
     CardNoteSerializer, CardSerializer, DeckSerializer, ReviewInSerializer, SessionEndSerializer,
@@ -32,6 +34,7 @@ class DeckViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         require_deck_room(self.request.user)
+        require_write_room(self.request.user, "decks")
         deck = serializer.save(owner=self.request.user)
         DeckEnrollment.enroll(self.request.user, deck)  # your own decks go straight into My decks
 
@@ -45,38 +48,24 @@ class DeckViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         self._require_edit(instance)
-        instance.delete()
+        instance.remove()
 
     @action(detail=True, methods=["get", "put"])
     def cards(self, request, pk=None):
         """GET: the deck's cards. PUT: save the whole card list from the editor
-        (existing ids are updated, new rows created, missing ones deactivated)."""
+        (existing ids are updated, new rows created, missing ones removed: flashcards/card_saving.py)."""
         deck = self.get_object()
-        if request.method == "GET":
-            return Response(CardSerializer(deck.cards.filter(is_active=True), many=True).data)
+        if request.method == "PUT":
+            self._save_cards(deck, request)
+        return Response(CardSerializer(deck.cards.filter(is_active=True), many=True).data)
 
+    def _save_cards(self, deck, request):
         self._require_edit(deck)
         serializer = CardSerializer(data=request.data, many=True)
         serializer.is_valid(raise_exception=True)
         require_card_room(request.user, len(serializer.validated_data))
-        with transaction.atomic():
-            existing = {c.id: c for c in deck.cards.all()}
-            keep_ids = set()
-            for position, row in enumerate(serializer.validated_data):
-                card_id = row.pop("id", None)
-                row["position"] = position
-                if card_id and card_id in existing:
-                    card = existing[card_id]
-                    for field, value in row.items():
-                        setattr(card, field, value)
-                    card.is_active = True
-                    card.save()
-                else:
-                    card = Card.objects.create(deck=deck, **row)
-                keep_ids.add(card.id)
-            deck.cards.exclude(id__in=keep_ids).update(is_active=False)
-            deck.save(update_fields=["updated_at"])
-        return Response(CardSerializer(deck.cards.filter(is_active=True), many=True).data)
+        require_write_room(request.user, "card-saves")
+        DeckCardSaver(deck).save(serializer.validated_data)
 
     @action(detail=True, methods=["get"])
     def progress(self, request, pk=None):
@@ -99,14 +88,18 @@ def study_summary(request):
     return Response(services.study_summary(request.user))
 
 
+def _practice_deck(user, deck_id):
+    return get_object_or_404(Deck.objects.visible_to(user), pk=deck_id) if deck_id else None
+
+
 @api_view(["POST"])
 def start_study(request):
     """Start a session. mode: 'review' or 'new' (all of My decks), or 'practice' with a deck id."""
     data = StudyStartSerializer(data=request.data)
     data.is_valid(raise_exception=True)
-    mode, deck_id = data.validated_data["mode"], data.validated_data.get("deck")
-    deck = get_object_or_404(Deck.objects.visible_to(request.user), pk=deck_id) if deck_id else None
+    mode, deck = data.validated_data["mode"], _practice_deck(request.user, data.validated_data.get("deck"))
     _remember_zone(request, data.validated_data["time_zone"])
+    require_write_room(request.user, "study-starts")
     try:
         session, cards = services.build_queue(request.user, mode, deck)
     except services.StudyModeUnavailable as e:
@@ -137,29 +130,36 @@ def card_note(request, pk):
 
 @api_view(["POST"])
 def create_review(request):
+    """Saves one answer. An answer sent again with the same client_id (a retry after a lost
+    reply) isn't saved twice: the first copy is returned."""
     data = ReviewInSerializer(data=request.data)
     data.is_valid(raise_exception=True)
-    v = data.validated_data
+    review = _already_saved(request.user, data.validated_data.get("client_id"))
+    if review is None:
+        require_write_room(request.user, "reviews")
+        review = _save_answer(request.user, data.validated_data)
+    return Response(_answer_json(review), status=status.HTTP_201_CREATED)
+
+
+def _already_saved(user, client_id) -> Review | None:
+    return Review.objects.filter(student=user, client_id=client_id).first() if client_id else None
+
+
+def _save_answer(user, v: dict) -> Review:
     card = get_object_or_404(Card.objects.select_related("deck"), pk=v["card"])
-    if not Deck.objects.visible_to(request.user).filter(pk=card.deck_id).exists():
+    if not Deck.objects.visible_to(user).filter(pk=card.deck_id).exists():
         raise PermissionDenied
-    session = None
-    if v.get("session"):
-        session = StudySession.objects.filter(pk=v["session"], student=request.user).first()
-    answer = (request.user, card, v["rating"], v.get("response_ms"), session, v["reading_shown"])
-    if session and session.mode == StudySession.Mode.PRACTICE:
-        review = services.record_practice(*answer)
-    else:
-        review = services.record_review(*answer)
-    return Response(
-        {
-            "id": review.id,
-            "correct": review.correct,
-            "interval_days": review.interval_after,
-            "requeue": comes_back_this_session(session, review),
-        },
-        status=status.HTTP_201_CREATED,
-    )
+    session = StudySession.objects.filter(pk=v["session"], student=user).first() if v.get("session") else None
+    record = services.record_practice if session and session.mode == StudySession.Mode.PRACTICE else services.record_review
+    try:
+        return record(user, card, v["rating"], v.get("response_ms"), session, v["reading_shown"], client_id=v.get("client_id"))
+    except IntegrityError:  # the same answer's retry arrived while the first was being saved
+        return _already_saved(user, v.get("client_id"))
+
+
+def _answer_json(review: Review) -> dict:
+    return {"id": review.id, "correct": review.correct, "interval_days": review.interval_after,
+            "requeue": comes_back_this_session(review.session, review)}
 
 
 def comes_back_this_session(session, review) -> bool:

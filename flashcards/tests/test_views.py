@@ -162,11 +162,20 @@ def test_the_editor_limits_card_lengths(mia):
     assert html.count('maxlength="500"') == 3 and 'id="deck-title" maxlength="200"' in html
 
 
-def test_deleting_my_deck_takes_its_history_with_it(mia):
+def test_deleting_a_studied_deck_hides_it_but_keeps_its_history(mia):
     deck = make_deck("Mine", 1, owner=mia, enroll=mia)
     learn(mia, deck.cards.get())
     assert browser(mia).post(f"/decks/{deck.pk}/delete/")["Location"] == "/decks/"
-    assert not Deck.objects.exists() and not Review.objects.exists() and not Card.objects.exists()
+    assert not Deck.objects.exists() and Deck.all_objects.get().deleted_at is not None
+    assert Review.objects.filter(deck=deck).exists() and Card.objects.filter(deck=deck).exists()
+    assert browser(mia).get(f"/decks/{deck.pk}/").status_code == 404
+    assert not DeckEnrollment.objects.filter(deck=deck, active=True).exists()
+
+
+def test_deleting_a_deck_nobody_studied_removes_it(mia):
+    deck = make_deck("Mine", 2, owner=mia, enroll=mia)
+    browser(mia).post(f"/decks/{deck.pk}/delete/")
+    assert not Deck.all_objects.exists() and not Card.objects.exists()
 
 
 def test_delete_needs_a_post_and_the_right_person(mia):

@@ -141,6 +141,7 @@ def test_leaving_a_card_out_deactivates_it_and_keeps_its_history(mia):
 def test_sending_a_removed_card_back_restores_it(mia):
     deck = make_deck("Mine", 1, owner=mia)
     card = deck.cards.get()
+    learn(mia, card)  # studied, so removing it only deactivates it
     save_cards(api_for(mia), deck, [])
     save_cards(api_for(mia), deck, [row(card)])
     card.refresh_from_db()
@@ -150,7 +151,7 @@ def test_sending_a_removed_card_back_restores_it(mia):
 def test_an_empty_list_removes_every_card(mia):
     deck = make_deck("Mine", 3, owner=mia)
     assert save_cards(api_for(mia), deck, []).json() == []
-    assert not deck.cards.filter(is_active=True).exists() and deck.cards.count() == 3
+    assert not deck.cards.exists()  # nobody had studied them, so nothing is kept
 
 
 def test_a_card_id_from_another_deck_makes_a_new_card_instead_of_taking_it(mia, ben):

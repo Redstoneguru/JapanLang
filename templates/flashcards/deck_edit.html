@@ -8,8 +8,8 @@
     <input type="text" id="deck-title" maxlength="200" value="{{ deck.title }}" style="font-family:var(--serif);font-size:1.6rem;font-weight:600;border:none;background:transparent;padding:0">
     <input type="text" id="deck-description" value="{{ deck.description }}" placeholder="Add a description…" style="border:none;background:transparent;padding:0;color:var(--ink-soft)">
   </div>
-  <form class="inline" method="post" action="{% url 'deck_delete' deck.pk %}" onsubmit="return confirm('Delete this deck and its study history? This cannot be undone.')">
-    {% csrf_token %}<button class="btn ghost danger small" type="submit">Delete deck</button>
+  <form class="inline" method="post" action="{% url 'deck_delete' deck.pk %}">
+    {% csrf_token %}<button class="btn ghost danger small" type="submit" data-confirm="{% if deck.is_library %}Delete this library deck? Students stop seeing it, and it leaves their sessions. Everyone's past answers stay in the stats.{% else %}Delete this deck? Its cards leave your study sessions. Your past answers stay in the progress stats.{% endif %} You can't undo this.">Delete deck</button>
   </form>
 </div>
 
@@ -45,7 +45,7 @@
 </template>
 {% endblock %}
 {% block scripts %}
-<script>window.DECK_ID = {{ deck.pk }};</script>
+<script nonce="{{ csp_nonce }}">window.DECK_ID = {{ deck.pk }};</script>
 <script src="{% static 'js/bulk_import.js' %}"></script>
 <script src="{% static 'js/deck_editor.js' %}?v=3"></script>
 {% endblock %}
