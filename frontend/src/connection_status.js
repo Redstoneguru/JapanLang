@@ -17,7 +17,9 @@ const DROP_LABELS = {
 };
 
 export class ConnectionStatus {
-  constructor(el, clock = { set: setTimeout, clear: clearTimeout }) {
+  // The default clock wraps the timer functions: called as clock.set(...) they'd get the clock
+  // as `this`, which browsers refuse ("Illegal invocation").
+  constructor(el, clock = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) }) {
     this.el = el;
     this.clock = clock;
     this.timer = null;

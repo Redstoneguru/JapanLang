@@ -20,7 +20,8 @@ const BASE = {
   allDaySlot: false,
   expandRows: true,
   eventTimeFormat: { hour: "numeric", minute: "2-digit" },
-  slotLabelFormat: { hour: "numeric", minute: "2-digit" },
+  // Hour labels down the side of the week grid: "7am", "7:30am" (FullCalendar 7's name; was slotLabelFormat).
+  slotHeaderFormat: { hour: "numeric", minute: "2-digit", omitZeroMinute: true, meridiem: "short" },
 };
 
 // layouts: { phone: {initialView, headerToolbar}, wide: {...} }

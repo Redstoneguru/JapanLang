@@ -132,3 +132,27 @@ test("a quick drop during Saving… comes back as Live", () => {
   status.update("connected");
   assert.strictEqual(el.textContent, "Live");
 });
+
+// Browsers throw "Illegal invocation" when setTimeout is called with some other object as `this`
+// (as clock.set(...) would); node doesn't, so this stands in a strict one.
+test("the default clock calls the timer functions plainly, as browsers require", () => {
+  const real = { set: globalThis.setTimeout, clear: globalThis.clearTimeout };
+  const calls = [];
+  globalThis.setTimeout = function (fn, ms) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    calls.push(ms);
+    return 7;
+  };
+  globalThis.clearTimeout = function () {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+  };
+  try {
+    const status = new ConnectionStatus({ dataset: {}, textContent: "" });
+    status.saving();
+    status.synced();
+    assert.deepStrictEqual(calls, [SAVED_AFTER_MS]);
+  } finally {
+    globalThis.setTimeout = real.set;
+    globalThis.clearTimeout = real.clear;
+  }
+});

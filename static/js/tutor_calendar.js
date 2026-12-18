@@ -56,7 +56,7 @@ export function initTutorCalendar(mountCalendar, root) {
     slotMinTime: slotMin, slotMaxTime: slotMax,
     editable: true, eventDurationEditable: false, selectable: true, selectMirror: true,
     eventMinHeight: 24, // a 15-minute trial stays readable
-    buttonText: { today: "Today", month: "Month", week: "Week", day: "Day", list: "List" },
+    todayText: "Today", monthText: "Month", weekTextLong: "Week", dayText: "Day", listText: "List",
     noEventsText: "No lessons this week.",
     select: (info) => { window.location = `${newUrl}?start=${encodeURIComponent(info.start.toISOString())}`; },
     eventDrop: move,

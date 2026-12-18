@@ -476,13 +476,13 @@ input[type=time], input[type=datetime-local], input[type=number], input[type=url
   padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 9px; background: #fff;
 }
 @media (max-width: 719px) {
-  /* Header: logo and account on one row, the menu as a swipeable row underneath. */
+  /* Header: logo and account on one row, the menu underneath. The menu wraps onto a second
+     line rather than scrolling sideways, so every link (the tutor has eight) stays in sight. */
   .topbar { position: static; }
   .topbar-inner { flex-wrap: wrap; gap: .4rem .75rem; padding: .6rem .9rem .4rem; }
   .brand, .userbox { white-space: nowrap; }
   .userbox { margin-left: auto; }
-  .nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.4rem; }
-  .nav::-webkit-scrollbar { display: none; }
+  .nav { order: 3; flex: 1 1 100%; flex-wrap: wrap; gap: .15rem; margin: 0 -.4rem; }
   .nav a { white-space: nowrap; padding: .35rem .6rem; }
   .doc-toolbar { top: 0; }
   main { padding: 1.25rem .9rem 3rem; }
