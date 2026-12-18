@@ -14,9 +14,11 @@ from scheduling.zones import remember_zone
 from . import services
 from .limits import require_card_room, require_deck_room
 from .models import Card, CardNote, Deck, DeckEnrollment, Review, StudySession
-
 REQUEUE_WITHIN_SECONDS = 20 * 60
-from .serializers import CardNoteSerializer, CardSerializer, DeckSerializer, ReviewInSerializer, StudyCardSerializer
+from .serializers import (
+    CardNoteSerializer, CardSerializer, DeckSerializer, ReviewInSerializer, SessionEndSerializer,
+    StudyCardSerializer, StudyStartSerializer,
+)
 
 
 class DeckViewSet(viewsets.ModelViewSet):
@@ -101,11 +103,11 @@ def study_summary(request):
 @api_view(["POST"])
 def start_study(request):
     """Start a session. mode: 'review' or 'new' (all of My decks), or 'practice' with a deck id."""
-    mode = request.data.get("mode", StudySession.Mode.REVIEW)
-    deck = None
-    if request.data.get("deck"):
-        deck = get_object_or_404(Deck.objects.visible_to(request.user), pk=request.data["deck"])
-    _remember_zone(request)
+    data = StudyStartSerializer(data=request.data)
+    data.is_valid(raise_exception=True)
+    mode, deck_id = data.validated_data["mode"], data.validated_data.get("deck")
+    deck = get_object_or_404(Deck.objects.visible_to(request.user), pk=deck_id) if deck_id else None
+    _remember_zone(request, data.validated_data["time_zone"])
     try:
         session, cards = services.build_queue(request.user, mode, deck)
     except services.StudyModeUnavailable as e:
@@ -113,11 +115,11 @@ def start_study(request):
     return Response({"session": session.id, "mode": mode, "cards": _study_cards(request.user, cards)})
 
 
-def _remember_zone(request) -> None:
+def _remember_zone(request, name: str) -> None:
     """Keep the student's time zone current (they may travel), so their day starts at 4am
     where they are. Not while the tutor is viewing as them: that browser is the tutor's."""
     if not Impersonation.is_active(request):
-        remember_zone(request.user, request.data.get("time_zone"))
+        remember_zone(request.user, name)
 
 
 def _study_cards(user, cards) -> list:
@@ -178,16 +180,19 @@ def comes_back_this_session(session, review) -> bool:
 
 @api_view(["POST"])
 def end_session(request, pk):
+    data = SessionEndSerializer(data=request.data)
+    data.is_valid(raise_exception=True)
     session = get_object_or_404(StudySession, pk=pk, student=request.user)
     if not session.ended_at:
         session.ended_at = timezone.now()
         session.save(update_fields=["ended_at"])
-    return Response({"ok": True, "duration_seconds": round(session.duration_seconds), "nudge": _finish_nudge(request)})
+    nudge = _finish_nudge(request, data.validated_data["finished"])
+    return Response({"ok": True, "duration_seconds": round(session.duration_seconds), "nudge": nudge})
 
 
-def _finish_nudge(request) -> dict | None:
+def _finish_nudge(request, finished: bool) -> dict | None:
     """Only for a session they finished (the summary is on screen), not one left half-way."""
-    if not request.data.get("finished"):
+    if not finished:
         return None
     nudge = Nudges.for_request(request).at_session_end()
     return nudge.as_json() if nudge else None

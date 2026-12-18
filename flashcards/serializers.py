@@ -60,6 +60,20 @@ class CardNoteSerializer(serializers.Serializer):
     text = serializers.CharField(allow_blank=True, max_length=CardNote.MAX_LENGTH)
 
 
+class StudyStartSerializer(serializers.Serializer):
+    """POST /api/study/. The mode is checked by services.build_queue, which names a bad one."""
+
+    mode = serializers.CharField(required=False, default="review")
+    deck = serializers.IntegerField(required=False, allow_null=True)
+    time_zone = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class SessionEndSerializer(serializers.Serializer):
+    """POST /api/sessions/<id>/end/. finished: the end-of-session summary is on screen."""
+
+    finished = serializers.BooleanField(required=False, default=False)
+
+
 class ReviewInSerializer(serializers.Serializer):
     card = serializers.IntegerField()
     session = serializers.IntegerField(required=False, allow_null=True)
