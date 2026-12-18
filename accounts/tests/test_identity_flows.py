@@ -10,7 +10,7 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.deletion import CANCEL_TRIAL_FIRST, delete_account, why_not_deletable
+from accounts.deletion import CANCEL_YOUR_TRIAL, delete_account, why_not_deletable
 from accounts.forms import SettingsForm
 from accounts.known_visitor import _has_account
 from accounts.learners import make_student
@@ -141,7 +141,7 @@ def test_a_coming_trial_booked_under_an_old_address_still_blocks_deleting():
     prospect = Prospect.objects.create(name="Mia", email="old@example.com", account=user)
     start = timezone.now() + timedelta(days=2)
     Lesson.objects.create(start=start, end=start + timedelta(minutes=15), kind=Lesson.Kind.TRIAL, prospect=prospect)
-    assert why_not_deletable(user) == CANCEL_TRIAL_FIRST
+    assert why_not_deletable(user) == CANCEL_YOUR_TRIAL  # it's theirs, so the page links to it
 
 
 # ---------- becoming a student ----------

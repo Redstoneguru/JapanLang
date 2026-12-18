@@ -4,7 +4,12 @@
 <div style="max-width:520px">
   <h1>Delete my account</h1>
   {% if reason %}
-    <div class="panel"><p>{{ reason }}</p><a class="btn" href="{% url 'settings' %}">Back to settings</a></div>
+    <div class="panel"><p>{{ reason }}</p>
+      <div class="row">
+        {% if trial %}<a class="btn primary" href="{% url 'trial_manage' trial.manage_token %}">View or cancel your trial</a>{% endif %}
+        <a class="btn" href="{% url 'settings' %}">Back to settings</a>
+      </div>
+    </div>
   {% else %}
   <form method="post" class="panel">
     {% csrf_token %}

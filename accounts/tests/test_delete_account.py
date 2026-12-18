@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.deletion import ASK_THE_TUTOR, CANCEL_TRIAL_FIRST, delete_account, why_not_deletable
+from accounts.deletion import ASK_THE_TUTOR, CANCEL_TRIAL_FIRST, CANCEL_YOUR_TRIAL, delete_account, why_not_deletable
 from accounts.models import User
 from flashcards.models import DeckEnrollment
 from leads.models import Lead
@@ -18,9 +18,9 @@ pytestmark = pytest.mark.django_db
 URL = reverse("delete_account")
 
 
-def trial(email, days_from_now):
+def trial(email, days_from_now, account=None):
     start = timezone.now() + timedelta(days=days_from_now)
-    prospect = Prospect.objects.create(name="Mia", email=email)
+    prospect = Prospect.objects.create(name="Mia", email=email, account=account)
     return Lesson.objects.create(start=start, end=start + timedelta(minutes=15), kind=Lesson.Kind.TRIAL, prospect=prospect)
 
 
@@ -35,6 +35,20 @@ def test_students_ask_their_tutor(student):
 def test_a_coming_trial_must_be_cancelled_first(learner):
     trial("MIA@example.com", 2)
     assert why_not_deletable(learner) == CANCEL_TRIAL_FIRST
+
+
+def test_their_own_coming_trial_is_linked_from_the_block(learner):
+    lesson = trial("mia@example.com", 2, account=learner)
+    assert why_not_deletable(learner) == CANCEL_YOUR_TRIAL
+    page = client_for(learner).get(URL).content.decode()
+    assert reverse("trial_manage", args=[lesson.manage_token]) in page and "View or cancel your trial" in page
+    assert "confirmation email" not in page
+
+
+def test_a_trial_that_may_be_someone_elses_is_not_linked(learner):
+    lesson = trial("MIA@example.com", 2)  # under their unconfirmed address, not booked from the account
+    page = client_for(learner).get(URL).content.decode()
+    assert "confirmation email" in page and str(lesson.manage_token) not in page
 
 
 def test_deleting_removes_the_account_and_everything_under_its_email(learner, hiragana):

@@ -22,7 +22,7 @@ from scheduling.summary import student_schedule
 
 from .deck_choice import DeckChoice
 from .start_path import KANA, StartPath, default_decks, kana_reader_order, next_decks
-from .deletion import TutorDeletion, delete_account as delete_learner, why_not_deletable
+from .deletion import CANCEL_YOUR_TRIAL, TutorDeletion, delete_account as delete_learner, trial_to_cancel, why_not_deletable
 from .forms import EMAIL_TAKEN, DeckPickForm, DeleteAccountForm, LearnerSignupForm, SettingsForm, StudentNotesForm
 from .impersonation import Impersonation
 from .known_visitor import known_details
@@ -157,7 +157,8 @@ def delete_account(request):
         logout(request)
         messages.success(request, "Your account and your details have been deleted.")
         return redirect("home")
-    return render(request, "accounts/delete_account.html", {"form": form, "reason": reason})
+    trial = trial_to_cancel(request.user) if reason == CANCEL_YOUR_TRIAL else None
+    return render(request, "accounts/delete_account.html", {"form": form, "reason": reason, "trial": trial})
 
 
 @require_POST

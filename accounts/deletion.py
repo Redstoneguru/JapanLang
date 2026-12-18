@@ -17,6 +17,7 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from leads.learner_trial import LearnerTrial
 from leads.models import Lead
 from leads.trial_stage import BOOKED, trial_stage
 from scheduling.email_keys import same_inbox
@@ -29,6 +30,7 @@ logger = logging.getLogger(__name__)
 ASK_THE_TUTOR = "Your account has lessons and shared notes, so please ask your tutor to delete it."
 CANCEL_TRIAL_FIRST = ("You have a free trial coming up. Please cancel it first, using the link in its confirmation "
                       "email, then come back here.")
+CANCEL_YOUR_TRIAL = "You have a free trial coming up. Please cancel it first, then come back here."
 
 
 def why_not_deletable(user: User) -> str:
@@ -36,8 +38,15 @@ def why_not_deletable(user: User) -> str:
     if not user.is_learner:
         return ASK_THE_TUTOR
     if trial_stage(user.email, timezone.now(), user) == BOOKED:
-        return CANCEL_TRIAL_FIRST
+        return CANCEL_YOUR_TRIAL if trial_to_cancel(user) else CANCEL_TRIAL_FIRST
     return ""
+
+
+def trial_to_cancel(user: User) -> Lesson | None:
+    """Their own upcoming trial (as "Your trial" in the menu finds it), to link to when it blocks
+    deleting. A trial found only under an unconfirmed address isn't shown: it may be someone
+    else's, so the message points to its confirmation email instead."""
+    return LearnerTrial(user).upcoming
 
 
 @transaction.atomic
