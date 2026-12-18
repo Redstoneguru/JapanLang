@@ -13,8 +13,13 @@ save the same document without overwriting each other's edits.
 import asyncio
 import logging
 import re
+import time
+from importlib import import_module
+from types import SimpleNamespace
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
+from django.contrib import auth
 from django.db import transaction
 from pycrdt import Doc, XmlFragment, YMessageType, YSyncMessageType, handle_sync_message
 from pycrdt.websocket.django_channels_consumer import YjsConsumer, _WebsocketShim
@@ -24,6 +29,10 @@ from .models import Document
 logger = logging.getLogger(__name__)
 
 SAVE_DEBOUNCE_SECONDS = 1.5
+# How often an open connection checks it may still edit: logged out, deactivated, or the
+# document given to another student, and it's closed within this many seconds of its next message.
+ACCESS_CHECK_SECONDS = 5
+REVOKED = 4403
 # Tiptap / y-prosemirror stores the editor content in this XML fragment.
 FRAGMENT_NAME = "default"
 BLOCK_TAGS = re.compile(r"</?(paragraph|heading|listItem|blockquote|codeBlock|hardBreak|tableRow)[^>]*>")
@@ -63,6 +72,8 @@ class DocumentConsumer(YjsConsumer):
         self.document_id = None
         self._save_task = None
         self._dirty = False
+        self._checked_at = 0.0
+        self._revoked = False
 
     # --- room + auth -----------------------------------------------------
     def make_room_name(self) -> str:
@@ -80,13 +91,41 @@ class DocumentConsumer(YjsConsumer):
             return
         allowed = await sync_to_async(self._user_can_access)(user)
         if not allowed:
-            await self.close(code=4403)
+            await self.close(code=REVOKED)
             return
+        self._checked_at = time.monotonic()
         await super().connect()
 
     def _user_can_access(self, user) -> bool:
         doc = Document.objects.filter(pk=self.document_id).first()
         return bool(doc and doc.can_access(user))
+
+    async def _still_allowed(self) -> bool:
+        """Access is checked again every ACCESS_CHECK_SECONDS, not only on connecting: a tab left
+        open mustn't keep editing (or watching) a document its user has lost."""
+        if self._revoked:
+            return False
+        if time.monotonic() - self._checked_at < ACCESS_CHECK_SECONDS:
+            return True
+        self._checked_at = time.monotonic()
+        if await sync_to_async(self._session_user_can_access)():
+            return True
+        await self._revoke()
+        return False
+
+    async def _revoke(self) -> None:
+        self._revoked = True
+        logger.info("Closed a live connection to document %s: access was removed", self.document_id)
+        await self.close(code=REVOKED)
+
+    def _session_user_can_access(self) -> bool:
+        """Reads the session afresh from the store (the one in scope was loaded on connecting),
+        so logging out or a deactivated account counts at once."""
+        return self._user_can_access(auth.get_user(SimpleNamespace(session=self._fresh_session())))
+
+    def _fresh_session(self):
+        store = import_module(settings.SESSION_ENGINE).SessionStore
+        return store(session_key=self.scope["session"].session_key)
 
     async def make_ydoc(self) -> Doc:
         state = await sync_to_async(self._load_state)()
@@ -108,6 +147,8 @@ class DocumentConsumer(YjsConsumer):
 
     # --- messages ----------------------------------------------------------
     async def receive(self, text_data=None, bytes_data=None):
+        if not await self._still_allowed():
+            return
         await super().receive(text_data=text_data, bytes_data=bytes_data)
         if bytes_data and self._is_content_update(bytes_data):
             self._schedule_save()
@@ -115,6 +156,8 @@ class DocumentConsumer(YjsConsumer):
     async def send_message(self, message_wrapper):
         """Called for every message broadcast in the room (including other users' edits).
         Keep our server-side copy current so what we save is complete."""
+        if not await self._still_allowed():
+            return
         message = message_wrapper["message"]
         if self.ydoc is not None and self._is_content_update(message):
             handle_sync_message(message[1:], self.ydoc)

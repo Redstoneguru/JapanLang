@@ -31,32 +31,37 @@ class DocumentForm(forms.ModelForm):
 @login_required
 @not_for_learners
 def document_list(request):
-    user = request.user
-    qs = Document.objects.visible_to(user).select_related("student")
-    q = request.GET.get("q", "").strip()
-    student_id = request.GET.get("student")
+    user, q = request.user, request.GET.get("q", "").strip()
+    student_id = _student_filter(request)
     show_archived = request.GET.get("archived") == "1"
-    qs = qs.filter(archived=show_archived)
-    if q:
-        qs = Document.search(qs, q)
-    if user.is_tutor and student_id:
-        qs = qs.filter(student_id=student_id)
-
-    pinned = [d for d in qs if d.pinned]
-    rest = [d for d in qs if not d.pinned]
-
-    def month_key(d):
-        day = d.lesson_date or timezone.localtime(d.created_at).date()
-        return day.strftime("%B %Y")
-
-    groups = [(month, list(items)) for month, items in groupby(rest, key=month_key)]
+    docs = list(_listed_documents(user, q, student_id, show_archived))
     students = User.objects.filter(role=User.Role.STUDENT).order_by("display_name", "username") if user.is_tutor else []
-    return render(
-        request,
-        "documents/document_list.html",
-        {"pinned": pinned, "groups": groups, "q": q, "students": students,
-         "student_id": student_id, "show_archived": show_archived},
-    )
+    return render(request, "documents/document_list.html", {
+        "pinned": [d for d in docs if d.pinned], "groups": _by_month(d for d in docs if not d.pinned),
+        "q": q, "students": students, "student_id": student_id, "show_archived": show_archived,
+    })
+
+
+def _student_filter(request) -> str:
+    """The ?student= id, or "" when it isn't a number (a hand-typed ?student=abc is ignored)."""
+    student_id = request.GET.get("student", "")
+    return student_id if student_id.isdigit() else ""
+
+
+def _listed_documents(user, q: str, student_id: str, archived: bool):
+    docs = Document.objects.visible_to(user).select_related("student").filter(archived=archived)
+    if q:
+        docs = Document.search(docs, q)
+    if user.is_tutor and student_id:
+        docs = docs.filter(student_id=student_id)
+    return docs
+
+
+def _by_month(docs):
+    def month_key(d):
+        return (d.lesson_date or timezone.localtime(d.created_at).date()).strftime("%B %Y")
+
+    return [(month, list(items)) for month, items in groupby(docs, key=month_key)]
 
 
 @login_required
