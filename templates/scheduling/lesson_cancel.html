@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Cancel this lesson?{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Cancel this lesson?</h1>
+  <div class="lesson-card">
+    <div class="lesson-when">
+      {% if lesson.kind == "trial" %}<span class="tag">Free trial</span>{% endif %}
+      <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
+      <span class="faint">Shown in your time zone (<span data-tz-name></span>)</span>
+    </div>
+  </div>
+  <p class="muted">The time will be offered to others, and your tutor will be emailed.</p>
+  <div class="row">
+    <form method="post">{% csrf_token %}<button class="btn primary" type="submit">Yes, cancel it</button></form>
+    <a class="btn" href="{% url 'my_lessons' %}">No, keep it</a>
+  </div>
+</div>
+{% endblock %}

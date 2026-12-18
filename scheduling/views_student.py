@@ -4,7 +4,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
 
 from accounts.impersonation import Impersonation
 from accounts.permissions import not_for_learners
@@ -82,10 +81,18 @@ def change_lesson(request, pk):
     return _picker_page(request, form, lesson)
 
 
-@require_POST
 @student_page
 def cancel_lesson(request, pk):
+    """Asks "Cancel this lesson?" with its time first; cancelling happens on the button press (POST)."""
     lesson = _own_lesson(request, pk)
+    if request.method == "POST":
+        return _cancel(request, lesson)
+    if not BookingService().can_change(lesson):
+        return redirect("my_lessons")  # too close: the list says to message the tutor
+    return render(request, "scheduling/lesson_cancel.html", {"lesson": lesson})
+
+
+def _cancel(request, lesson):
     try:
         BookingService().cancel(lesson)
     except BookingError as e:

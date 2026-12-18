@@ -343,6 +343,28 @@ def test_student_changes_and_cancels(hours, student, mailoutbox):
     assert [m.subject for m in mailoutbox if m.to == ["aiko@example.com"]][-1].endswith("cancelled")
 
 
+def test_lesson_cancel_asks_first_on_its_own_page(hours, student):
+    lesson = lesson_for(student, at(3, 16))
+    c = client_for(student)
+    listing = c.get("/lessons/").content.decode()
+    assert f'href="/lessons/{lesson.pk}/cancel/"' in listing and "data-confirm" not in listing
+    page = c.get(f"/lessons/{lesson.pk}/cancel/").content.decode()
+    assert "Cancel this lesson?" in page and "Yes, cancel it" in page and 'href="/lessons/"' in page
+    assert "lesson-time" in page and "Shown in your time zone" in page
+    lesson.refresh_from_db()
+    assert lesson.status == Lesson.Status.SCHEDULED  # looking doesn't cancel
+
+
+def test_lesson_cancel_page_too_close_goes_back_to_the_list(hours, student):
+    soon = lesson_for(student, at(2, 8))
+    assert client_for(student).get(f"/lessons/{soon.pk}/cancel/").url == "/lessons/"
+
+
+def test_students_cannot_see_others_cancel_page(hours, student, other_student):
+    lesson = lesson_for(student, at(3, 16))
+    assert client_for(other_student).get(f"/lessons/{lesson.pk}/cancel/").status_code == 404
+
+
 def test_students_cannot_touch_others_lessons(hours, student, other_student):
     lesson = lesson_for(student, at(3, 16))
     c = client_for(other_student)
