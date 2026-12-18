@@ -35,7 +35,7 @@ Open http://127.0.0.1:8000 and log in. Students make their own account (the **St
 
 To try live editing, open a document in two browsers (or one normal and one private window), logged in as you and as the student.
 
-Run the tests with `pytest`.
+Run the tests with `pytest` (spread over every CPU core; add `-n0` to run them in one process, e.g. to use a debugger). They use `config/test_settings.py`: in-memory SQLite, a fast password hasher, no Redis.
 
 ## Where things live
 
