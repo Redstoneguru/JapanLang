@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.contrib.sessions.models import Session
 from django.core.management import call_command
 
 from scheduling.job_runner import JOBS, DailyAt, EveryMinutes, Job, Scheduler
@@ -106,9 +107,10 @@ def test_no_sleep_when_already_due(settings):
     assert clock.slept == [] and ran == ["quarter", "nightly"]
 
 
-def test_real_jobs_are_the_crontab_ones():
+def test_real_jobs_are_the_crontab_ones_plus_session_cleanup():
     assert [(job.command, job.when) for job in JOBS] == [
         ("send_lesson_reminders", EveryMinutes(15)), ("purge_old_prospects", DailyAt(4, 0)),
+        ("clearsessions", DailyAt(4, 30)),
     ]
 
 
@@ -117,3 +119,12 @@ def test_real_jobs_run_without_error(capsys):
     for job in JOBS:
         call_command(job.command, *job.args)
     assert "reminder" in capsys.readouterr().out
+
+
+@pytest.mark.django_db
+def test_session_cleanup_removes_expired_sessions_only():
+    now = datetime.now(UTC)
+    Session.objects.create(session_key="old", session_data="", expire_date=now - timedelta(days=1))
+    Session.objects.create(session_key="live", session_data="", expire_date=now + timedelta(days=1))
+    call_command("clearsessions")
+    assert list(Session.objects.values_list("session_key", flat=True)) == ["live"]

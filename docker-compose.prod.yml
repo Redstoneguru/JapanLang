@@ -12,7 +12,7 @@
 # Redis keeps live-edit rooms in sync between them.
 #
 # The timed jobs run in their own services, so a new server needs no crontab:
-#   scheduler  lesson reminders every 15 minutes, prospect purge daily at 4:00
+#   scheduler  lesson reminders every 15 minutes, prospect purge daily at 4:00, expired sessions cleared at 4:30
 #   backup     a database backup every night, kept on the server for KEEP_DAYS days
 
 x-app: &app

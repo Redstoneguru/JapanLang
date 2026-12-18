@@ -1,4 +1,5 @@
-"""Run the timed jobs forever: lesson reminders every 15 minutes, the prospect purge daily at 4:00.
+"""Run the timed jobs forever: lesson reminders every 15 minutes, the prospect purge daily at 4:00,
+and clearing expired sessions daily at 4:30.
 
 Started by the "scheduler" service in docker-compose.prod.yml; no crontab needed.
 """
