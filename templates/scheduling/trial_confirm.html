@@ -4,9 +4,7 @@
 {% block content %}
 <div class="narrow">
   {% if lesson is None %}
-    <h1>This link doesn't work</h1>
-    <p class="muted">It may be mistyped or more than two days old.</p>
-    <p><a class="btn primary" href="{% url 'trial_book' %}">Book a free trial</a></p>
+    {% include "scheduling/_trial_link_gone.html" %}
   {% elif lesson.is_pending %}
     <h1>Confirming your free trial…</h1>
     <div class="lesson-card is-next">

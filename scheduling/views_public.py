@@ -26,7 +26,7 @@ from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
 from .remembered_trial import remember_trial, remembered_trial
-from .trials import CONFIRM_LINK_WORKS_FOR, HOLD, lesson_for_code
+from .trials import CONFIRM_LINK_WORKS_FOR, HOLD, REPLACED, dead_code_reason, lesson_for_code
 from .webmail import inbox_for
 from .zones import remember_zone
 
@@ -44,6 +44,10 @@ def over_rate_limit(request) -> bool:
 
 def _trial(token):
     return get_object_or_404(Lesson.objects.select_related("prospect"), manage_token=token, kind=Lesson.Kind.TRIAL)
+
+
+def _find_trial(token) -> Lesson | None:
+    return Lesson.objects.select_related("prospect").filter(manage_token=token, kind=Lesson.Kind.TRIAL).first()
 
 
 def trial_book(request):
@@ -152,7 +156,7 @@ def trial_confirm(request, code):
     open every link in an email don't run scripts, so they can't confirm a booking."""
     lesson = lesson_for_code(code)
     if lesson is None:
-        return render(request, "scheduling/trial_confirm.html", {"lesson": None}, status=404)
+        return _link_gone(request, "scheduling/trial_confirm.html", dead_code_reason(code))
     if request.method == "POST":
         return _confirm(request, lesson)
     if lesson.is_scheduled:
@@ -180,8 +184,16 @@ def _booked(lesson):
     return redirect(reverse("trial_manage", args=[lesson.manage_token]) + "?confirmed=1")
 
 
+def _link_gone(request, template: str, reason: str):
+    """A dead trial link, saying why as best we know (scheduling/trials.dead_code_reason)."""
+    context = {"lesson": None, "reason": reason, "link_works_days": CONFIRM_LINK_WORKS_FOR.days}
+    return render(request, template, context, status=404)
+
+
 def trial_manage(request, token):
-    lesson = _trial(token)
+    lesson = _find_trial(token)
+    if lesson is None:  # an old link: changing the booking's email gives it a new one
+        return _link_gone(request, "scheduling/trial_link_gone.html", REPLACED)
     response = render(request, "scheduling/trial_manage.html", _manage_context(request, lesson))
     remember_trial(response, lesson)  # the public pages can now show "You're booked"
     return response

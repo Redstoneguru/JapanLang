@@ -106,6 +106,22 @@ def confirm_url(lesson: Lesson) -> str:
     return site_url(reverse("trial_confirm", args=[code]))
 
 
+MISTYPED, EXPIRED, REPLACED = "mistyped", "expired", "replaced"
+
+
+def dead_code_reason(code: str) -> str:
+    """Why a confirmation code finds no trial: MISTYPED (not one of ours), EXPIRED (too old),
+    or REPLACED (ours and fresh, but its booking moved to a new email, and so a new link,
+    or was deleted)."""
+    try:
+        signing.loads(code, salt=CONFIRM_SALT, max_age=CONFIRM_LINK_WORKS_FOR)
+    except signing.SignatureExpired:
+        return EXPIRED
+    except signing.BadSignature:
+        return MISTYPED
+    return REPLACED
+
+
 def lesson_for_code(code: str) -> Lesson | None:
     """The trial a confirmation code is for, or None if the code is wrong or too old."""
     try:

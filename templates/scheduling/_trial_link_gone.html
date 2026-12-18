@@ -1,0 +1,11 @@
+{# A dead trial link (scheduling/views_public._link_gone), saying why as best we know. Needs reason, link_works_days. #}
+<h1>This link no longer works</h1>
+{% if reason == "replaced" %}
+  <p class="muted">If you changed the email address for your booking, we sent a new link to the new address: use the link in that <b>most recent</b> email.</p>
+{% elif reason == "expired" %}
+  <p class="muted">Confirmation links work for {{ link_works_days }} day{{ link_works_days|pluralize }}, and this one is older than that.</p>
+{% else %}
+  <p class="muted">It may be mistyped. Try opening it straight from the email again.</p>
+{% endif %}
+<p><a class="btn primary" href="{% url 'trial_book' %}">Book a free trial</a></p>
+<p class="faint">Still stuck? Just {% include "_contact.html" %} and we'll sort it out.</p>
