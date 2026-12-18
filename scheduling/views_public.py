@@ -143,10 +143,24 @@ def _trial_book_page(request, form):
     })
 
 
+TRY_LATER = "Sorry, we couldn't take that booking. Please try again later."
+
+
+def _why_refused(request, data) -> str:
+    """Why this booking is turned away before it's checked, or "". A failed bot check says what
+    to do (a real person can tick the box again); the spam trap and rate limit stay vague."""
+    if data["website"]:
+        return TRY_LATER
+    if not bot_check.passes(request):
+        return bot_check.FAILED
+    return TRY_LATER if over_rate_limit(request) else ""
+
+
 def _book_trial(request, form):
     data = form.cleaned_data
-    if data["website"] or not bot_check.passes(request) or over_rate_limit(request):
-        form.add_error(None, "Sorry, we couldn't take that booking. Please try again later.")
+    reason = _why_refused(request, data)
+    if reason:
+        form.add_error(None, reason)
         return None
     details = form.prospect_details() | booking_utm(request) | _booking_account(request, data["email"])
     if Impersonation.is_active(request):  # the tutor's browser, not the learner's

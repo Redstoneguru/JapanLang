@@ -9,11 +9,14 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.template.loader import render_to_string
 from django.test import Client
+from django.utils.html import escape
 from django.urls import reverse
 
+from config import bot_check
 from scheduling.emails import LessonMailer
 from scheduling.forms import TrialBookingForm
 from scheduling.models import BookingSettings, Lesson, Prospect, WeeklyAvailability
+from scheduling.views_public import TRY_LATER
 from scheduling.views_tutor import lessons
 
 User = get_user_model()
@@ -158,3 +161,34 @@ def test_viewing_as_a_learner_does_not_save_the_tutors_zone(learner):
 
 def test_the_learner_booking_themselves_saves_their_zone(learner):
     assert book_as(learner, impersonating=False).time_zone == "Asia/Tokyo"
+
+
+# ---------- a failed bot check says what to do ----------
+def try_booking(**extra):
+    WeeklyAvailability.objects.create(weekday=3, start_time=time(16), end_time=time(20))
+    data = {"start": datetime(2027, 3, 4, 16, tzinfo=LA).isoformat(), "name": "Mia", "email": "mia@example.com",
+            "time_zone": "UTC", bot_check.TOKEN_FIELD: "token", **extra}
+    return Client().post(reverse("trial_book"), data).content.decode()
+
+
+@pytest.fixture
+def check_on(settings):
+    settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY = "site", "secret"
+
+
+def test_a_failed_bot_check_asks_them_to_tick_the_box(check_on):
+    with patch.object(bot_check, "_ask_cloudflare", return_value=False):
+        html = try_booking()
+    assert escape(bot_check.FAILED) in html and not Lesson.objects.exists()
+
+
+def test_the_spam_trap_stays_vague(check_on):
+    with patch.object(bot_check, "_ask_cloudflare", return_value=True):
+        html = try_booking(website="http://spam.example")
+    assert escape(TRY_LATER) in html and escape(bot_check.FAILED) not in html
+
+
+def test_a_passed_check_books(check_on):
+    with patch.object(bot_check, "_ask_cloudflare", return_value=True):
+        try_booking()
+    assert Lesson.objects.filter(status=Lesson.Status.PENDING).exists()
