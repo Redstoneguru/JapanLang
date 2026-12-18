@@ -13,8 +13,7 @@ from scheduling.zones import remember_zone
 
 from . import services
 from .limits import require_card_room, require_deck_room
-from .models import Card, CardNote, Deck, DeckEnrollment, Review, StudySession
-REQUEUE_WITHIN_SECONDS = 20 * 60
+from .models import Card, CardNote, CardState, Deck, DeckEnrollment, Review, StudySession
 from .serializers import (
     CardNoteSerializer, CardSerializer, DeckSerializer, ReviewInSerializer, SessionEndSerializer,
     StudyCardSerializer, StudyStartSerializer,
@@ -166,8 +165,9 @@ def create_review(request):
 def comes_back_this_session(session, review) -> bool:
     """Should the study page show this card again later in the same session?
 
-    New:      yes while the card is still being learned (due within minutes), so a
-              new card is seen until it's had two "Got it"s in a row.
+    New:      yes while the card is still being learned, so a new card is seen until
+              it's had two "Got it"s in a row. (Not "due within minutes": a card learned
+              just before 4am is due at 4am, the next study day, and is done.)
     Review:   never: FSRS's schedule decides when it's seen next.
     Practice: yes after a "Forgot" (practice never changes the schedule).
     """
@@ -175,7 +175,12 @@ def comes_back_this_session(session, review) -> bool:
         return False
     if session.mode == StudySession.Mode.PRACTICE:
         return review.rating == Review.Rating.AGAIN
-    return session.mode == StudySession.Mode.NEW and review.interval_after * 86400 <= REQUEUE_WITHIN_SECONDS
+    return session.mode == StudySession.Mode.NEW and _still_learning(review)
+
+
+def _still_learning(review) -> bool:
+    states = CardState.objects.filter(student_id=review.student_id, card_id=review.card_id)
+    return states.filter(fsrs_state=CardState.FSRSState.LEARNING).exists()
 
 
 @api_view(["POST"])
