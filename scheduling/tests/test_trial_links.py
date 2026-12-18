@@ -104,7 +104,7 @@ def test_nudges_and_the_booking_rule_agree_on_another_spelling():
 
 # ---------- changing the account's email ----------
 def change_email(client, email):
-    client.post("/settings/", {"email": email, "new_cards_per_day": 10})
+    client.post("/settings/", {"email": email, "current_password": "pw", "new_cards_per_day": 10})
 
 
 def test_a_confirmed_learner_keeps_their_trial_after_changing_email(client):

@@ -115,7 +115,7 @@ def impersonate_stop(request):
 
 @login_required
 def settings_view(request):
-    form = SettingsForm(request.POST or None, instance=request.user)
+    form = SettingsForm(request.POST or None, instance=request.user, needs_password=not Impersonation.is_active(request))
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, _own_settings_message(request.user, form))

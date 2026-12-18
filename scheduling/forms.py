@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from accounts.models import User
+from config.person_names import no_web_addresses
 
 from .models import BookingSettings, Lesson, LessonSeries, Prospect, TimeOff, WeeklyAvailability
 from .zones import canonical, clean_zone, zone_choices
@@ -43,7 +44,7 @@ class ChangeEmailForm(forms.Form):
 
 
 class TrialBookingForm(PickTimeForm):
-    name = forms.CharField(max_length=120)
+    name = forms.CharField(max_length=120, validators=[no_web_addresses])
     email = forms.EmailField(help_text="We'll email you a link to confirm, then the meeting link.")
     level = forms.ChoiceField(
         required=False, choices=[("", "Choose one (optional)")] + list(Prospect.Level.choices),

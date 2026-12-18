@@ -3,6 +3,15 @@
 {% block content %}
 <div style="max-width:520px">
   <h1>Settings</h1>
+  {% if user.email and not user.email_confirmed %}
+  <div class="notice confirm-banner">
+    <span><b>{{ user.email }}</b> isn't confirmed yet: click the link we sent there.</span>
+    <form method="post" action="{% url 'resend_my_confirmation' %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="link-btn" type="submit">Resend it</button>
+    </form>
+  </div>
+  {% endif %}
   <form method="post" class="panel">
     {% csrf_token %}
     {% for field in form %}

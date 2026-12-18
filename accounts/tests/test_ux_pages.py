@@ -24,7 +24,8 @@ pytestmark = pytest.mark.django_db
 # ---------- U1: changing your own email ----------
 def test_changing_email_unconfirms_it_and_sends_a_link(learner, mailoutbox):
     learner.confirm_email()
-    response = client_for(learner).post(reverse("settings"), {"email": "New@Example.com", "new_cards_per_day": 10},
+    response = client_for(learner).post(reverse("settings"), {"email": "New@Example.com", "current_password": "Kana-2027!",
+                                                                     "new_cards_per_day": 10},
                                         follow=True)
     learner.refresh_from_db()
     assert learner.email == "new@example.com" and not learner.email_confirmed

@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import password_validation
 
+from config.person_names import no_web_addresses
 from flashcards.models import Deck
 from leads.consent import LABEL as CONSENT_LABEL
 
@@ -56,10 +57,32 @@ class SettingsForm(ChangingEmailMixin, forms.ModelForm):
     can't be changed here (tests/test_app.py, test_students_cannot_change_their_name)."""
 
     taken_message = "Another account already uses this email."
+    WRONG_PASSWORD = "That isn't your password. It's needed to change the email you log in with."
+    field_order = ["email", "current_password", "new_cards_per_day"]
 
-    def __init__(self, *args, **kwargs):
+    current_password = forms.CharField(
+        label="Current password", required=False, strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+        help_text="Only needed if you change your email.",
+    )
+
+    def __init__(self, *args, needs_password: bool = True, **kwargs):
+        """needs_password=False while the tutor views as the student (they can change it from the student's page)."""
         super().__init__(*args, **kwargs)
         self.fields["email"].required = True
+        if not needs_password:
+            del self.fields["current_password"]
+
+    def clean(self):
+        """A new login email takes the account with it (a reset link goes there), so someone at a
+        computer left logged in mustn't change it without the password."""
+        data = super().clean()
+        if "current_password" in self.fields and "email" in self.changed_data and not self._password_ok(data):
+            self.add_error("current_password", self.WRONG_PASSWORD)
+        return data
+
+    def _password_ok(self, data) -> bool:
+        return self.instance.check_password(data.get("current_password") or "")
 
     class Meta:
         model = User
@@ -91,7 +114,7 @@ class DeleteAccountForm(forms.Form):
 class LearnerSignupForm(forms.Form):
     """Sign up for the free flashcards. One password box keeps it quick; it can be reset by email."""
 
-    first_name = forms.CharField(max_length=60, label="First name")
+    first_name = forms.CharField(max_length=60, label="First name", validators=[no_web_addresses])
     email = forms.EmailField(label="Email", help_text="You'll log in with this.")
     password = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
                                help_text="At least 8 characters.")

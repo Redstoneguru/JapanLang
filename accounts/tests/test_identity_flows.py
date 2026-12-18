@@ -103,7 +103,7 @@ def test_sign_up_prefill_stays_away_from_an_address_with_an_account_in_any_spell
 def test_changing_a_proved_email_keeps_what_was_under_it():
     user = learner(confirmed_now=True)
     lead = guide_lead()  # asked for after confirming, never linked until now
-    form = SettingsForm({"email": "mia@example.com", "new_cards_per_day": 10}, instance=user)
+    form = SettingsForm({"email": "mia@example.com", "current_password": "pw", "new_cards_per_day": 10}, instance=user)
     assert form.is_valid()
     form.save()
     assert Lead.objects.get(pk=lead.pk).account == user
@@ -112,7 +112,7 @@ def test_changing_a_proved_email_keeps_what_was_under_it():
 def test_changing_an_unproved_email_links_nothing():
     user = learner()
     lead = guide_lead()
-    form = SettingsForm({"email": "mia@example.com", "new_cards_per_day": 10}, instance=user)
+    form = SettingsForm({"email": "mia@example.com", "current_password": "pw", "new_cards_per_day": 10}, instance=user)
     assert form.is_valid()
     form.save()
     assert Lead.objects.get(pk=lead.pk).account is None
