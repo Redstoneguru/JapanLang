@@ -99,6 +99,9 @@
   }
 
   async function next() {
+    // While the last answers are being saved there's no card to answer: a double tap on the
+    // last card would otherwise send it twice and end the session before it came back.
+    current = null;
     if (!queue.length && pending.size) await Promise.allSettled([...pending]);
     current = queue.shift();
     readingShown = false;
@@ -221,9 +224,12 @@
     const b = e.target.closest("button[data-rating]");
     if (b) rate(Number(b.dataset.rating));
   });
+  // Enter and Space on a focused button or link press it (Forgot, Got it, a note's Save, End).
+  const pressesItself = (e) => (e.key === " " || e.key === "Enter") && e.target.closest && e.target.closest("button, a, summary, select");
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
     if (e.target.closest && e.target.closest("dialog")) return; // e.g. the free trial's sign-up pop-up
+    if (pressesItself(e)) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
     // 1 / ← = Forgot, 2 / → = Got it
     else if (e.key === "1" || e.key === "ArrowLeft") rate(1);
@@ -232,7 +238,7 @@
   });
   window.addEventListener("pagehide", () => {
     // Leaving mid-session still records when they stopped.
-    if (session && current) source.leave(session);
+    if (session && (current || pending.size)) source.leave(session);
   });
 
   const EMPTY = {
