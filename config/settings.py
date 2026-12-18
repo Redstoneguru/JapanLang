@@ -11,6 +11,7 @@ from pathlib import Path
 
 import dj_database_url
 
+from config.csp import content_security_policy
 from config.email_config import anymail_settings, mailers
 from config.error_alerts import admins, logging_config
 
@@ -37,7 +38,9 @@ def env_bool(name, default=False):
     return os.environ.get(name, str(default)).lower() in {"1", "true", "yes", "on"}
 
 
-DEBUG = env_bool("DJANGO_DEBUG", True)
+# Off unless asked for: a server missing DJANGO_DEBUG runs as production (no tracebacks, no
+# built-in secret key). Local development sets DJANGO_DEBUG=true in .env (.env.example has it).
+DEBUG = env_bool("DJANGO_DEBUG", False)
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     "dev-only-insecure-key-change-me" if DEBUG else None,
@@ -71,6 +74,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -91,6 +95,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.template.context_processors.csp",  # csp_nonce, for inline <script> blocks
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.impersonation",
@@ -226,6 +231,9 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
     # Subdomains (mail., news.) are email-only, and the preload list is a long-term promise: both stay off.
     SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+
+# Content-Security-Policy on every page (config/csp.py).
+SECURE_CSP = content_security_policy()
 
 # Error alerts by email (config/error_alerts.py): to ERROR_EMAIL, else REPLY_TO_EMAIL.
 ADMINS = admins(os.environ)

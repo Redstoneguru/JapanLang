@@ -12,7 +12,7 @@
 <form class="filters" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Search titles and contents…">
   {% if user.is_tutor %}
-    <select name="student" onchange="this.form.submit()">
+    <select name="student" data-submit-on-change>
       <option value="">All students</option>
       {% for s in students %}<option value="{{ s.pk }}" {% if student_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
     </select>

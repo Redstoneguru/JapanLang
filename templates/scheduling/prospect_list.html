@@ -23,7 +23,7 @@
 {% endblock %}
 {% block scripts %}
 <link rel="stylesheet" href="{% static 'dist/prospects.css' %}">
-<script type="module">
+<script type="module" nonce="{{ csp_nonce }}">
   import { mountProspectTable } from "{% static 'dist/prospects.js' %}";
   mountProspectTable(document.getElementById("prospect-table"), JSON.parse(document.getElementById("prospect-rows").textContent), {
     groups: document.querySelectorAll(".group-filters input"), search: document.getElementById("prospect-search"),

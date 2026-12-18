@@ -1,5 +1,5 @@
 {% load static %}<script src="{% static 'js/slot_weeks.js' %}?v=1"></script>
-<script type="module">
+<script type="module" nonce="{{ csp_nonce }}">
   import { initPicker } from "{% static 'js/slot_picker.js' %}?v=5";
   initPicker(document.getElementById("picker"));
 </script>

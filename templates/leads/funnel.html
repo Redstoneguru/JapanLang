@@ -7,7 +7,7 @@
     <p class="muted">From a post to a paying student. People are matched by email and counted under the post that first brought them (its <code>utm_source</code> and <code>utm_campaign</code> tags).</p>
   </div>
   <form method="get" class="row">
-    <select name="days" style="width:auto" onchange="this.form.submit()">
+    <select name="days" style="width:auto" data-submit-on-change>
       {% for value, label in ranges %}<option value="{{ value }}"{% if value == days %} selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
     <noscript><button class="btn small" type="submit">Show</button></noscript>

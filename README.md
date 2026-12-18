@@ -24,7 +24,7 @@ A website for running a Japanese tutoring business. What's built, what's left be
 cd ~/JapanLang
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env              # set your time zone
+cp .env.example .env              # set your time zone; keeps DJANGO_DEBUG=true for local work
 python manage.py migrate
 python manage.py seed_decks       # premade library decks (safe to re-run)
 python manage.py createtutor      # your login
@@ -57,7 +57,7 @@ tests/           pytest suite, including a two-user live sync test
 
 **My decks.** Every new student starts with the default deck(s): Hiragana, or any library deck you tick *is default* in the admin. Students add or remove decks from the Decks page. Removing a deck only hides it from their sessions; their progress is kept if they add it back. Decks a student makes are added automatically.
 
-**Card notes.** Students (and you) can add a private note to any card, in any deck: from the deck's page, or under the card after flipping it while studying. Notes never change the deck itself, and only their author sees them. You can read them in the Django admin (Flashcards → Card notes).
+**Card notes.** Students (and you) can add a private note to any card, in any deck: from the deck's page, or under the card after flipping it while studying. Notes never change the deck itself. Other students never see them; you can read them in the Django admin (Flashcards → Card notes), as the deck page and the privacy page say.
 
 **Home screen sessions:**
 

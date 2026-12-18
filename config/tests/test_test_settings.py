@@ -16,3 +16,7 @@ def test_the_database_is_in_memory_sqlite(db):
 def test_the_cache_and_channels_stay_in_this_process():
     assert settings.CACHES["default"]["BACKEND"].endswith("LocMemCache")
     assert settings.CHANNEL_LAYERS["default"]["BACKEND"].endswith("InMemoryChannelLayer")
+
+
+def test_the_bot_check_is_off_even_with_keys_in_the_developers_env():
+    assert settings.TURNSTILE_SITE_KEY == settings.TURNSTILE_SECRET_KEY == ""

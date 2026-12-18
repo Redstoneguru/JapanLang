@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=61">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=62">
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   {% block head %}{% endblock %}
 </head>
@@ -57,7 +57,7 @@
 <main>
   {% if messages %}
     <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
-  {% elif confirm_banner %}{# one notice at a time: a message wins, the reminder waits (accounts/confirm_banner.py) #}
+  {% elif confirm_banner and request.resolver_match.url_name != 'settings' %}{# Settings shows its own #}{# one notice at a time: a message wins, the reminder waits (accounts/confirm_banner.py) #}
   <div class="notice confirm-banner">
     <span>Please confirm your email address. We sent a link to <b>{{ user.email }}</b>. <a href="{% url 'settings' %}">Wrong address?</a></span>
     <form method="post" action="{% url 'resend_my_confirmation' %}">{% csrf_token %}
@@ -81,9 +81,10 @@
 </footer>
 {% endblock %}
 <script src="{% static 'js/api.js' %}"></script>
-{% if user.is_authenticated %}<script>try { sessionStorage.removeItem("jl-trial-answers"); sessionStorage.removeItem("jl-trial-cards"); } catch (e) {}</script>{% endif %}
+{% if user.is_authenticated %}<script nonce="{{ csp_nonce }}">try { sessionStorage.removeItem("jl-trial-answers"); sessionStorage.removeItem("jl-trial-cards"); } catch (e) {}</script>{% endif %}
 <script src="{% static 'js/local_times.js' %}?v=3"></script>
 <script src="{% static 'js/confirm_buttons.js' %}"></script>
+<script src="{% static 'js/page_helpers.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

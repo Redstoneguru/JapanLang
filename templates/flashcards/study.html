@@ -5,9 +5,9 @@
 {% include "flashcards/_study_session.html" %}
 {% endblock %}
 {% block scripts %}
-<script>window.STUDY = { deckId: {% if deck %}{{ deck.pk }}{% else %}null{% endif %}, mode: "{{ mode }}" };</script>
+<script nonce="{{ csp_nonce }}">window.STUDY = { deckId: {% if deck %}{{ deck.pk }}{% else %}null{% endif %}, mode: "{{ mode }}" };</script>
 <script src="{% static 'js/card_notes.js' %}"></script>
 <script src="{% static 'js/retry.js' %}"></script>
 <script src="{% static 'js/study_prefs.js' %}"></script>
-<script src="{% static 'js/study.js' %}?v=9"></script>
+<script src="{% static 'js/study.js' %}?v=10"></script>
 {% endblock %}

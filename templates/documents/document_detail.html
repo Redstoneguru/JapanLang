@@ -43,7 +43,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script type="module">
+<script type="module" nonce="{{ csp_nonce }}">
   import { mountEditor } from "{% static 'dist/editor.js' %}";
   mountEditor({
     element: document.getElementById("editor"),
