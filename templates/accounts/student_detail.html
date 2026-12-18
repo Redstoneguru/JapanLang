@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>{{ student.name }}{% if student.is_learner %} <span class="tag accent">Learner</span>{% endif %}{% if student.email and not student.email_confirmed %} <span class="tag" title="They haven't clicked a link we emailed them yet">Email not confirmed</span>{% endif %}</h1>
-    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}{% if student.time_zone %} · {{ student.time_zone|zone_name }} time{% endif %}</p>
+    <p class="faint">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %} · joined {{ student.date_joined|date:"M Y" }}{% if student.time_zone %} · {{ student.time_zone|zone_time }}{% endif %}</p>
     {% email_problem student.email %}
   </div>
   <div class="row">

@@ -45,6 +45,13 @@ def zone_name(name: str | None) -> str:
     return names[0] if len(names) == 1 else name.split("/", 1)[-1].replace("_", " ")
 
 
+def zone_time(name: str | None) -> str:
+    """The zone as "… time" for a sentence: 'Tokyo time', but 'Pacific Time (US & Canada)'
+    as it is, never 'Pacific Time (US & Canada) time'."""
+    short = zone_name(name)
+    return short if "Time" in short else f"{short} time"
+
+
 def _choice_name(name: str) -> str:
     """For the picker: every friendly name ('Osaka, Sapporo, Tokyo'), so people find their city."""
     return ", ".join(_names_by_zone().get(name, [])) or name.replace("_", " ")

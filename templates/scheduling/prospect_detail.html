@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>{{ prospect.name }} <span class="tag{% if prospect.status == 'new' %} accent{% endif %}">{{ prospect.get_status_display }}</span></h1>
-    <p class="muted"><a href="mailto:{{ prospect.email }}">{{ prospect.email }}</a>{% if prospect.time_zone %} · {{ prospect.time_zone|zone_name }} time{% endif %} · first booked {{ prospect.created_at|date:"j M Y" }}</p>
+    <p class="muted"><a href="mailto:{{ prospect.email }}">{{ prospect.email }}</a>{% if prospect.time_zone %} · {{ prospect.time_zone|zone_time }}{% endif %} · first booked {{ prospect.created_at|date:"j M Y" }}</p>
     {% email_problem prospect.email %}
   </div>
   <div class="row">

@@ -82,7 +82,7 @@
 {% endblock %}
 <script src="{% static 'js/api.js' %}"></script>
 {% if user.is_authenticated %}<script>try { sessionStorage.removeItem("jl-trial-answers"); sessionStorage.removeItem("jl-trial-cards"); } catch (e) {}</script>{% endif %}
-<script src="{% static 'js/local_times.js' %}?v=2"></script>
+<script src="{% static 'js/local_times.js' %}?v=3"></script>
 <script src="{% static 'js/confirm_buttons.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
