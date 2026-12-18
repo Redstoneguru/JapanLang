@@ -43,7 +43,17 @@
     return "Couldn't save: please check that every card has a front and a meaning, and that none is very long.";
   }
 
+  // One save at a time: a second one (a double click, Cmd+S held down) would send the new
+  // cards again before the first save gave them ids, making copies.
+  let saving = false;
+
   async function save() {
+    if (saving) return;
+    saving = true;
+    try { await saveCards(); } finally { saving = false; }
+  }
+
+  async function saveCards() {
     const cards = collect();
     const bad = cards.find((c) => !c.front || !c.back);
     if (bad) { statusEl.textContent = "Every card needs a front and a meaning."; return; }

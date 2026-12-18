@@ -5,7 +5,7 @@
 <p class="faint"><a href="{% url 'deck_detail' deck.pk %}">← Back to deck</a></p>
 <div class="page-head">
   <div style="flex:1;min-width:280px">
-    <input type="text" id="deck-title" value="{{ deck.title }}" style="font-family:var(--serif);font-size:1.6rem;font-weight:600;border:none;background:transparent;padding:0">
+    <input type="text" id="deck-title" maxlength="200" value="{{ deck.title }}" style="font-family:var(--serif);font-size:1.6rem;font-weight:600;border:none;background:transparent;padding:0">
     <input type="text" id="deck-description" value="{{ deck.description }}" placeholder="Add a description…" style="border:none;background:transparent;padding:0;color:var(--ink-soft)">
   </div>
   <form class="inline" method="post" action="{% url 'deck_delete' deck.pk %}" onsubmit="return confirm('Delete this deck and its study history? This cannot be undone.')">
@@ -36,9 +36,9 @@
 
 <template id="row-tpl">
   <div class="card-row">
-    <input type="text" class="front" placeholder="日本語" lang="ja">
-    <input type="text" class="reading" placeholder="にほんご" lang="ja">
-    <input type="text" class="back" placeholder="Japanese language">
+    <input type="text" class="front" maxlength="500" placeholder="日本語" lang="ja">
+    <input type="text" class="reading" maxlength="500" placeholder="にほんご" lang="ja">
+    <input type="text" class="back" maxlength="500" placeholder="Japanese language">
     <button type="button" class="remove" title="Remove card">×</button>
     <input type="text" class="notes" placeholder="Notes / example sentence (optional)">
   </div>
@@ -47,5 +47,5 @@
 {% block scripts %}
 <script>window.DECK_ID = {{ deck.pk }};</script>
 <script src="{% static 'js/bulk_import.js' %}"></script>
-<script src="{% static 'js/deck_editor.js' %}?v=2"></script>
+<script src="{% static 'js/deck_editor.js' %}?v=3"></script>
 {% endblock %}
