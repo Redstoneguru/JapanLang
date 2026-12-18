@@ -33,7 +33,7 @@ from .learners import sign_up
 from .person_history import AccountHistory
 from .models import User
 from .permissions import tutor_required
-from .student_accounts import EmailNotConfirmed, take_on_learner
+from .student_accounts import EmailNotConfirmed, take_on_by_hand
 from .trial_cards import MAX_SETS, TRIAL_SIZE, TrialCards, trial_card_json
 
 SIGNUPS = RateLimit("learner-signups", per_hour=5)
@@ -166,7 +166,7 @@ def delete_account(request):
 def make_learner_a_student(request, pk):
     learner = get_object_or_404(User, pk=pk, role=User.Role.LEARNER)
     try:
-        messages.success(request, take_on_learner(learner))
+        messages.success(request, take_on_by_hand(learner))
     except EmailNotConfirmed as e:
         messages.error(request, str(e))
     return redirect("student_detail", pk=pk)

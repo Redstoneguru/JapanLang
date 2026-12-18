@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from accounts.deletion import TutorDeletion
 from accounts.person_history import ProspectExtras
 from accounts.signup_links import ProspectAccount, send_signup_link
-from accounts.student_accounts import EmailNotConfirmed, link_trials, take_on_learner
+from accounts.student_accounts import EmailNotConfirmed, link_trials, take_on_by_hand
 from config.email_config import email_is_set_up
 
 from .email_preview import all_previews
@@ -61,7 +61,7 @@ def prospect_make_student(request, pk):
 
 def _make_student(request, account, prospect):
     try:
-        message = take_on_learner(account, prospect) if account.is_learner else _link(account, prospect)
+        message = take_on_by_hand(account, prospect) if account.is_learner else _link(account, prospect)
     except EmailNotConfirmed as e:
         messages.error(request, str(e))
         return redirect("prospect_detail", pk=prospect.pk)

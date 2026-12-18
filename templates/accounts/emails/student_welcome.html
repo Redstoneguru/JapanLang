@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Your lessons and lesson notes are now in your account.{% endblock %}
+{% block content %}
+<h1>You're now a student</h1>
+<p>Hi {{ user.first_name|default:user.name }},</p>
+<p>{% if tutor_name %}{{ tutor_name }} has{% else %}We've{% endif %} made your {{ brand_name }} account a student account. Your flashcards and progress stay just as they were, and your lessons and lesson notes now live in your account too.</p>
+{% include "emails/_button.html" with url=lessons_url label="See or book your lessons" %}
+<p>You <a href="{{ login_url }}">log in</a> with this email address. Questions? Just reply to this email.</p>
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}You're receiving this email because your {{ brand_name }} account became a student account.{% endblock %}

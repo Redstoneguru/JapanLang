@@ -1,0 +1,15 @@
+{% autoescape off %}Hi {{ user.first_name|default:user.name }},
+
+{% if tutor_name %}{{ tutor_name }} has{% else %}We've{% endif %} made your {{ brand_name }} account a student account. Your flashcards and progress stay just as they were, and your lessons and lesson notes now live in your account too.
+
+See or book your lessons:
+{{ lessons_url }}
+
+You log in with this email address:
+{{ login_url }}
+
+Questions? Just reply to this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}You're receiving this email because your {{ brand_name }} account became a student account.
+{% endautoescape %}

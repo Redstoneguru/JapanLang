@@ -12,6 +12,7 @@ from accounts.learners import welcome_email
 from accounts.models import User
 from accounts.password_reset import reset_email
 from accounts.signup_links import signup_link_email
+from accounts.student_welcome import student_welcome_email
 from leads.emails import confirmation_email
 from leads.guides import GUIDES
 from leads.models import Lead
@@ -22,7 +23,7 @@ from .preview import Preview
 
 
 def account_previews() -> list[Preview]:
-    return [signup_link_preview(), confirm_preview(), reset_preview()]
+    return [signup_link_preview(), confirm_preview(), reset_preview(), student_welcome_preview()]
 
 
 def signup_previews() -> list[Preview]:
@@ -33,6 +34,13 @@ def signup_link_preview() -> Preview:
     prospect = Prospect(name="Mia Tanaka", email="mia@example.com")
     return Preview("Sign-up link", "When you press \"Email them a sign-up link\" on a trial's page. Once they sign "
                    "up and confirm their email, they become a student automatically.", [signup_link_email(prospect)])
+
+
+def student_welcome_preview() -> Preview:
+    learner = User(username="mia", first_name="Mia", display_name="Mia", email="mia@example.com")
+    return Preview("Now a student", "When you press \"Make them a student\" on a learner's or a trial's page. "
+                   "(Students who join through a sign-up link are told on screen instead.)",
+                   [student_welcome_email(learner)])
 
 
 def confirm_preview() -> Preview:

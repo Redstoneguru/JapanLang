@@ -17,6 +17,7 @@ from scheduling.prospects import convert_prospect
 from .identity import Person
 from .learners import make_student
 from .models import User
+from .student_welcome import send_student_welcome
 
 
 class EmailNotConfirmed(Exception):
@@ -35,6 +36,14 @@ def take_on_learner(learner: User, prospect: Prospect | None = None) -> str:
     make_student(learner)
     link_trials(learner, prospect)
     return f"{learner.name} is now a student, with their flashcard progress and any trial lessons."
+
+
+def take_on_by_hand(learner: User, prospect: Prospect | None = None) -> str:
+    """The tutor's "Make them a student" button: as take_on_learner, and the learner gets an
+    email saying so (accounts/student_welcome.py). A sign-up link's students see it on screen."""
+    message = take_on_learner(learner, prospect)
+    send_student_welcome(learner)
+    return message
 
 
 def link_trials(student: User, prospect: Prospect | None = None) -> None:
