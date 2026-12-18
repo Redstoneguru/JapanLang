@@ -34,4 +34,4 @@
 <p class="faint">Changed your mind? <a href="{% url 'trial_cancel' lesson.manage_token %}">Cancel this booking</a>.</p>
 
 <span hidden data-trial-status="{% url 'trial_status' lesson.manage_token %}" data-booked-url="{% url 'trial_manage' lesson.manage_token %}?confirmed=1"></span>
-<script src="{% static 'js/trial_pending.js' %}"></script>
+<script src="{% static 'js/trial_pending.js' %}?v=2"></script>

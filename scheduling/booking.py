@@ -26,6 +26,16 @@ class BookingError(Exception):
 SAME_TIME = "That's already when it is. Pick a different time to move it."
 
 
+def too_soon(hours: int) -> str:
+    return f"That time is now less than {hours} hour{'s' if hours != 1 else ''} away, so it can't be booked. Please pick a later one."
+
+
+def clash_message(clash: Lesson) -> str:
+    if clash.is_pending:  # held for someone confirming their email; it frees up if they don't
+        return f"That clashes with {clash.attendee_name}'s trial, which is waiting for them to confirm their email."
+    return f"That clashes with {clash.attendee_name}'s lesson."
+
+
 def _require_new_time(lesson: Lesson, start: datetime) -> None:
     """Moving to the time it already has would only send a "has moved" email for nothing."""
     if start == lesson.start:
@@ -49,9 +59,12 @@ class BookingService:
         config = config or BookingSettings.load()
         return lesson.is_scheduled and lesson.start - self.now >= timedelta(hours=config.notice_hours)
 
-    def _require_free(self, config, start, kind, exclude=None) -> datetime:
-        minutes = config.minutes_for(kind)
-        if not SlotFinder(config, self.now).is_bookable(start, minutes, exclude, kind):
+    def _require_free(self, config, start, kind, exclude=None, as_of=None) -> datetime:
+        """`as_of`: judge the notice period at that moment (when a held trial was booked)."""
+        minutes, as_of = config.minutes_for(kind), as_of or self.now
+        if start < as_of + timedelta(hours=config.notice_hours):
+            raise BookingError(too_soon(config.notice_hours))
+        if not SlotFinder(config, as_of).is_bookable(start, minutes, exclude, kind):
             raise BookingError("Sorry, that time isn't available any more. Please pick another one.")
         return start + timedelta(minutes=minutes)
 
@@ -115,7 +128,8 @@ class BookingService:
             if lesson.hold_until <= self.now:
                 self._recheck_expired_hold(config, lesson)
             else:  # the weekly cap counts confirmed trials, so it may have filled up meanwhile
-                self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson)
+                booked_at = lesson.hold_until - HOLD  # a held time doesn't fall out of the notice period
+                self._require_free(config, lesson.start, Lesson.Kind.TRIAL, exclude=lesson, as_of=booked_at)
             return self._schedule(lesson)
 
     def change_trial_email(self, lesson: Lesson, email: str) -> Lesson:
@@ -169,11 +183,12 @@ class BookingService:
 
     # --- tutor ---------------------------------------------------------------
     def tutor_save(self, lesson: Lesson) -> Lesson:
-        """The tutor can book outside open hours and at short notice, but never on top of another lesson."""
+        """The tutor can book outside open hours and at short notice, but never on top of another
+        lesson or a trial someone is still confirming."""
         with booking_lock():
-            clash = Lesson.objects.scheduled().overlapping(lesson.start, lesson.end).exclude(pk=lesson.pk)
-            if lesson.is_scheduled and clash.exists():
-                raise BookingError(f"That clashes with {clash.first().attendee_name}'s lesson.")
+            clash = Lesson.objects.holding(self.now).overlapping(lesson.start, lesson.end).exclude(pk=lesson.pk).first()
+            if lesson.is_scheduled and clash:
+                raise BookingError(clash_message(clash))
             lesson.save()
             return lesson
 

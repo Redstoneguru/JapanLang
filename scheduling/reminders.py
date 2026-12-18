@@ -16,9 +16,9 @@ from django.db.models import Exists, F, OuterRef, Q
 from accounts.models import User
 
 from .emails import LessonMailer
-from .models import REMIND_BEFORE, Lesson, Prospect
+from .models import REMIND_BEFORE, SOON_BEFORE, Lesson, Prospect
 
-SOON_WITHIN = timedelta(hours=1)
+SOON_WITHIN = SOON_BEFORE
 FOLLOW_UP_AFTER = timedelta(hours=2)
 UNMARKED_AFTER = timedelta(days=1)  # the tutor hasn't said whether they came
 SECOND_AFTER, THIRD_AFTER = timedelta(days=3), timedelta(days=10)
@@ -41,8 +41,10 @@ def two_days_before(now: datetime):
 
 
 def hour_before(now: datetime):
-    """Every lesson, trial or not, about an hour before it starts."""
-    return _upcoming(now, SOON_WITHIN).filter(soon_reminder_sent_at__isnull=True)
+    """Every lesson, trial or not, about an hour before it starts. Not one booked less than
+    an hour ahead: its booking email has just given every detail."""
+    booked_inside_hour = Q(created_at__gt=F("start") - SOON_WITHIN)
+    return _upcoming(now, SOON_WITHIN).filter(soon_reminder_sent_at__isnull=True).exclude(booked_inside_hour)
 
 
 # ---------- after a trial ----------
@@ -105,8 +107,12 @@ def send_due(now: datetime) -> dict[str, int]:
 
 
 def _send(event: str, sent_field: str, lessons, now: datetime) -> int:
-    lessons = list(lessons.select_related("student", "prospect"))
-    for lesson in lessons:
-        LessonMailer(lesson, now).send(event, notify_tutor=False)
-    Lesson.objects.filter(pk__in=[lesson.pk for lesson in lessons]).update(**{sent_field: now})
-    return len(lessons)
+    """Each lesson is marked as sent straight after its own email goes, so one that failed
+    (e.g. the mail service was down) is tried again next run, and a crash midway never
+    sends the earlier ones twice."""
+    sent = 0
+    for lesson in lessons.select_related("student", "prospect"):
+        if LessonMailer(lesson, now).send(event, notify_tutor=False):
+            Lesson.objects.filter(pk=lesson.pk).update(**{sent_field: now})
+            sent += 1
+    return sent

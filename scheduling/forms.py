@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import forms
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from accounts.models import User
@@ -62,6 +63,10 @@ class TrialBookingForm(PickTimeForm):
         self.from_app = from_app
         if from_app:
             del self.fields["heard_from"]
+
+    def clean_name(self) -> str:
+        """One line: the name goes into email subjects, which can't hold a line break."""
+        return " ".join(self.cleaned_data["name"].split())
 
     def prospect_details(self) -> dict:
         details = {name: self.cleaned_data.get(name, "") for name in self.DETAILS}
@@ -130,6 +135,7 @@ class TutorLessonForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.old_start = self.instance.start
         self.fields["student"].queryset = active_students()
         if self.instance.pk:
             self._setup_existing()
@@ -152,4 +158,6 @@ class TutorLessonForm(forms.ModelForm):
             if name != "minutes":
                 setattr(lesson, name, value)
         lesson.end = lesson.start + timedelta(minutes=self.cleaned_data["minutes"])
+        if lesson.start != self.old_start:  # a new or moved lesson needs its reminders afresh
+            lesson.reset_reminders(timezone.now())
         return lesson

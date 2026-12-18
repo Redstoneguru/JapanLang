@@ -4,7 +4,7 @@
 <p class="faint"><a href="{% url 'tutor_calendar' %}">← Calendar</a></p>
 <div class="page-head">
   <div>
-    <h1>{{ lesson.attendee_name }} {% if lesson.kind == "trial" %}<span class="tag accent">Free trial</span>{% endif %}{% if not lesson.is_scheduled %}<span class="tag">Cancelled</span>{% endif %}</h1>
+    <h1>{{ lesson.attendee_name }} {% if lesson.kind == "trial" %}<span class="tag accent">Free trial</span>{% endif %}{% if lesson.is_pending %}<span class="tag">Waiting for email confirmation</span>{% elif not lesson.is_scheduled %}<span class="tag">Cancelled</span>{% endif %}</h1>
     <p class="muted">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}{% if lesson.series %} · every {{ lesson.series.get_weekday_display }}{% endif %}</p>
     {% if their_start %}<p class="faint">Their time: {% localtime off %}{{ their_start|date:"D j M, H:i" }}{% endlocaltime %} ({{ lesson.attendee_time_zone|zone_name }})</p>{% endif %}
   </div>
@@ -21,8 +21,12 @@
     {% csrf_token %}
     <h2>Details</h2>
     <p class="faint">Times are in {% get_current_timezone as TZ %}{{ TZ|zone_time }} (change it in <a href="{% url 'schedule_settings' %}">settings</a>).</p>
-    {% include "scheduling/_form_fields.html" %}
-    <button class="btn primary" type="submit">Save</button>
+    {% if lesson.is_scheduled %}
+      {% include "scheduling/_form_fields.html" %}
+      <button class="btn primary" type="submit">Save</button>
+    {% else %}
+      <p class="muted">{% if lesson.is_pending %}This trial isn't confirmed yet, so it can't be changed here. It's removed by itself if they don't confirm.{% else %}This lesson is cancelled, so it can't be changed. To give them this time again, add a new lesson.{% endif %}</p>
+    {% endif %}
   </form>
   <div class="stack">
     {% if lesson.prospect %}

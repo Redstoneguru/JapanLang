@@ -17,13 +17,16 @@ SUBJECTS = {"started": "Your weekly Japanese lessons", "stopped": "Your weekly l
 
 
 class SeriesMailer:
-    def __init__(self, series, lessons):
-        self.series, self.lessons = series, list(lessons)
+    def __init__(self, series, lessons, skipped=()):
+        """`skipped`: start times of weeks left out (a clash or time off), to tell them about."""
+        self.series, self.lessons, self.skipped = series, list(lessons), list(skipped)
 
     def context(self) -> dict:
         student = self.series.student
         times = [in_zone(lesson.start, student.time_zone) for lesson in self.lessons]
+        skipped = [in_zone(start, student.time_zone) for start in self.skipped]
         return {"student": student, "greeting_name": (student.name or "there").split()[0], "times": times,
+                "skipped": skipped,
                 "tz": zone(student.time_zone).key,
                 "lessons_url": site_url(reverse("my_lessons")), "tutor_name": tutor_name()}
 

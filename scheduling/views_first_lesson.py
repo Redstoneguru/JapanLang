@@ -83,6 +83,12 @@ def _page(request, form, trial, booked):
     return render(request, "scheduling/first_lesson.html", {
         "form": form, "trial": trial, "booked": booked, "minutes": config.lesson_minutes, "config": config,
         "slots_url": slots_url(Lesson.Kind.LESSON, booked, by_token=True) + f"&trial={trial.manage_token}",
-        "tutor_name": tutor_name(),
+        "tutor_name": tutor_name(), "had_lesson": had_lesson(trial),
         "changeable": booked is not None and BookingService().can_change(booked, config),
     })
+
+
+def had_lesson(trial: Lesson) -> bool:
+    """They've already had a regular lesson, so the next one isn't their first."""
+    past = Lesson.objects.scheduled().filter(prospect=trial.prospect, kind=Lesson.Kind.LESSON, end__lte=timezone.now())
+    return past.exists()

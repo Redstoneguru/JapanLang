@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.identity import link_to_owner
+from accounts.impersonation import Impersonation
 from accounts.proved_email import ProvedEmail
 from accounts.verification import confirm_signed_in_owner
 from config import bot_check
@@ -26,6 +27,7 @@ from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
 from .remembered_trial import remember_trial, remembered_trial
+from .trial_timeline import TrialTimeline
 from .trials import CONFIRM_LINK_WORKS_FOR, HOLD, REPLACED, STUDENT_EMAIL, dead_code_reason, lesson_for_code
 from .webmail import inbox_for
 from .zones import remember_zone
@@ -147,6 +149,8 @@ def _book_trial(request, form):
         form.add_error(None, "Sorry, we couldn't take that booking. Please try again later.")
         return None
     details = form.prospect_details() | booking_utm(request) | _booking_account(request, data["email"])
+    if Impersonation.is_active(request):  # the tutor's browser, not the learner's
+        details["time_zone"] = ""
     return run_booking(form, lambda: BookingService().book_trial(data["start"], details))
 
 
@@ -204,7 +208,7 @@ def _manage_context(request, lesson) -> dict:
         "lesson": lesson, "changeable": BookingService().can_change(lesson), "config": BookingSettings.load(),
         "hold_minutes": int(HOLD.total_seconds() // 60), "tutor_name": tutor_name(),
         "just_confirmed": lesson.is_scheduled and request.GET.get("confirmed") == "1",
-        "head_start": HeadStart(request, lesson),
+        "head_start": HeadStart(request, lesson), "timeline": TrialTimeline(lesson),
         **(_pending_context(request, lesson) if lesson.is_pending else {}),
     }
 
@@ -232,7 +236,8 @@ def trial_change(request, token):
     if request.method == "POST" and form.is_valid():
         start = form.cleaned_data["start"]
         if run_booking(form, lambda: BookingService().reschedule(lesson, start)):
-            remember_zone(lesson.prospect, form.cleaned_data["time_zone"])
+            if not Impersonation.is_active(request):
+                remember_zone(lesson.prospect, form.cleaned_data["time_zone"])
             return finish(request, lesson, "changed", "Your trial has moved.", "trial_manage", token=token)
     return _trial_change_page(request, form, lesson)
 
@@ -250,6 +255,8 @@ def trial_cancel(request, token):
     lesson = _trial(token)
     if request.method == "POST":
         return _cancel(request, lesson)
+    if not (lesson.is_pending or BookingService().can_change(lesson)):  # the button would only fail
+        return redirect("trial_manage", token=lesson.manage_token)
     return render(request, "scheduling/trial_cancel.html", {"lesson": lesson})
 
 

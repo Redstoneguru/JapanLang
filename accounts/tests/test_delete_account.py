@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.deletion import ASK_THE_TUTOR, CANCEL_TRIAL_FIRST, CANCEL_YOUR_TRIAL, delete_account, why_not_deletable
+from accounts.deletion import ASK_THE_TUTOR, CANCEL_LESSON_FIRST, CANCEL_TRIAL_FIRST, CANCEL_YOUR_TRIAL, delete_account, why_not_deletable
 from accounts.models import User
 from flashcards.models import DeckEnrollment
 from leads.models import Lead
@@ -101,3 +101,27 @@ def test_an_unconfirmed_account_leaves_records_under_its_email_alone(learner):
     delete_account(learner)
     assert not User.objects.filter(pk=learner.pk).exists()
     assert Lead.objects.count() == 1 and Prospect.objects.count() == 1 and Lesson.objects.count() == 1
+
+
+# ---------- F18: a paid lesson booked as a prospect ----------
+def first_lesson(learner, days_from_now):
+    start = timezone.now() + timedelta(days=days_from_now)
+    prospect = Prospect.objects.create(name="Mia", email=learner.email, account=learner)
+    return Lesson.objects.create(start=start, end=start + timedelta(hours=1), kind=Lesson.Kind.LESSON, prospect=prospect)
+
+
+def test_a_coming_lesson_must_be_cancelled_first(learner):
+    first_lesson(learner, 3)
+    assert why_not_deletable(learner) == CANCEL_LESSON_FIRST
+
+
+def test_the_lesson_is_not_deleted_when_they_try(learner):
+    lesson = first_lesson(learner, 3)
+    client_for(learner).post(URL, {"password": "Kana-2027!"})
+    assert Lesson.objects.filter(pk=lesson.pk).exists()
+
+
+def test_a_past_or_cancelled_lesson_does_not_block(learner):
+    first_lesson(learner, -3)
+    Lesson.objects.filter(pk=first_lesson(learner, 3).pk).update(status=Lesson.Status.CANCELLED)
+    assert why_not_deletable(learner) == ""

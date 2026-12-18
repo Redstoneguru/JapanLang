@@ -450,7 +450,7 @@ def test_a_pending_trial_offers_a_way_out_of_a_wrong_address(hours, mailoutbox):
 
 
 def test_a_confirmed_trial_says_reminders_come_48_hours_before(hours, mailoutbox):
-    client_for().post("/book/", {"start": at(2, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
+    client_for().post("/book/", {"start": at(4, 16).isoformat(), "name": "Mia", "email": "mia@example.com"})
     page = client_for().post(link_path(mailoutbox[0], "/book/confirm/"), follow=True).content.decode()
     assert "about 48 hours before" in page
 

@@ -25,6 +25,7 @@
   <div class="legend faint">
     <span><i class="swatch lesson"></i> Lesson</span>
     <span><i class="swatch trial"></i> Free trial</span>
+    <span><i class="swatch hold"></i> Trial being confirmed</span>
     <span><i class="swatch open"></i> Open hours</span>
     <span><i class="swatch off"></i> Time off</span>
   </div>
@@ -33,12 +34,15 @@
   <summary>Show lessons in Google or Apple Calendar</summary>
   <p class="faint">Subscribe to this private address in your calendar app ("Add calendar → From URL"). It updates on its own. Keep it secret: anyone with it can see your lessons.</p>
   <input type="text" readonly value="{{ feed_url }}" onclick="this.select()">
+  <form method="post" action="{% url 'tutor_feed_reset' %}">{% csrf_token %}
+    <button class="link-btn" type="submit" data-confirm="Make a new private address? The old one stops working, so you'll need to subscribe to the new one in your calendar app.">Make a new address (if this one leaked)</button>
+  </form>
 </details>
 {% endblock %}
 {% block scripts %}
 <script type="module">
   import { mountCalendar } from "{% static 'dist/calendar.js' %}";
-  import { initTutorCalendar } from "{% static 'js/tutor_calendar.js' %}?v=2";
+  import { initTutorCalendar } from "{% static 'js/tutor_calendar.js' %}?v=3";
   initTutorCalendar(mountCalendar, document.getElementById("tutor-calendar"));
 </script>
 {% endblock %}

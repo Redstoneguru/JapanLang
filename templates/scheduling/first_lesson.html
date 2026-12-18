@@ -1,14 +1,19 @@
 {% extends "base.html" %}
-{% block title %}{% if booked %}Your first lesson{% else %}Pick your first lesson{% endif %}{% endblock %}
+{% block title %}{% if booked %}Your {{ had_lesson|yesno:"next,first" }} lesson{% else %}Pick your {{ had_lesson|yesno:"next,first" }} lesson{% endif %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
     {% if booked %}
-      <h1>Your first lesson is booked</h1>
+      <h1>Your {{ had_lesson|yesno:"next,first" }} lesson is booked</h1>
       <p class="muted">{% include "scheduling/_time.html" with start=booked.start end=booked.end %}{% if booked.meeting_link %} · <a href="{{ booked.meeting_link }}">Meeting link</a>{% endif %}</p>
     {% else %}
+      {% if had_lesson %}
+      <h1>Book your next lesson</h1>
+      <p class="muted">Welcome back, {{ trial.prospect.name }}! Choose any open time below.</p>
+      {% else %}
       <h1>Pick your first lesson</h1>
       <p class="muted">Thanks for your trial{% if tutor_name %} with {{ tutor_name }}{% endif %}, {{ trial.prospect.name }}! Choose any open time below. Lessons are {{ minutes }} minutes, one-to-one and online.</p>
+      {% endif %}
     {% endif %}
   </div>
 </div>
@@ -16,7 +21,7 @@
   <p>It's less than {{ config.notice_hours }} hour{{ config.notice_hours|pluralize }} away, so it can't be moved here any more. If something has come up, {% include "_contact.html" %}.</p>
 {% else %}
   {% if booked %}<h2>Need a different time?</h2>{% endif %}
-  {% include "scheduling/_picker.html" with button_label=booked|yesno:"Move to this time,Book this lesson" dialog_title=booked|yesno:"Move your lesson to this time?,Book your first lesson?" %}
+  {% include "scheduling/_picker.html" with button_label=booked|yesno:"Move to this time,Book this lesson" dialog_title=booked|yesno:"Move your lesson to this time?,Book this lesson?" %}
 {% endif %}
 <p class="faint">You'll get an email with the meeting link and a calendar file. We'll arrange payment by email before the lesson. Lessons can be moved up to {{ config.notice_hours }} hour{{ config.notice_hours|pluralize }} before they start; to cancel, just {% include "_contact.html" %}.</p>
 {% endblock %}

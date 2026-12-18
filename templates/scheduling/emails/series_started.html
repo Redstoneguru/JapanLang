@@ -5,6 +5,8 @@
 <p>Hi {{ greeting_name }},</p>
 <p>Here are your next lessons ({{ tz|zone_name }}):</p>
 <ul>{% for t in times %}<li>{{ t|date:"l j F, g:i A" }}</li>{% endfor %}</ul>
+{% if skipped %}<p>There's no lesson on these weeks (I'm away or the time is taken):</p>
+<ul>{% for t in skipped %}<li>{{ t|date:"l j F" }}</li>{% endfor %}</ul>{% endif %}
 <p>More are added automatically each week.</p>
 {% include "emails/_button.html" with url=lessons_url label="See my lessons" %}
 <p>Questions? Just reply to this email.</p>

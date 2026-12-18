@@ -12,6 +12,7 @@ urlpatterns = [
     # Tutor
     path("calendar/", views_tutor.tutor_calendar, name="tutor_calendar"),
     path("calendar/feed/<uuid:token>.ics", views_tutor.feed, name="tutor_feed"),
+    path("calendar/feed/reset/", views_tutor.feed_reset, name="tutor_feed_reset"),
     path("calendar/lessons/new/", views_tutor.lesson_new, name="tutor_lesson_new"),
     path("calendar/lessons/<int:pk>/", views_tutor.tutor_lesson, name="tutor_lesson"),
     path("calendar/lessons/<int:pk>/cancel/", views_tutor.tutor_cancel, name="tutor_cancel"),

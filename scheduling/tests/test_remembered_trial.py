@@ -49,7 +49,7 @@ def test_the_bar_shows_on_the_home_and_booking_pages(url):
 def test_an_unconfirmed_trial_asks_them_to_confirm():
     lesson = trial(status=Lesson.Status.PENDING)
     page = visited(lesson).get("/").content.decode()
-    assert "Confirm your email to keep free trial" in page and manage_link(lesson) in page
+    assert "Confirm your email to keep your free trial" in page and manage_link(lesson) in page
 
 
 def test_an_unconfirmed_trial_offers_to_resend_the_email():
@@ -87,3 +87,25 @@ def test_only_trials_still_ahead_count():
     assert not still_ahead(trial(days=-1), NOW)
     assert still_ahead(trial(status=Lesson.Status.PENDING), NOW)
     assert not still_ahead(trial(status=Lesson.Status.PENDING, hold_minutes=-3 * 24 * 60), NOW)
+
+
+# ---------- F32: shared computers ----------
+def test_the_cookie_expires_when_the_trial_ends():
+    lesson = trial(days=2)
+    max_age = int(visited(lesson).cookies[COOKIE]["max-age"])
+    assert abs(max_age - (lesson.end - timezone.now()).total_seconds()) < 60
+
+
+def test_someone_else_signing_in_on_that_browser_does_not_see_it(django_user_model):
+    lesson = trial()
+    c = visited(lesson)
+    c.force_login(django_user_model.objects.create_user("ben", email="ben@example.com", password="pw",
+                                                       role="learner"))
+    assert manage_link(lesson) not in c.get(reverse("trial_book")).content.decode()
+
+
+def test_its_owner_signing_in_still_sees_it(django_user_model):
+    lesson = trial()
+    c = visited(lesson)
+    c.force_login(django_user_model.objects.create_user("mia", email="Mia@example.com", password="pw", role="learner"))
+    assert manage_link(lesson) in c.get(reverse("trial_book"), follow=True).content.decode()

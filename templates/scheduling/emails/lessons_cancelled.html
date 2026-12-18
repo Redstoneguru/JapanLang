@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}{% load tz zone_names %}
+{% block preheader %}These lesson times are cancelled.{% endblock %}
+{% block content %}{% localtime off %}
+<h1>Some of your lessons are cancelled</h1>
+<p>Hi {{ greeting_name }},</p>
+<p>I'm sorry, I've had to cancel these lessons, so the times below are no longer reserved for you ({{ tz|zone_name }}):</p>
+<ul>{% for t in times %}<li>{{ t|date:"l j F, g:i A" }}</li>{% endfor %}</ul>
+<p>The attached calendar file removes them from your calendar.</p>
+{% include "emails/_button.html" with url=manage_url label="Book other times" %}
+<p>If you have any questions, just reply to this email.</p>
+{% include "emails/_signature.html" %}
+{% endlocaltime %}{% endblock %}
+{% block reason %}{% include "scheduling/emails/_reason.txt" %}{% endblock %}

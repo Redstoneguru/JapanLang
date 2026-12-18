@@ -281,12 +281,14 @@ def test_lesson_slots_need_login(hours, student):
     assert data["minutes"] == 60 and datetime.fromisoformat(data["slots"][0]) == at(2, 16)
 
 
-def test_slots_count_own_lesson_as_free_when_changing(hours, student, other_student):
+def test_slots_count_own_lesson_as_free_when_changing(hours, student, other_student, config):
+    config.buffer_minutes = 30  # the lesson's break blocks 17:00 for everyone else
+    config.save()
     lesson = lesson_for(student, at(2, 16))
     first = lambda c, q: datetime.fromisoformat(c.get(f"/api/schedule/slots/?kind=lesson{q}").json()["slots"][0])
-    assert first(client_for(student), "") == at(2, 17)
-    assert first(client_for(student), f"&lesson={lesson.pk}") == at(2, 16)
-    assert first(client_for(other_student), f"&lesson={lesson.pk}") == at(2, 17)  # not theirs
+    assert first(client_for(student), "") == at(2, 18)
+    assert first(client_for(student), f"&lesson={lesson.pk}") == at(2, 17)  # its own 16:00 isn't offered
+    assert first(client_for(other_student), f"&lesson={lesson.pk}") == at(2, 18)  # not theirs
 
 
 def test_slots_reveal_no_names(hours, student):

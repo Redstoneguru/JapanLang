@@ -1,5 +1,8 @@
 """The tutor's side: full calendar, lesson details, open hours and booking settings."""
 
+import hmac
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
@@ -16,11 +19,17 @@ from .calendar_events import visible_hours
 from .emails import LessonMailer
 from .feed import site_url, tutor_feed
 from .forms import BookingSettingsForm, LessonSeriesForm, TimeOffForm, TutorLessonForm, WeeklyAvailabilityForm
+from .lesson_edits import LessonEditNotifier, LessonSnapshot
 from .models import BookingSettings, Lesson, LessonSeries, TimeOff, WeeklyAvailability
 from .series import SeriesExtender, stop_series
 from .series_emails import SeriesMailer
-from .time_off import cancel_clashes, clash_warning, with_clashes
+from .time_off import cancel_clashes, clash_warning, short_day, with_clashes
 from .zones import their_time
+
+
+def lessons(count: int, kind: str = "") -> str:
+    """"1 lesson", "3 future lessons"."""
+    return f"{count} {kind}lesson{'s' if count != 1 else ''}"
 
 
 def tutor_page(view):
@@ -39,11 +48,20 @@ def tutor_calendar(request):
 
 
 def feed(request, token):
-    if str(BookingSettings.load().feed_token) != str(token):
+    if not hmac.compare_digest(str(BookingSettings.load().feed_token), str(token)):
         raise Http404
     response = HttpResponse(tutor_feed(), content_type="text/calendar; charset=utf-8")
     response["Content-Disposition"] = 'inline; filename="japanlang-lessons.ics"'
     return response
+
+
+@require_POST
+@tutor_page
+def feed_reset(request):
+    """A new private address, if the old one may have leaked. The old one stops working."""
+    BookingSettings.objects.filter(pk=BookingSettings.load().pk).update(feed_token=uuid.uuid4())
+    messages.success(request, "Your calendar address has changed. Subscribe to the new one in your calendar app.")
+    return redirect("tutor_calendar")
 
 
 # ---------- lessons ----------
@@ -77,11 +95,13 @@ def _save_lesson(request, form):
 @tutor_page
 def tutor_lesson(request, pk):
     lesson = get_object_or_404(Lesson.objects.select_related("student", "prospect", "series"), pk=pk)
-    old_start = lesson.start
+    if request.method == "POST" and not lesson.is_scheduled:
+        messages.error(request, "Only a booked lesson can be changed. Add a new lesson instead.")
+        return redirect("tutor_lesson", pk=pk)
+    before = LessonSnapshot.of(lesson)
     form = TutorLessonForm(request.POST or None, instance=lesson)
     if request.method == "POST" and form.is_valid() and _save_lesson(request, form):
-        if lesson.start != old_start:
-            LessonMailer(lesson).send("changed", notify_tutor=False)
+        LessonEditNotifier(lesson, before).send()
         messages.success(request, "Lesson saved.")
         return redirect("tutor_lesson", pk=pk)
     return _lesson_page(request, lesson, form)
@@ -156,7 +176,7 @@ def time_off_add(request):
 @tutor_page
 def time_off_cancel_clashes(request, pk):
     cancelled = cancel_clashes(get_object_or_404(TimeOff, pk=pk))
-    messages.success(request, f"Cancelled {cancelled} lesson(s) and emailed everyone affected.")
+    messages.success(request, f"Cancelled {lessons(cancelled)} and emailed everyone affected.")
     return redirect("schedule_settings")
 
 
@@ -165,11 +185,19 @@ def time_off_cancel_clashes(request, pk):
 def series_add(request):
     series = _add(request, LessonSeriesForm, "Weekly lesson")
     if series:
-        made = SeriesExtender(BookingSettings.load()).extend(series)
-        emailed = SeriesMailer(series, series.lessons.scheduled().order_by("start")[:4]).send("started")
-        messages.info(request, f"{made} lesson{'s' if made != 1 else ''} added to the calendar."
-                               + (" The student has been emailed the times." if emailed else ""))
+        extender = SeriesExtender(BookingSettings.load())
+        made, skipped = extender.extend(series), extender.skipped(series)
+        upcoming = series.lessons.scheduled().order_by("start")[:4]
+        emailed = SeriesMailer(series, upcoming, skipped).send("started")
+        messages.info(request, series_added_message(made, skipped, emailed))
     return redirect("schedule_settings")
+
+
+def series_added_message(made: int, skipped: list, emailed: bool) -> str:
+    text = f"{made} lesson{'s' if made != 1 else ''} added to the calendar."
+    if skipped:
+        text += " Not added, because of another lesson or time off: " + ", ".join(map(short_day, skipped)) + "."
+    return text + (" The student has been emailed the times." if emailed else "")
 
 
 @require_POST
@@ -189,6 +217,6 @@ def series_stop(request, pk):
     series = get_object_or_404(LessonSeries, pk=pk, active=True)
     cancelled = stop_series(series)
     emailed = SeriesMailer(series, cancelled).send("stopped")
-    messages.success(request, f"Weekly lesson stopped. {len(cancelled)} future lesson(s) cancelled"
+    messages.success(request, f"Weekly lesson stopped. {lessons(len(cancelled), 'future ')} cancelled"
                               + (", and the student has been emailed the dates." if emailed else "."))
     return redirect("schedule_settings")

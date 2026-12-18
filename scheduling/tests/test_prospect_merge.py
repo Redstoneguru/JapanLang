@@ -59,3 +59,32 @@ def test_one_prospect_remains_with_both_trials():
 ])
 def test_fuller_name(earlier, newer, kept):
     assert _fuller_name(earlier, newer) == kept
+
+
+# ---------- F16 / F37: a new trial starts afresh, and keeps the account ----------
+def merged_after(status: str, **first) -> Prospect:
+    """Merge a new booking into an earlier prospect the tutor had marked with `status`."""
+    Prospect.objects.filter(pk=booked(status=Lesson.Status.CANCELLED, name="Hana", **first).pk).update(status=status)
+    return merge_with_earlier(booked(name="Hana"))
+
+
+@pytest.mark.parametrize("status", [Prospect.Status.NO_SHOW, Prospect.Status.ATTENDED])
+def test_a_new_trial_forgets_whether_they_came_to_the_last_one(status):
+    survivor = merged_after(status, recap="We read hiragana.")
+    assert (survivor.status, survivor.recap) == (Prospect.Status.NEW, "")
+
+
+@pytest.mark.parametrize("status", [Prospect.Status.NOT_A_FIT, Prospect.Status.STUDENT])
+def test_a_decision_about_the_person_is_kept(status):
+    assert merged_after(status).status == status
+
+
+def test_the_account_of_the_newer_booking_is_kept(django_user_model):
+    hana = django_user_model.objects.create_user("hana", email="hana@example.com", password="pw")
+    assert merged({"name": "Hana"}, {"name": "Hana", "account": hana}).account == hana
+
+
+def test_an_earlier_account_link_is_not_replaced(django_user_model):
+    old = django_user_model.objects.create_user("old", email="hana@example.com", password="pw")
+    new = django_user_model.objects.create_user("new", email="hana2@example.com", password="pw")
+    assert merged({"name": "Hana", "account": old}, {"name": "Hana", "account": new}).account == old

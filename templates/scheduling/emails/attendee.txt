@@ -7,7 +7,7 @@ When: {{ start|date:"l j F Y, g:i A" }}–{{ end|date:"g:i A" }} ({{ tz|zone_nam
 {% endif %}
 {% if event == "cancelled" %}If you'd like to book another time, you can choose one here:
 {% if lesson.kind == "trial" %}{{ book_url }}{% else %}{{ manage_url }}{% endif %}
-{% else %}{% if event == "booked" or event == "changed" %}The attached calendar file adds the lesson to your calendar in your own time zone.
+{% else %}{% if event == "booked" or event == "changed" or event == "updated" %}The attached calendar file adds the lesson to your calendar in your own time zone.
 
 {% endif %}{% if changeable %}Need to change or cancel? You can do that here until {{ change_until|date:"l j F, g:i A" }}:
 {{ manage_url }}

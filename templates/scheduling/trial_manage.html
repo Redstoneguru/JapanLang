@@ -14,7 +14,7 @@
       </div>
     </div>
   {% else %}
-    <h1>{% if lesson.is_scheduled %}Your free trial lesson{% else %}Trial cancelled{% endif %}</h1>
+    <h1>{% if timeline.is_over %}Your free trial is over{% elif lesson.is_scheduled %}Your free trial lesson{% else %}Trial cancelled{% endif %}</h1>
   {% endif %}
 
   <div class="lesson-card is-next">
@@ -22,7 +22,7 @@
       <span class="lesson-time">{% include "scheduling/_time.html" with start=lesson.start end=lesson.end %}</span>
       <span class="faint">{{ config.trial_minutes }}-minute free trial{% if tutor_name %} with {{ tutor_name }}{% endif %} · shown in your time zone (<span data-tz-name></span>)</span>
     </div>
-    {% if lesson.is_scheduled %}
+    {% if lesson.is_scheduled and not timeline.is_over %}
     <div class="lesson-actions">
       {% if lesson.meeting_link %}<a class="btn primary" href="{{ lesson.meeting_link }}" target="_blank" rel="noopener">Join meeting</a>{% endif %}
       <a class="btn" href="{% url 'trial_calendar_file' lesson.manage_token %}">Add to my calendar</a>
@@ -31,7 +31,21 @@
     {% endif %}
   </div>
 
-  {% if lesson.is_scheduled %}
+  {% if timeline.is_over %}
+    <section class="panel trial-section">
+      {% if lesson.prospect.status == "no_show" %}
+        <h2>Sorry we missed each other</h2>
+        <p class="muted">If you'd still like to try a lesson, you can book another time.</p>
+        <a class="btn primary" href="{% url 'trial_book' %}">Book another time</a>
+      {% elif timeline.first_lesson_trial %}
+        <h2>Ready to keep going?</h2>
+        <p class="muted">Thanks for coming to your trial. You can pick a time for your first lesson whenever you're ready.</p>
+        <a class="btn primary" href="{% url 'first_lesson' lesson.manage_token %}">Pick your first lesson</a>
+      {% else %}
+        <p class="muted">Thanks for coming to your trial. Questions? Just {% include "_contact.html" %}.</p>
+      {% endif %}
+    </section>
+  {% elif lesson.is_scheduled %}
     {% if head_start.shown %}{% include "scheduling/_head_start.html" %}{% endif %}
     {% include "scheduling/_trial_booked.html" %}
   {% else %}

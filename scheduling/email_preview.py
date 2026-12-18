@@ -73,6 +73,7 @@ TRIAL_EMAILS = [
 LESSON_EMAILS = [
     ("booked", "Lesson booked", "When a student books, or you add a lesson for them."),
     ("changed", "Lesson moved", "When a lesson moves."),
+    ("updated", "Lesson details changed", "When you change a lesson's meeting link or length (not its start time)."),
     ("cancelled", "Lesson cancelled", "When a lesson is cancelled."),
     ("reminder", "Lesson reminder", "About 48 hours before a lesson, while it can still be changed. Not sent for a "
                                     "lesson booked or moved less than 48 hours ahead: its booking email is enough."),

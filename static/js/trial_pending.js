@@ -22,6 +22,7 @@ if (typeof module !== "undefined") module.exports = { pendingNextStep };
     if (document.hidden || Date.now() - started > GIVE_UP_AFTER) return;
     try {
       const res = await fetch(el.dataset.trialStatus, { headers: { Accept: "application/json" } });
+      if (res.status === 404) return act.reload(); // cancelled, or moved to a new email: this link is gone
       if (res.ok) act[pendingNextStep((await res.json()).status)]();
     } catch (e) { /* offline for a moment: try again next time */ }
   }

@@ -12,7 +12,7 @@
 {% include "emails/_button.html" with url=lesson.meeting_link label="Join the lesson" %}
 {% if changeable %}<p>Need to change something? <a href="{{ manage_url }}">Manage your booking</a>.</p>{% else %}{% include "scheduling/emails/_too_late.html" %}{% endif %}
 {% else %}
-{% if event == "booked" or event == "changed" %}<p>The attached calendar file adds the lesson to your calendar in your own time zone.</p>{% endif %}
+{% if event == "booked" or event == "changed" or event == "updated" %}<p>The attached calendar file adds the lesson to your calendar in your own time zone.</p>{% endif %}
 {% if changeable %}<p>Need to change or cancel? You can do that until <b>{{ change_until|date:"l j F, g:i A" }}</b>.</p>
 {% include "emails/_button.html" with url=manage_url label="View or change your booking" %}
 {% else %}{% include "scheduling/emails/_too_late.html" %}{% endif %}

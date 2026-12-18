@@ -3,6 +3,7 @@
 import uuid
 
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -19,6 +20,8 @@ from .emails import LessonMailer
 from .followups import past_trial
 from .models import BookingSettings, Lesson
 from .series import SeriesExtender
+
+PAST_MOVE = "Lessons can't be moved into the past, and a lesson that's over stays where it was."
 
 
 def _parse(value: str | None, name: str):
@@ -57,10 +60,15 @@ def slots(request):
     kind = Lesson.Kind.LESSON if request.GET.get("kind") == "lesson" else Lesson.Kind.TRIAL
     if kind == Lesson.Kind.LESSON and not _may_see_lesson_times(request):
         raise NotAuthenticated
-    config = BookingSettings.load()
-    minutes = config.minutes_for(kind)
-    starts = SlotFinder(config).slots(minutes, exclude=_lesson_being_changed(request), kind=kind)
+    minutes = BookingSettings.load().minutes_for(kind)
+    starts = _free_starts(minutes, kind, _lesson_being_changed(request))
     return Response({"minutes": minutes, "slots": [s.isoformat() for s in starts]})
+
+
+def _free_starts(minutes: int, kind: str, changing: Lesson | None) -> list:
+    """A booking being changed counts as free, so nearby times fit; its own time isn't offered."""
+    starts = SlotFinder().slots(minutes, exclude=changing, kind=kind)
+    return [start for start in starts if changing is None or start != changing.start]
 
 
 @api_view(["GET"])
@@ -76,8 +84,11 @@ def tutor_events(request):
 def tutor_move(request, pk):
     """Dragging a lesson in the tutor's calendar."""
     lesson = get_object_or_404(Lesson.objects.scheduled(), pk=pk)
+    start = _parse(request.data.get("start"), "start")
+    if start <= timezone.now() or lesson.end <= timezone.now():
+        return Response({"detail": PAST_MOVE}, status=status.HTTP_409_CONFLICT)
     try:
-        BookingService().tutor_move(lesson, _parse(request.data.get("start"), "start"))
+        BookingService().tutor_move(lesson, start)
     except BookingError as e:
         return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
     LessonMailer(lesson).send("changed", notify_tutor=False)

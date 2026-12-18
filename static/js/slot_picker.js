@@ -50,9 +50,15 @@ function el(tag, className, text) {
   return node;
 }
 
+// What a screen reader says for a time button: the day too, not just "11:00 AM".
+export function slotLabel(slot) {
+  return `${day(slot, DAY)}, ${time(slot)}`;
+}
+
 function timeButton(slot, picker) {
   const button = el("button", "slot-btn", time(slot));
   button.type = "button";
+  button.setAttribute("aria-label", slotLabel(slot));
   button.dataset.start = slot.toISOString();
   button.classList.toggle("is-chosen", picker.chosen?.getTime() === slot.getTime());
   button.addEventListener("click", () => picker.choose(slot));

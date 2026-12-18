@@ -55,6 +55,15 @@ def _fold_details(newer: Prospect, into: Prospect) -> None:
         if value and (field in LATEST or not getattr(into, field)):
             setattr(into, field, value)
     into.name = _fuller_name(into.name, newer.name)
+    into.account = into.account or newer.account
+    _start_afresh(into)
+
+
+def _start_afresh(prospect: Prospect) -> None:
+    """A new trial needs a new verdict: whether they came to the last one, and the tutor's recap
+    of it, would otherwise drive this trial's follow-up emails."""
+    if prospect.status in (Prospect.Status.ATTENDED, Prospect.Status.NO_SHOW):
+        prospect.status, prospect.recap = Prospect.Status.NEW, ""
 
 
 def _fuller_name(earlier: str, newer: str) -> str:

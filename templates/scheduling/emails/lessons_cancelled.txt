@@ -1,0 +1,14 @@
+{% load tz zone_names %}{% autoescape off %}{% localtime off %}Hi {{ greeting_name }},
+
+I'm sorry, I've had to cancel these lessons, so the times below are no longer reserved for you ({{ tz|zone_name }}):
+{% for t in times %}
+- {{ t|date:"l j F, g:i A" }}{% endfor %}
+
+The attached calendar file removes them from your calendar. To book other times:
+{{ manage_url }}
+
+If you have any questions, just reply to this email.
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}{% include "scheduling/emails/_reason.txt" %}
+{% endlocaltime %}{% endautoescape %}

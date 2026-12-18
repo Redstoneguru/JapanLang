@@ -68,6 +68,8 @@ def _has_used_trial(trials, now: datetime) -> bool:
 def end_of_block_starts(window: tuple[datetime, datetime], minutes: int):
     """Trial start times packed into the last hour of an open-hours block, one after another
     (e.g. 19:00, 19:15, 19:30, 19:45 for a block ending at 20:00 and 15-minute trials)."""
+    if minutes <= 0:  # a 0-minute step would never reach the end of the block
+        return
     length = timedelta(minutes=minutes)
     start = max(window[0], window[1] - LAST_HOUR)
     while start + length <= window[1]:

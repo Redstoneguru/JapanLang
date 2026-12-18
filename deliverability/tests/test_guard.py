@@ -44,3 +44,12 @@ def test_guide_email_not_sent_to_a_bounced_address(client, mailoutbox):
     EmailProblem.objects.create(email="a@example.com", kind="bounced", occurred_at=datetime.now(dt_timezone.utc))
     client.post("/free/manga-sound-effects/", {"first_name": "A", "email": "a@example.com", "website": ""})
     assert mailoutbox == []
+
+
+def test_reaching_the_daily_cap_alerts_the_admins_once(settings, caplog):
+    settings.UNASKED_EMAIL_DAILY_CAP = 1
+    UnaskedEmailGuard("a@x.com").allows()
+    for address in ("b@x.com", "c@x.com"):
+        UnaskedEmailGuard(address).allows()
+    errors = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert len(errors) == 1 and "Turnstile" in errors[0].getMessage()

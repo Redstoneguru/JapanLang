@@ -8,7 +8,7 @@ Free trials can instead be packed into the last hour of each block, and can be
 limited per week (see trials.py).
 """
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from django.utils import timezone
 
@@ -21,6 +21,18 @@ Interval = tuple[datetime, datetime]
 
 def overlaps(start: datetime, end: datetime, busy: list[Interval]) -> bool:
     return any(start < b_end and end > b_start for b_start, b_end in busy)
+
+
+def merge_intervals(intervals: list[Interval]) -> list[Interval]:
+    """Overlapping or touching blocks as one (09–12 and 12–17 are 09–17), so no time is offered
+    twice and a lesson can run across the join."""
+    merged: list[Interval] = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
 
 
 def next_full_hour(moment: datetime) -> datetime:
@@ -71,11 +83,11 @@ class SlotFinder:
         return datetime.combine(day, time, tzinfo=self.tz)
 
     def _windows(self, day: date) -> list[Interval]:
-        return [
+        return merge_intervals([
             (self._at(day, block.start_time), self._at(day, block.end_time))
             for block in self._open_hours
             if block.weekday == day.weekday()
-        ]
+        ])
 
     def _day_slots(self, day: date, minutes: int, busy: list[Interval], kind: str) -> list[datetime]:
         length = timedelta(minutes=minutes)
@@ -91,10 +103,12 @@ class SlotFinder:
 
     @staticmethod
     def _on_the_hour(window: Interval, minutes: int):
-        """Start times on the hour (in the tutor's time zone) inside an open-hours window."""
-        length, start = timedelta(minutes=minutes), next_full_hour(window[0])
-        while start + length <= window[1]:
-            yield start
+        """Start times on the hour (in the tutor's time zone) inside an open-hours window. Steps
+        in real hours (UTC), so a night when the clocks change gives no hour twice or never."""
+        tz, length = window[0].tzinfo, timedelta(minutes=minutes)
+        start, end = next_full_hour(window[0]).astimezone(UTC), window[1].astimezone(UTC)
+        while start + length <= end:
+            yield start.astimezone(tz)
             start += timedelta(hours=1)
 
     def _week_open(self, kind: str, exclude: Lesson | None):

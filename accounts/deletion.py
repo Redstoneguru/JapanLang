@@ -6,7 +6,7 @@ trial bookings (Prospect, with their lessons), including any under an address it
 Records found only by email count once the email is confirmed: anyone can sign up with
 someone else's address, and must not be able to delete that person's records. A trial
 that's still coming up has to be cancelled first, so the tutor isn't left waiting for
-someone whose details are gone.
+someone whose details are gone; so does a lesson booked from a trial's follow-up link.
 
 Students can't delete themselves: their lessons and notes are shared with the tutor, so
 they ask the tutor, who deletes them (or a prospect) from their page: TutorDeletion below.
@@ -31,6 +31,8 @@ ASK_THE_TUTOR = "Your account has lessons and shared notes, so please ask your t
 CANCEL_TRIAL_FIRST = ("You have a free trial coming up. Please cancel it first, using the link in its confirmation "
                       "email, then come back here.")
 CANCEL_YOUR_TRIAL = "You have a free trial coming up. Please cancel it first, then come back here."
+CANCEL_LESSON_FIRST = ("You have a lesson coming up. Please cancel it first, using the link in its booking email "
+                       "(or reply to that email), then come back here.")
 
 
 def why_not_deletable(user: User) -> str:
@@ -39,7 +41,14 @@ def why_not_deletable(user: User) -> str:
         return ASK_THE_TUTOR
     if trial_stage(user.email, timezone.now(), user) == BOOKED:
         return CANCEL_YOUR_TRIAL if trial_to_cancel(user) else CANCEL_TRIAL_FIRST
-    return ""
+    return CANCEL_LESSON_FIRST if has_lesson_coming(user) else ""
+
+
+def has_lesson_coming(user: User) -> bool:
+    """A paid lesson booked from a trial's follow-up link (as a prospect) would be deleted with
+    the account, and the tutor would wait for someone who's gone."""
+    prospects = Person(user).prospects()
+    return Lesson.objects.upcoming(timezone.now()).filter(prospect__in=prospects).exists()
 
 
 def trial_to_cancel(user: User) -> Lesson | None:

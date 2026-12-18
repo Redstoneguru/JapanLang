@@ -12,7 +12,7 @@
 <section class="panel trial-section">
   <h2>What happens next</h2>
   <ol class="steps">
-    <li><b>Reminders.</b> We'll email you about 48 hours before and again an hour before, with the link to join.</li>
+    <li><b>Reminders.</b> We'll email you {% if timeline.gets_two_day_reminder %}about 48 hours before and again {% endif %}an hour before, with the link to join.</li>
     <li><b>Your trial.</b> {{ config.trial_minutes }} minutes on video: we'll talk about your goals, find your level and try a few phrases together.</li>
     <li><b>Afterwards.</b> We'll follow up by email with how lessons could work for you. There's no obligation.</li>
   </ol>

@@ -18,6 +18,7 @@ from .models import EmailProblem
 logger = logging.getLogger(__name__)
 PER_ADDRESS_PER_DAY = 5
 TOO_MANY_TO_ADDRESS = "too many to this address today"
+DAILY_LIMIT = "daily limit reached"
 DAY = 24 * 60 * 60
 
 
@@ -46,14 +47,24 @@ class UnaskedEmailGuard:
             return "bounced or complained before"
         if _count(per_address) >= PER_ADDRESS_PER_DAY:
             return TOO_MANY_TO_ADDRESS
-        return "daily limit reached" if _count(total) >= settings.UNASKED_EMAIL_DAILY_CAP else ""
+        return DAILY_LIMIT if _count(total) >= settings.UNASKED_EMAIL_DAILY_CAP else ""
 
     def allows(self) -> bool:
         """Counts the email if it may be sent; logs and returns False if not."""
         reason = self.why_not()
         if reason:
             logger.warning("Not sending to %s: %s", self.address, reason)
+            if reason == DAILY_LIMIT:
+                self._alert_once()
             return False
         for key in self.keys:
             _add(key)
         return True
+
+    def _alert_once(self) -> None:
+        """Logged as an error (so ADMINS get an email) the first time each day: until tomorrow
+        nobody can confirm a free trial, which may mean fake bookings are using up the limit."""
+        if cache.add(f"unasked-email:{self.day}:alerted", True, DAY):
+            logger.error("The daily limit of %s unasked emails is used up: trial confirmations and sign-up emails "
+                         "won't be sent until tomorrow. If bookings look fake, turn on Turnstile (TURNSTILE_* settings).",
+                         settings.UNASKED_EMAIL_DAILY_CAP)

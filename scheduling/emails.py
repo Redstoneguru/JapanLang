@@ -31,6 +31,7 @@ SUBJECTS = {
     "confirm": "Please confirm your free trial lesson",
     "booked": "Your {what} is booked",
     "changed": "Your {what} has moved",
+    "updated": "Your {what} details have changed",
     "cancelled": "Your {what} is cancelled",
     "reminder": "Reminder: your {what} is coming up",
     "soon": "Your {what} starts in about an hour",
@@ -44,7 +45,7 @@ TEMPLATES = {  # others: attendee.txt
     "confirm": "trial_confirm.txt", "followup": "trial_followup.txt", "followup-2": "trial_followup_2.txt",
     "followup-3": "trial_followup_3.txt", "noshow": "trial_noshow.txt",
 }
-NO_CALENDAR_FILE = {"confirm", "cancelled"} | FOLLOWUP_EVENTS  # confirm: not booked yet
+NO_CALENDAR_FILE = {"confirm"} | FOLLOWUP_EVENTS  # confirm: not booked yet
 
 
 def manage_url(lesson: Lesson) -> str:
@@ -131,9 +132,10 @@ class LessonMailer:
         return {"their_start": their_time(self.lesson.start, theirs, self.tutor_zone), "their_tz": theirs}
 
     # --- sending -------------------------------------------------------------
-    def send(self, event: str, notify_tutor: bool = True):
-        for build in self._builders(notify_tutor):
-            self._safe(build, event)
+    def send(self, event: str, notify_tutor: bool = True) -> bool:
+        """Sends each email; one failing never stops the others. True if none failed."""
+        results = [self._safe(build, event) for build in self._builders(notify_tutor)]
+        return all(results)
 
     def build_all(self, event: str, notify_tutor: bool = True) -> list[EmailMessage]:
         """The emails `send` would send, without sending them (for the preview page)."""
@@ -142,13 +144,15 @@ class LessonMailer:
     def _builders(self, notify_tutor: bool):
         return [self.to_attendee, self.to_tutor] if notify_tutor else [self.to_attendee]
 
-    def _safe(self, build, event):
+    def _safe(self, build, event) -> bool:
         try:
             msg = build(event)
             if msg:
                 msg.send()
+            return True
         except Exception:  # never break a booking because email failed
             logger.exception("Couldn't send %s email for lesson %s", event, self.lesson.pk)
+            return False
 
     # --- the emails ----------------------------------------------------------
     def to_attendee(self, event: str) -> EmailMessage | None:
@@ -158,7 +162,8 @@ class LessonMailer:
         email = BrandedEmail(template, self.context(event, self.attendee_zone()))
         msg = email.message(subject_for(event, self.lesson), [self.lesson.attendee_email], self.reply_to())
         if event not in NO_CALENDAR_FILE:
-            msg.attach("lesson.ics", single_lesson(self.lesson), "text/calendar")
+            calendar_file = single_lesson(self.lesson, cancelled=event == "cancelled")
+            msg.attach("lesson.ics", calendar_file, "text/calendar")
         return tagged(msg, event)
 
     def to_tutor(self, event: str) -> EmailMessage | None:
@@ -166,6 +171,7 @@ class LessonMailer:
         if not recipients or event not in TUTOR_EVENTS:
             return None
         context = self.context(event, self.tutor_zone)
-        subject = f"{self.lesson.get_kind_display()} {event}: {self.lesson.attendee_name}, {context['start']:%a %d %b %H:%M}"
+        name = " ".join(self.lesson.attendee_name.split())  # a line break would stop the email
+        subject = f"{self.lesson.get_kind_display()} {event}: {name}, {context['start']:%a %d %b %H:%M}"
         email = BrandedEmail("scheduling/emails/tutor", {**context, **self.their_time()})
         return tagged(email.message(subject, recipients), f"tutor-{event}")

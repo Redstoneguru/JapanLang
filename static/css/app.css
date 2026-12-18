@@ -390,6 +390,9 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
 .calendar-panel .fc { font-size: .9rem; }
 .calendar-panel .fc button { font-family: var(--sans); }
 .lesson-event.kind-trial { --fc-classic-event: var(--easy); }
+.lesson-event.is-past { opacity: .5; }
+.hold-event { --fc-classic-event: var(--ink-faint); opacity: .75;
+  background-image: repeating-linear-gradient(45deg, transparent 0 6px, rgba(255, 255, 255, .35) 6px 12px); }
 .open-hours { --fc-classic-background-event: var(--good); }
 .time-off { --fc-classic-background-event: #9b9186; --fc-classic-background-event-opacity: 30%; }
 .slot-event { --fc-classic-event: var(--good); cursor: pointer; }
@@ -407,6 +410,7 @@ a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform
 .swatch.trial { background: var(--easy); }
 .swatch.open { background: var(--good-soft); border: 1px solid var(--good); }
 .swatch.off { background: #e2ddd5; }
+.swatch.hold { background: repeating-linear-gradient(45deg, #b8afa4 0 3px, #ddd6cc 3px 6px); }
 .feed-box { margin-top: 1.5rem; }
 .feed-box summary { cursor: pointer; font-weight: 600; }
 .feed-box input { margin-top: .5rem; font-size: .85rem; }

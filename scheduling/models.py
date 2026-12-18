@@ -10,25 +10,42 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
 from .zones import default_zone, validate_zone, zone
 
+
+def minutes_between(low: int, high: int) -> list:
+    """A length in minutes: at least `low` (a 0-minute lesson can't be booked), at most `high`."""
+    return [MinValueValidator(low), MaxValueValidator(high)]
+
+
 # The reminder goes out this long before a lesson, while it can still be changed (24 hours' notice).
 REMIND_BEFORE = timedelta(hours=48)
+SOON_BEFORE = timedelta(hours=1)  # the "starts in about an hour" reminder
 
 
 class BookingSettings(models.Model):
     """One row of booking rules for the whole site (see `load`)."""
 
-    lesson_minutes = models.PositiveSmallIntegerField(default=60, help_text="Length of a regular lesson.")
-    trial_minutes = models.PositiveSmallIntegerField(default=15, help_text="Length of a free trial lesson.")
-    notice_hours = models.PositiveSmallIntegerField(
-        default=24, help_text="Bookings, changes and cancellations need at least this much notice."
+    lesson_minutes = models.PositiveSmallIntegerField(
+        default=60, validators=minutes_between(5, 480), help_text="Length of a regular lesson."
     )
-    days_ahead = models.PositiveSmallIntegerField(default=28, help_text="How far ahead people can book.")
-    buffer_minutes = models.PositiveSmallIntegerField(default=0, help_text="Break kept free around each lesson.")
+    trial_minutes = models.PositiveSmallIntegerField(
+        default=15, validators=minutes_between(5, 240), help_text="Length of a free trial lesson."
+    )
+    notice_hours = models.PositiveSmallIntegerField(
+        default=24, validators=[MaxValueValidator(720)],
+        help_text="Bookings, changes and cancellations need at least this much notice.",
+    )
+    days_ahead = models.PositiveSmallIntegerField(
+        default=28, validators=[MinValueValidator(1), MaxValueValidator(180)], help_text="How far ahead people can book."
+    )
+    buffer_minutes = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(240)], help_text="Break kept free around each lesson."
+    )
     default_meeting_link = models.URLField(blank=True, help_text="Used for new lessons, e.g. your Zoom or Meet room.")
     time_zone = models.CharField(
         max_length=64, default=default_zone, validators=[validate_zone],
@@ -255,6 +272,9 @@ class Lesson(models.Model):
     )
     prospect = models.ForeignKey(Prospect, null=True, blank=True, on_delete=models.CASCADE, related_name="lessons")
     series = models.ForeignKey(LessonSeries, null=True, blank=True, on_delete=models.SET_NULL, related_name="lessons")
+    occurrence = models.DateField(
+        null=True, blank=True, help_text="For a weekly lesson: the week's date it was made for, kept if it is moved."
+    )
     meeting_link = models.URLField(blank=True)
     tutor_notes = models.TextField(blank=True, help_text="Private. Students never see this.")
     document = models.ForeignKey(
@@ -285,6 +305,10 @@ class Lesson(models.Model):
                 condition=Q(student__isnull=False) | Q(prospect__isnull=False), name="lesson_has_attendee"
             ),
             models.CheckConstraint(condition=Q(end__gt=models.F("start")), name="lesson_ends_after_start"),
+            models.UniqueConstraint(
+                fields=["series", "occurrence"], condition=Q(series__isnull=False, occurrence__isnull=False),
+                name="one_lesson_per_series_week",
+            ),
         ]
 
     def __str__(self):
@@ -313,10 +337,10 @@ class Lesson(models.Model):
         return self.end - self.start
 
     def reset_reminders(self, now) -> None:
-        """After a move. A new time already inside the reminder window needs no reminder: the
+        """After a move. A new time already inside a reminder's window needs no reminder: the
         "moved" email has just given them every detail, so it counts as sent."""
         self.reminder_sent_at = now if self.start - now < REMIND_BEFORE else None
-        self.soon_reminder_sent_at = None
+        self.soon_reminder_sent_at = now if self.start - now < SOON_BEFORE else None
 
     @property
     def is_scheduled(self):
