@@ -8,5 +8,6 @@
 <script>window.STUDY = { deckId: {% if deck %}{{ deck.pk }}{% else %}null{% endif %}, mode: "{{ mode }}" };</script>
 <script src="{% static 'js/card_notes.js' %}"></script>
 <script src="{% static 'js/retry.js' %}"></script>
-<script src="{% static 'js/study.js' %}?v=7"></script>
+<script src="{% static 'js/study_prefs.js' %}"></script>
+<script src="{% static 'js/study.js' %}?v=8"></script>
 {% endblock %}

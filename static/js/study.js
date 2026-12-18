@@ -36,19 +36,12 @@
   const stats = { reviewed: 0, correct: 0, forgot: 0, started: Date.now() };
   const firstTry = new Map(); // card id -> was the first answer correct?
 
-  // A checkbox setting remembered in this browser. Until it's been changed here, the box
-  // starts as the page sets it (ticked on the free trial, so kanji come with readings).
-  function bindPref(box, key, onChange) {
-    try {
-      const saved = localStorage.getItem(key);
-      box.checked = saved === null ? box.defaultChecked : saved === "1";
-    } catch (e) {}
-    box.addEventListener("change", () => {
-      try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch (e) {}
-      if (current && !flipped) onChange();
-    });
-  }
-  bindPref(autoReadingBox, "jl-auto-reading", () => setReadingVisible(autoReadingBox.checked));
+  // Remembered in this browser (static/js/study_prefs.js); the trial's tick carries on after sign-up.
+  let storage = { getItem: () => null, setItem() {} }; // blocked storage: the box still works, unsaved
+  try { storage = window.localStorage || storage; } catch (e) {}
+  window.studyPrefs.bindPref(autoReadingBox, "jl-auto-reading", () => {
+    if (current && !flipped) setReadingVisible(autoReadingBox.checked);
+  }, storage);
 
   function canShowReading() {
     return Boolean(current && current.reading);
