@@ -5,6 +5,7 @@ import dataclasses
 import pytest
 from django.urls import reverse
 
+from flashcards.limits import MAX_DECKS
 from leads import views
 from leads.profile import TUTOR
 
@@ -75,3 +76,8 @@ def test_the_visitor_header_marks_what_phones_can_drop(client):
 def test_check_your_inbox_offers_flashcards_before_the_trial(client):
     page = client.get(reverse("guide_sent", args=[SLUG])).content.decode()
     assert page.index("try the free flashcards") < page.index("Or go straight to a free lesson")
+
+
+def test_the_flashcards_list_says_how_many_decks_you_can_make(client):
+    page = home(client)
+    assert f"make up to {MAX_DECKS}" in page and "as many as you like" not in page

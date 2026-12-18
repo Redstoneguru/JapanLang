@@ -12,7 +12,7 @@ OLD = "lessons and tips"
 
 
 def test_the_label_is_the_benefit_then_the_way_out():
-    assert LABEL == "Send me one short Japanese lesson a week. Unsubscribe anytime."
+    assert LABEL == "Send me one short Japanese lesson a week (coming soon). Unsubscribe anytime."
     assert LABEL == f"{BENEFIT} {WAY_OUT}"
 
 

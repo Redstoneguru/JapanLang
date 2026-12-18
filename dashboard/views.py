@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -96,6 +97,7 @@ def export_reviews_csv(request, pk=None):
         student = get_object_or_404(User, pk=pk)
         qs, name = qs.filter(student=student), student.username
     response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="reviews-{name}-{timezone.localdate()}.csv"'
+    # Usernames can be in any script (ゆき): this header form keeps them readable for browsers.
+    response["Content-Disposition"] = content_disposition_header(True, f"reviews-{name}-{timezone.localdate()}.csv")
     write_reviews(response, qs)
     return response

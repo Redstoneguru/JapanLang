@@ -26,7 +26,7 @@
     <p class="muted">Each card comes back just before you'd forget it, so a few minutes a day is enough. Make your own decks too, and add notes to any card.</p>
     <ul class="deck-list">
       {% for deck in decks %}<li><span>{{ deck.title }}</span><span class="faint">{{ deck.card_count }} cards</span></li>{% endfor %}
-      <li><span>Your own decks</span><span class="faint">as many as you like</span></li>
+      <li><span>Your own decks</span><span class="faint">make up to {{ max_decks }}, with your own words</span></li>
     </ul>
     <a class="btn primary" href="{% url 'start' %}">Create a free account</a>
     <p class="faint showcase-trial">Flashcards help you recognise words. <a href="{% url 'trial_book' %}?from=Home%20page">A lesson gets you saying them →</a></p>

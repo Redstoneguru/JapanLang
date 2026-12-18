@@ -9,6 +9,7 @@
       <option value="90">Last 90 days</option>
     </select>
   </div>
+  <p class="faint" id="stats-status" role="status">Loading study activity…</p>
   <div class="stats" id="stats-tiles"></div>
   <div class="panel"><div class="chart-box"><canvas id="stats-chart"></canvas></div></div>
   <div class="grid grid-2">
@@ -23,7 +24,7 @@
     </div>
   </div>
 </div>
-<script type="module">
+<script type="module" nonce="{{ csp_nonce }}">
   import { dailyChart } from "{% static 'dist/charts.js' %}";
   const root = document.getElementById("stats-root");
   const $ = (id) => document.getElementById(id);
@@ -35,8 +36,23 @@
     return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   };
 
+  // Shown until the numbers arrive, and if they can't be loaded.
+  function status(text) {
+    $("stats-status").textContent = text;
+    $("stats-status").hidden = !text;
+  }
+
   async function load() {
-    const days = $("stats-days").value;
+    status("Loading study activity…");
+    try {
+      await show($("stats-days").value);
+      status("");
+    } catch (e) {
+      status("Couldn't load the study activity. Check your connection and reload the page.");
+    }
+  }
+
+  async function show(days) {
     const data = await api.get(`${root.dataset.api}?days=${days}`);
     const s = data.summary;
     const tiles = [

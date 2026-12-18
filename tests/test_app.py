@@ -15,7 +15,7 @@ from pycrdt import Doc, Text, create_sync_message, create_update_message, handle
 from documents.consumers import ydoc_to_text
 from documents.models import Document
 from flashcards import services, srs
-from flashcards.models import CardNote, CardState, Deck, Review, StudySession
+from flashcards.models import Card, CardNote, CardState, Deck, Review, StudySession
 from flashcards.services import enrolled_decks, study_summary
 
 User = get_user_model()
@@ -375,7 +375,8 @@ def test_daily_new_limit_is_shared_and_configurable(student, library):
     answer(c, data["cards"][0]["id"], data["session"], 3)
     assert study_summary(student)["new"] == 4
 
-    r = c.post("/settings/", {"email": student.email or "kai@example.com", "new_cards_per_day": 30})
+    r = c.post("/settings/", {"email": student.email or "kai@example.com", "current_password": "pw-12345-x",
+                              "new_cards_per_day": 30})
     assert r.status_code == 302
     student.refresh_from_db()
     assert student.new_cards_per_day == 30 and study_summary(student)["new"] == 24
@@ -531,7 +532,8 @@ def test_student_deck_crud_and_permissions(student, other_student, library):
         {"front": "飲む", "reading": "のむ", "back": "to drink"},
     ], content_type="application/json").json()
     assert len(cards) == 2
-    # Removing a card deactivates it (keeps history) rather than deleting.
+    # Removing a studied card deactivates it (keeps history); an unstudied one is deleted.
+    services.record_review(student, Card.objects.get(pk=cards[1]["id"]), 3)
     c.put(f"/api/decks/{deck['id']}/cards/", [cards[0]], content_type="application/json")
     d = Deck.objects.get(pk=deck["id"])
     assert d.cards.count() == 2 and d.cards.filter(is_active=True).count() == 1
@@ -741,7 +743,8 @@ def test_ydoc_to_text():
 def test_students_cannot_change_their_name(student):
     c = client_for(student)
     assert 'name="display_name"' not in c.get("/settings/").content.decode()
-    c.post("/settings/", {"display_name": "Someone else", "email": "aiko@example.com", "new_cards_per_day": 12})
+    c.post("/settings/", {"display_name": "Someone else", "email": "aiko@example.com", "current_password": "pw-12345-x",
+                          "new_cards_per_day": 12})
     student.refresh_from_db()
     assert student.display_name == "Aiko" and student.new_cards_per_day == 12
 

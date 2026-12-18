@@ -53,3 +53,10 @@ def test_flashcard_summary_counts_learned_cards_and_this_weeks_reviews(learner, 
     summary = flashcard_summary(learner)
     assert summary["learned"] == 1 and summary["reviews_7d"] == 1
     assert summary["last_studied"] == NOW - timedelta(days=1)
+
+
+def test_the_progress_page_says_its_loading_until_the_numbers_arrive(learner, client):
+    client.force_login(learner)
+    page = client.get("/progress/").content.decode()
+    assert 'id="stats-status" role="status">Loading study activity…' in page
+    assert "Couldn&#x27;t load the study activity" in page or "Couldn't load the study activity" in page
