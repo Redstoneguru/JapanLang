@@ -18,6 +18,13 @@ def test_asking_for_a_reset_emails_a_link(client, learner, mailoutbox):
     assert "Reset your JapanLang password" == mailoutbox[0].subject
 
 
+def test_the_email_never_mentions_a_username(client, learner, mailoutbox):
+    client.post(reverse("password_reset"), {"email": "mia@example.com"})
+    text, html = mailoutbox[0].body, mailoutbox[0].alternatives[0][0]
+    for body in (text, html):
+        assert "username" not in body and "log in with this email address" in body
+
+
 def test_unknown_emails_get_the_same_page_and_no_email(client, mailoutbox):
     response = client.post(reverse("password_reset"), {"email": "nobody@example.com"})
     assert response.url == reverse("password_reset_done") and not mailoutbox
