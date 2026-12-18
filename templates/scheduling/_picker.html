@@ -26,6 +26,7 @@ Needs: slots_url, minutes, button_label, dialog_title.{% endcomment %}
       <p class="modal-when"><b data-chosen></b><span class="faint">{{ minutes }} minutes · your time zone</span></p>
       <div data-booking-errors>
         {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        {% if login_to_book %}<p><a class="btn small primary" href="{% url 'login' %}?next={% url 'book_lesson' %}">Log in to book</a></p>{% endif %}
         {{ form.start.errors }}
       </div>
       {% for field in form.hidden_fields %}{{ field }}{% endfor %}

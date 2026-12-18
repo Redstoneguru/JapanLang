@@ -22,6 +22,9 @@ LAST_HOUR = timedelta(hours=1)
 CONFIRM_SALT = "scheduling.trial-confirm"
 
 
+STUDENT_EMAIL = "That email belongs to a student account. Please log in to book a lesson."
+
+
 class TrialNotAllowed(Exception):
     """Why this email can't book a trial. Safe to show to the person booking."""
 
@@ -44,7 +47,7 @@ def check_email_may_book(config: BookingSettings, email: str, now: datetime, acc
     coming up, or (unless the tutor allows repeats) has already had one; the same for the
     account booking it, if any. Someone who missed their only trial may book one more."""
     if _is_student_email(email):
-        raise TrialNotAllowed("That email belongs to a student account. Please log in to book a lesson.")
+        raise TrialNotAllowed(STUDENT_EMAIL)
     if trials_for(email, account).holding(now).filter(end__gt=now).exists():
         raise TrialNotAllowed(
             "You already have a free trial booked. Use the link in your confirmation email to change it."

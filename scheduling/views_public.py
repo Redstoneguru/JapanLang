@@ -26,7 +26,7 @@ from .forms import PickTimeForm, TrialBookingForm
 from .models import BookingSettings, Lesson
 from .picker import finish, run_booking, slots_url
 from .remembered_trial import remember_trial, remembered_trial
-from .trials import CONFIRM_LINK_WORKS_FOR, HOLD, REPLACED, dead_code_reason, lesson_for_code
+from .trials import CONFIRM_LINK_WORKS_FOR, HOLD, REPLACED, STUDENT_EMAIL, dead_code_reason, lesson_for_code
 from .webmail import inbox_for
 from .zones import remember_zone
 
@@ -137,7 +137,7 @@ def _trial_book_page(request, form):
     config = BookingSettings.load()
     return render(request, "scheduling/trial_book.html", {
         "form": form, "minutes": config.trial_minutes, "config": config, "slots_url": slots_url(Lesson.Kind.TRIAL),
-        "my_trial": remembered_trial(request),
+        "my_trial": remembered_trial(request), "login_to_book": STUDENT_EMAIL in form.non_field_errors(),
     })
 
 

@@ -4,7 +4,7 @@
 <div class="page-head">
   <div>
     <h1>Book a free {{ minutes }}-minute trial lesson</h1>
-    <p class="muted">Meet your tutor online, talk about your goals and try a short lesson. No account needed.</p>
+    <p class="muted">Meet your tutor online, talk about your goals and try a short lesson.{% if not user.is_authenticated %} No account needed.{% endif %}</p>
   </div>
 </div>
 {% include "scheduling/_picker.html" with button_label="Book my free trial" dialog_title="Book your free trial" bot=True %}
