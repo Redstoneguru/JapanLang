@@ -6,6 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from . import services
+from .forms import DeckForm
 from .limits import TOO_MANY_DECKS, may_make_deck
 from .models import CardNote, Deck, DeckEnrollment, StudySession
 from .services import deck_progress
@@ -37,20 +38,12 @@ def deck_new(request):
     if not may_make_deck(request.user):
         messages.error(request, TOO_MANY_DECKS)
         return redirect("deck_list")
-    if request.method == "POST":
-        deck = _create_deck(request)
+    form = DeckForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        deck = form.save_for(request.user, library=request.POST.get("is_library") == "on")
         DeckEnrollment.enroll(request.user, deck)
         return redirect("deck_edit", pk=deck.pk)
-    return render(request, "flashcards/deck_new.html")
-
-
-def _create_deck(request) -> Deck:
-    post = request.POST
-    return Deck.objects.create(
-        title=post.get("title", "").strip() or "Untitled deck", description=post.get("description", "").strip(),
-        category=post.get("category", "").strip(), owner=request.user,
-        is_library=request.user.is_tutor and post.get("is_library") == "on",
-    )
+    return render(request, "flashcards/deck_new.html", {"form": form})
 
 
 def _get_visible(request, pk):

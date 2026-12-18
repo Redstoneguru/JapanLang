@@ -5,9 +5,9 @@
   <h1>New deck</h1>
   <form method="post" class="panel">
     {% csrf_token %}
-    <div class="field"><label for="title">Title</label><input type="text" id="title" name="title" required autofocus placeholder="e.g. Week 3 vocab"></div>
-    <div class="field"><label for="category">Category <span class="faint">(optional)</span></label><input type="text" id="category" name="category" placeholder="Vocabulary, Kanji, Grammar…"></div>
-    <div class="field"><label for="description">Description <span class="faint">(optional)</span></label><textarea id="description" name="description" rows="3"></textarea></div>
+    <div class="field"><label for="title">Title</label><input type="text" id="title" name="title" required autofocus maxlength="200" value="{{ form.title.value|default_if_none:'' }}" placeholder="e.g. Week 3 vocab">{{ form.title.errors }}</div>
+    <div class="field"><label for="category">Category <span class="faint">(optional)</span></label><input type="text" id="category" name="category" maxlength="50" value="{{ form.category.value|default_if_none:'' }}" placeholder="Vocabulary, Kanji, Grammar…">{{ form.category.errors }}</div>
+    <div class="field"><label for="description">Description <span class="faint">(optional)</span></label><textarea id="description" name="description" rows="3">{{ form.description.value|default_if_none:'' }}</textarea>{{ form.description.errors }}</div>
     {% if user.is_tutor %}
       <div class="field"><label class="checkbox"><input type="checkbox" name="is_library"> Add to the library (every student can study it)</label></div>
     {% endif %}
