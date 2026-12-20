@@ -582,7 +582,7 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
   letter-spacing: .12em; text-transform: uppercase; margin-bottom: .6rem;
 }
 .kicker .jp { flex: none; letter-spacing: .04em; font-size: .9rem; }
-.kicker-short { display: none; }
+.kicker-short, .hero-short { display: none; }
 .hero { padding: 1.5rem 0 .5rem; max-width: 720px; }
 .hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); margin-bottom: .6rem; }
 .hero-lead { font-size: 1.12rem; color: var(--ink-soft); margin-bottom: 1.25rem; }
@@ -613,7 +613,13 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .guide-form { position: sticky; top: 5rem; }
 .inside-list { padding-left: 1.2rem; display: grid; gap: .4rem; margin: 0 0 1rem; }
 .inside-list li::marker { color: var(--accent); }
-.tutor-intro { display: flex; gap: 1.1rem; align-items: center; }
+/* Photo in the first column; name, bio and credentials beside it; the video (full only) last.
+   The two wrappers dissolve so their children share one grid, except as two cards on phones. */
+.tutor-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.1rem; align-items: center; }
+.tutor-top, .tutor-more { display: contents; }
+.tutor-intro .tutor-photo { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+.tutor-intro:not(.full) .tutor-photo { align-self: center; }
+.tutor-name, .tutor-intro .muted, .credentials { grid-column: 2; }
 .tutor-intro h2 { margin-bottom: .3rem; }
 .tutor-intro p { margin: 0; }
 .tutor-photo {
@@ -627,8 +633,8 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .learners-section { margin-top: 2rem; }
 .add-student-note { margin: .75rem 0 0; font-size: .85rem; }
 .hero-note { margin: .75rem 0 0; }
-.tutor-intro.full { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
-.tutor-main { display: flex; gap: 1.1rem; align-items: flex-start; }
+.tutor-intro.full { grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr); }
+.tutor-intro.full .tutor-video { grid-column: 3; grid-row: 1 / span 3; margin-left: .4rem; }
 img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
 .tutor-headline { font-weight: 600; margin: 0 0 .4rem; }
 .tutor-intro .muted { margin-bottom: .6rem; }
@@ -663,7 +669,8 @@ img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
 @media (max-width: 799px) {
   .guide-layout { grid-template-columns: 1fr; gap: 1rem; }
   .guide-form { position: static; }
-  .tutor-intro.full { grid-template-columns: 1fr; }
+  .tutor-intro.full { grid-template-columns: auto minmax(0, 1fr); }
+  .tutor-intro.full .tutor-video { grid-column: 1 / -1; grid-row: auto; margin: 1.5rem 0 0; }
   .guide-pitch .cover-card { display: none; }
 }
 
@@ -870,17 +877,23 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 /* Home page on phones: stacked full-width calls to action, a tidier tutor card, a compact demo. */
 @media (max-width: 560px) {
   .hero { padding-top: .5rem; }
-  .kicker-long { display: none; }
-  .kicker-short { display: inline; }
+  .kicker-long, .hero-long { display: none; }
+  .kicker-short, .hero-short { display: inline; }
+  .hero h1 { font-size: 1.6rem; }
+  .hero-lead { font-size: 1rem; }
   .hero .row { flex-direction: column; align-items: stretch; gap: .6rem; }
   .hero-note a { white-space: nowrap; }
-  .tutor-main { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .9rem; align-items: center; }
-  .tutor-main > div { display: contents; }
-  .tutor-main .tutor-photo { grid-row: span 2; width: 4.5rem; height: 4.5rem; }
-  .tutor-main h2 { margin: 0; }
-  .tutor-main .tutor-headline { margin: 0; font-size: .95rem; }
-  .tutor-main .muted, .tutor-main .credentials { grid-column: 1 / -1; }
-  .tutor-main .muted { margin-top: .9rem; }
+  /* The full intro becomes two cards, so the first (photo, name) is whole under the hero. */
+  .tutor-intro.full { display: flex; flex-direction: column; gap: .75rem; background: none; border: 0; box-shadow: none; padding: 0; }
+  .tutor-intro.full > .tutor-top, .tutor-intro.full > .tutor-more {
+    display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 1rem 1.1rem;
+  }
+  .tutor-intro.full > .tutor-top { display: flex; gap: .9rem; align-items: center; }
+  .tutor-intro .tutor-photo, img.tutor-photo { width: 4.5rem; height: 4.5rem; }
+  .tutor-top h2 { margin: 0; }
+  .tutor-top .tutor-headline { margin: 0; font-size: .95rem; }
+  .tutor-intro.full .tutor-video { margin: 1rem 0 0; }
   .demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
   .demo-card { aspect-ratio: 3 / 4; padding: .4rem; }
   .demo-front { font-size: 1.9rem; }

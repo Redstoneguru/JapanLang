@@ -5,13 +5,13 @@
 {# Ordered by how ready a visitor is: the trial for those ready now, then free flashcards, then a free guide. #}
 <section class="hero">
   <span class="kicker"><span class="jp">日本語</span> <span class="kicker-long">One-to-one lessons, free flashcards and guides</span><span class="kicker-short">Lessons · Flashcards · Guides</span></span>
-  <h1>Learn Japanese from the manga you love, with a real tutor</h1>
-  <p class="hero-lead">Book a free {{ trial_minutes }}-minute lesson: we'll find your level and make a plan to get you reading and speaking.</p>
+  <h1>Learn Japanese from the Manga You Love<span class="hero-long">, with a Real Tutor</span></h1>
+  <p class="hero-lead"><span class="hero-long">Book a free {{ trial_minutes }}-minute lesson: we'll find your level and make a plan to get you reading and speaking.</span><span class="hero-short">Book a free {{ trial_minutes }}-minute lesson: we'll find your level and get you speaking.</span></p>
   <div class="row">
-    <a class="btn primary big" href="{% url 'trial_book' %}?from=Home%20page">Book a free {{ trial_minutes }}-min lesson</a>
-    <a class="btn big" href="{% url 'start' %}">Or start free with flashcards</a>
+    <a class="btn primary big" href="{% url 'trial_book' %}?from=Home%20page">Book a Free {{ trial_minutes }}-Min Lesson</a>
+    <a class="btn big" href="{% url 'start' %}">Start Free with Flashcards</a>
   </div>
-  <p class="faint hero-note">No payment, no account needed. Just browsing? <a href="#guides">Take a free guide</a>.</p>
+  <p class="faint hero-note">No payment, no account needed. <a href="#guides">Take a free guide</a>.</p>
 </section>
 
 <section>{% include "leads/_tutor_intro.html" %}</section>

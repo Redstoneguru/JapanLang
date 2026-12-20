@@ -27,8 +27,8 @@ def real_profile(monkeypatch):
 
 def test_the_trial_button_comes_before_the_flashcards_and_guides(client):
     page = home(client)
-    trial = page.index("Book a free 15-min lesson")
-    assert trial < page.index("Or start free with flashcards") < page.index("Just browsing? Take a free guide")
+    trial = page.index("Book a Free 15-Min Lesson")
+    assert trial < page.index("Start Free with Flashcards") < page.index("Just browsing? Take a free guide")
 
 
 def test_the_tutor_comes_before_the_flashcards(client):
@@ -70,7 +70,7 @@ def test_the_header_offers_a_free_trial_to_visitors(client):
 def test_the_visitor_header_marks_what_phones_can_drop(client):
     page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
     assert 'class="userbox guest"' in page and 'class="guest-start"' in page
-    assert '<span>Free trial<span class="wide-only"> lesson</span></span>' in page
+    assert '<span>Free Trial<span class="wide-only"> Lesson</span></span>' in page
 
 
 def test_check_your_inbox_offers_flashcards_before_the_trial(client):
@@ -81,3 +81,16 @@ def test_check_your_inbox_offers_flashcards_before_the_trial(client):
 def test_the_flashcards_list_says_how_many_decks_you_can_make(client):
     page = home(client)
     assert f"make up to {MAX_DECKS}" in page and "as many as you like" not in page
+
+
+def test_the_hero_has_short_phone_copy_and_no_just_browsing_note(client):
+    page = home(client)
+    assert '<span class="hero-long">, with a Real Tutor</span>' in page
+    assert "we'll find your level and get you speaking.</span>" in page
+    assert 'No payment, no account needed. <a href="#guides">Take a free guide</a>.' in page
+
+
+def test_the_tutor_intro_splits_name_from_bio_for_phones(client):
+    page = home(client)
+    top, more = page.index('class="tutor-top"'), page.index('class="tutor-more"')
+    assert top < page.index(f"Hi, I'm {TUTOR.name}") < more < page.index(TUTOR.bio[:30])

@@ -25,7 +25,7 @@ def confirmed_lead():
 # ---------- home page (bio link) ----------
 def test_home_page_is_public_and_lists_every_guide(client):
     page = client.get("/").content.decode()
-    assert "Learn Japanese from the manga you love" in page
+    assert "Learn Japanese from the Manga You Love" in page
     for slug in ("manga-sound-effects", "manga-vs-real-japanese", "top-100-manga-words"):
         assert reverse("guide_page", args=[slug]) in page
     assert reverse("trial_book") in page and reverse("login") in page
@@ -146,7 +146,7 @@ def test_home_page_shows_the_free_flashcards(client):
     deck = Deck.objects.create(title="Hiragana", is_library=True, is_default=True)
     deck.cards.create(front="あ", back="a")
     page = client.get("/").content.decode()
-    assert "Or start free with flashcards" in page and f'href="{reverse("start")}"' in page
+    assert "Start Free with Flashcards" in page and f'href="{reverse("start")}"' in page
     assert "Hiragana" in page and "1 cards" in page and 'class="demo-card"' in page and "demo_cards.js" in page
     assert page.index(f'href="{reverse("start")}"') < page.index('id="guides"')
 
