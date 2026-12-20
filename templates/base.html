@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=63">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=71">
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   {% block head %}{% endblock %}
 </head>
@@ -26,7 +26,9 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="{% url 'home' %}"><span class="mark">日本語</span> JapanLang</a>
+    {% if user.is_authenticated %}<button type="button" class="nav-toggle" data-nav-toggle aria-controls="nav-panel" aria-expanded="false" aria-label="Menu"><span aria-hidden="true"></span></button>{% endif %}
     {% if user.is_authenticated %}
+    <div class="nav-panel" id="nav-panel">
     <nav class="nav">
       <a href="{% url 'home' %}" class="{% if name == 'home' %}active{% endif %}">Home</a>
       <a href="{% url 'deck_list' %}" class="{% if name|slice:':4' == 'deck' %}active{% endif %}">Decks</a>
@@ -46,6 +48,7 @@
     <div class="userbox">
       <a href="{% url 'settings' %}" class="muted" title="Settings">{{ user.name }} ⚙</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Log out</button></form>
+    </div>
     </div>
     {% else %}
     <span class="spacer"></span>
@@ -85,6 +88,7 @@
 <script src="{% static 'js/local_times.js' %}?v=3"></script>
 <script src="{% static 'js/confirm_buttons.js' %}"></script>
 <script src="{% static 'js/page_helpers.js' %}"></script>
+{% if user.is_authenticated %}<script src="{% static 'js/nav_menu.js' %}"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>
