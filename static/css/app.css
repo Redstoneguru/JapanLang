@@ -562,7 +562,12 @@ dialog.modal {
   border: 0; padding: 0; border-radius: 16px; width: min(560px, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem); overflow: auto; background: var(--card); color: var(--ink);
   box-shadow: 0 24px 64px rgba(43, 38, 32, .28);
+  overscroll-behavior: contain; /* a swipe past its end doesn't carry on into the page */
 }
+/* While a pop-up is open as a modal, the page behind it can't scroll at all: on phones a swipe
+   on a part of the pop-up with nothing to scroll otherwise moves the page instead. (:modal, so
+   the sign-up form shown open in the HTML for browsers without scripts leaves the page alone.) */
+html:has(dialog:modal) { overflow: hidden; }
 dialog.modal:focus { outline: none; }
 dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .modal-body { padding: 1.25rem 1.4rem 1.4rem; margin: 0; }
