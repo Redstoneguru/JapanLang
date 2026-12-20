@@ -68,4 +68,4 @@ def test_unfinished_new_cards_and_other_decks_do_not_count(learner, deck):
 def test_the_home_page_shows_the_hint_instead_of_all_caught_up(client, learner, deck):
     client.force_login(learner)
     page = client.get("/").content.decode()
-    assert NOTHING_YET in page and "all caught up" not in page
+    assert NOTHING_YET.capitalize() in page and "all caught up" not in page

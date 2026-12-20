@@ -28,10 +28,7 @@ class NextReviews:
         return f"{count} card{'' if count == 1 else 's'} {self._verb()}back for review {self._when(day)}"
 
     def _learned(self):
-        """Learned cards in the decks they study (as the Review button counts them)."""
-        decks = Deck.objects.filter(enrollments__student=self.student, enrollments__active=True)
-        cards = Card.objects.filter(is_active=True, deck__in=decks)
-        return CardState.objects.filter(student=self.student, card__in=cards).exclude(fsrs_state=LEARNING)
+        return learned_states(self.student)
 
     def _verb(self) -> str:
         """On their first day the cards were just saved (often from the free cards), so say so."""
@@ -41,3 +38,10 @@ class NextReviews:
     def _when(self, day) -> str:
         days = round((day - self.today).total_seconds() / 86400)
         return {0: "later today", 1: "tomorrow"}.get(days, f"in {days} days")
+
+
+def learned_states(student):
+    """Learned cards in the decks they study (as the Review button counts them)."""
+    decks = Deck.objects.filter(enrollments__student=student, enrollments__active=True)
+    cards = Card.objects.filter(is_active=True, deck__in=decks)
+    return CardState.objects.filter(student=student, card__in=cards).exclude(fsrs_state=LEARNING)

@@ -1,13 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Home{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1>こんにちは、{{ user.name }}</h1>
-    <p class="muted">{% if stats.streak %}🔥 {{ stats.streak }}-day streak{% else %}Ready when you are{% endif %}</p>
-  </div>
-  <a class="btn" href="{% url 'my_progress' %}">My progress</a>
-</div>
+<h1 class="sr-only">Today's study</h1>
+{% include "dashboard/_study_hero.html" %}
 
 {% if user.is_learner %}
   {% if my_trial_lesson %}
@@ -16,32 +11,9 @@
     <span class="faint">View or change →</span>
   </a>
   {% elif nudge %}{% include "leads/_nudge.html" %}{% endif %}
-{% elif next_lesson %}
-  <a class="next-lesson-bar" href="{% url 'my_lessons' %}">
-    <span><b>{% if next_lesson.kind == "trial" %}Your free trial{% else %}Next lesson{% endif %}:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</span>
-    <span class="faint">View or change →</span>
-  </a>
-{% else %}
-  <a class="next-lesson-bar" href="{% url 'book_lesson' %}"><span>No lesson booked yet.</span><span class="faint">Book one →</span></a>
 {% endif %}
 
-{% include "dashboard/_study_hero.html" %}
-<p class="faint" style="text-align:center;margin-top:.6rem">
-  {% if summary.past_limit %}{{ summary.new_learned_today }} new cards started today, past your daily {{ summary.daily_limit }} ·
-  {% else %}{{ summary.new_learned_today }} of {{ summary.daily_limit }} new cards started today ·{% endif %}
-  <a href="{% url 'settings' %}">change daily limit</a>
-</p>
-
-<section>
-  <div class="row"><h2 style="margin:0">My decks</h2><span class="spacer"></span><a href="{% url 'deck_list' %}">Add or remove decks →</a></div>
-  <div class="grid grid-3" style="margin-top:.75rem">
-    {% for item in decks %}{% include "flashcards/_deck_tile.html" %}{% endfor %}
-    <a class="tile add-tile" href="{% url 'deck_list' %}">
-      <span class="plus">+</span>
-      <span>Add a deck</span>
-    </a>
-  </div>
-</section>
+{% include "dashboard/_home_tiles.html" %}
 
 {% if not user.is_learner %}
 <section>

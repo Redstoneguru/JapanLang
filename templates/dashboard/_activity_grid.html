@@ -1,0 +1,12 @@
+{% comment %}On My progress: the last 26 weeks (16 on phones), one square a day (dashboard/activity_grid.py).
+The first column is the weekday labels; each week's column starts with its month label.{% endcomment %}
+<div class="activity">
+  <div class="activity-grid" role="img" aria-label="Days studied: {{ activity.days_studied }} in the last 26 weeks">
+    <span class="grid-month"></span><span class="wd"></span><span class="wd">Mon</span><span class="wd"></span><span class="wd">Wed</span><span class="wd"></span><span class="wd">Fri</span><span class="wd"></span>
+    {% for week in activity.weeks %}<span class="grid-month">{{ week.label }}</span>{% for c in week.days %}<span class="day s{{ c.shade }}{% if c.today %} is-today{% endif %}{% if c.future %} is-future{% endif %}"{% if not c.future %} title="{{ c.day|date:'D, M j' }}: {{ c.count }} review{{ c.count|pluralize }}"{% endif %}></span>{% endfor %}{% endfor %}
+  </div>
+  <div class="activity-foot">
+    <p class="activity-caption">{{ activity.caption }}</p>
+    <span class="activity-legend" aria-hidden="true">Less <span class="day s0"></span><span class="day s1"></span><span class="day s2"></span><span class="day s3"></span><span class="day s4"></span> More</span>
+  </div>
+</div>

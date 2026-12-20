@@ -11,12 +11,6 @@ def logged_in(client, role) -> None:
     client.force_login(User.objects.create_user("mia", email="mia@example.com", password="pw", role=role))
 
 
-def test_home_counts_new_cards_started_not_learned(client):
-    logged_in(client, User.Role.LEARNER)
-    page = client.get("/").content.decode()
-    assert "new cards started today" in page and "new cards learned today" not in page
-
-
 def test_a_learner_has_no_tutor_on_the_progress_page(client):
     logged_in(client, User.Role.LEARNER)
     page = client.get("/progress/").content.decode()

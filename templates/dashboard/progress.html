@@ -5,5 +5,9 @@
   <div><h1>My progress</h1><p class="muted">{% if request.user.is_learner %}How your flashcards are going: what's sticking and what's tricky.{% else %}Your tutor sees the same numbers, so they can plan lessons around what's tricky.{% endif %}</p></div>
 </div>
 {% if nudge %}{% include "leads/_nudge.html" %}{% endif %}
+<section class="panel activity-panel">
+  <h2>Days studied</h2>
+  {% include "dashboard/_activity_grid.html" %}
+</section>
 {% include "dashboard/_stats_panel.html" %}
 {% endblock %}

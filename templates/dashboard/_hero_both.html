@@ -1,24 +1,11 @@
-{# Reviews are due: Review and New side by side. #}
-<section class="study-hero">
-  <a class="hero-btn review" href="{% url 'study' %}?mode=review">
-    <span class="hero-label">Review</span>
-    <span class="hero-count">{{ summary.due }}</span>
-    <span class="hero-hint">card{{ summary.due|pluralize }} due from all your decks</span>
-  </a>
-
-  {% if summary.new %}
-    <a class="hero-btn new" href="{% url 'study' %}?mode=new">
-      <span class="hero-label">New</span>
-      <span class="hero-count">{{ summary.new }}</span>
-      <span class="hero-hint">new card{{ summary.new|pluralize }} mixed from {{ summary.deck_count }} deck{{ summary.deck_count|pluralize }}</span>
-    </a>
-  {% else %}
-    <span class="hero-btn new is-disabled" aria-disabled="true">
-      <span class="hero-label">New</span>
-      <span class="hero-count">0</span>
-      <span class="hero-hint">
-        {% include "dashboard/_new_empty_reason.html" %}
-      </span>
-    </span>
-  {% endif %}
+{# Reviews are due: one bold card and one button; the end of the review session carries on to new cards. #}
+<section class="today">
+  <span class="today-mark" lang="ja" aria-hidden="true">復習</span>
+  <div class="today-body">
+    <p class="today-title">Today's cards <span class="today-count">{{ summary.due|add:summary.new }}</span></p>
+    <p class="today-purpose">{{ hero.plan }}</p>
+    <a class="today-main" href="{% url 'study' %}?mode=review">Start today's cards <span aria-hidden="true">›</span></a>
+    {% if not summary.new %}<p class="today-note">New cards: {% include "dashboard/_new_empty_reason.html" %}</p>{% endif %}
+    {% include "dashboard/_streak_line.html" %}
+  </div>
 </section>

@@ -1,8 +1,10 @@
-{# Nothing due: New is the one thing to do, and Review is a line saying when cards come back. #}
-<section class="study-hero is-single">
-  <a class="hero-btn new hero-main" href="{% url 'study' %}?mode=new">
-    <span class="hero-label">{{ hero.new_label }}</span>
-    <span class="hero-hint">{% if hero.first_cards %}{{ summary.new }} new card{{ summary.new|pluralize }}{% else %}mixed{% endif %} from {{ summary.deck_count }} deck{{ summary.deck_count|pluralize }}</span>
-  </a>
-  <p class="hero-review-line"><b>Review:</b> {{ summary.review_hint }}</p>
+{# Nothing due: the card is about new cards, and the button goes straight to them. #}
+<section class="today is-new">
+  <span class="today-mark" lang="ja" aria-hidden="true">新</span>
+  <div class="today-body">
+    <p class="today-title">New cards <span class="today-count">{{ summary.new }}</span></p>
+    <p class="today-purpose">Learn something new{% if summary.deck_count > 1 %}, mixed from your {{ summary.deck_count }} decks{% endif %}.</p>
+    <a class="today-main" href="{% url 'study' %}?mode=new">{{ hero.new_label }} <span aria-hidden="true">›</span></a>
+    {% include "dashboard/_streak_line.html" %}
+  </div>
 </section>

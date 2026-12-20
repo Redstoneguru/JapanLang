@@ -50,11 +50,10 @@ def test_at_the_limit_is_not_past_it(aiko):
 def test_home_page_wording_past_the_limit(aiko):
     start_today(aiko, 12)
     page = home(aiko)
-    assert "12 new cards started today, past your daily 10" in page and "12 of 10" not in page
     assert "12 done today, more tomorrow" in page and "today's 10 done" not in page
 
 
 def test_home_page_wording_at_the_limit(aiko):
     start_today(aiko, 10)
     page = home(aiko)
-    assert "10 of 10 new cards started today" in page and "today's 10 done, more tomorrow" in page
+    assert "today's 10 done, more tomorrow" in page

@@ -1,9 +1,10 @@
-{# Nothing due and nothing new: one panel, not two greyed-out tiles. #}
-<section class="study-hero is-single">
-  <div class="hero-done">
-    <span class="hero-label">{{ hero.done_title }}</span>
-    <span class="hero-hint">New: {% include "dashboard/_new_empty_reason.html" %}</span>
-    <span class="hero-hint">Review: {{ summary.review_hint }}</span>
-    {% if not summary.deck_count %}<a class="btn primary" href="{% url 'deck_list' %}">Choose a deck</a>{% endif %}
+{# Nothing due and nothing new: a calm card with nothing to press. #}
+<section class="today is-done">
+  <span class="today-mark" lang="ja" aria-hidden="true">完了</span>
+  <div class="today-body">
+    <p class="today-title">{{ hero.done_title }}</p>
+    <p class="today-purpose"><b>New cards:</b> {% include "dashboard/_new_empty_reason.html" %}</p>
+    {% if not summary.deck_count %}<a class="today-main" href="{% url 'deck_list' %}">Choose a deck <span aria-hidden="true">›</span></a>{% endif %}
+    {% include "dashboard/_streak_line.html" %}
   </div>
 </section>

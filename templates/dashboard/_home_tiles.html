@@ -1,0 +1,41 @@
+{# Under the study card: what's coming, the decks, and (students) lessons. Three across on desktop, stacked on phones. #}
+<div class="home-tiles">
+  {% if summary.deck_count %}
+  <section class="panel home-tile">
+    <h2>Coming up</h2>
+    <p class="tile-lead">{{ hero.coming_up }}</p>
+    {% if forecast.total %}
+    <div class="forecast" role="img" aria-label="Reviews due over the next 7 days: {{ forecast.summary }}">
+      {% for bar in forecast.days %}<div class="fc-col"><span class="fc-n">{% if bar.count %}{{ bar.count }}{% endif %}</span><span class="fc-track"><span class="fc-bar{% if not bar.count %} is-empty{% endif %}" style="height:{{ bar.height }}%"></span></span><span class="fc-day">{{ bar.label }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+    <p class="muted">Each card comes back just before you'd forget it. The app plans this, so you don't have to.</p>
+  </section>
+  {% endif %}
+  {% if decks %}
+  <section class="panel home-tile">
+    <div class="row"><h2>My decks</h2><span class="spacer"></span><a href="{% url 'deck_list' %}">Add or remove →</a></div>
+    <ul class="deck-rows">
+      {% for item in decks %}
+        <li><a href="{% url 'deck_detail' item.deck.pk %}">
+          <span class="deck-row-title">{{ item.deck.title }}</span>
+          <span class="faint">{{ item.learned }}/{{ item.total }}</span>
+          <span class="bar" aria-hidden="true"><span style="width:{% widthratio item.learned item.total 100 %}%"></span></span>
+        </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if not user.is_learner %}
+  <section class="panel home-tile">
+    <h2>Lessons</h2>
+    {% if next_lesson %}
+      <p class="tile-lead"><b>{% if next_lesson.kind == "trial" %}Your free trial{% else %}Next lesson{% endif %}:</b> {% include "scheduling/_time.html" with start=next_lesson.start end=next_lesson.end %}</p>
+      <a href="{% url 'my_lessons' %}">View or change →</a>
+    {% else %}
+      <p class="tile-lead">No lesson booked yet.</p>
+      <a href="{% url 'book_lesson' %}">Book one →</a>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>

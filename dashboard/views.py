@@ -13,12 +13,14 @@ from accounts.permissions import tutor_required
 from documents.models import Document
 from flashcards.models import Deck, Review
 from flashcards.home_hero import HomeHero
+from flashcards.review_forecast import ReviewForecast
 from flashcards.services import deck_progress, enrolled_decks, study_summary
 from leads.learner_trial import LearnerTrial
 from leads.nudges import Nudges
 from leads.views import landing
 from scheduling.summary import next_lesson, todays_lessons
 
+from .activity_grid import ActivityGrid
 from .review_export import write_reviews
 from .stats import student_stats, students_overview
 
@@ -47,9 +49,10 @@ def student_home(request):
     decks = [{"deck": d, "enrolled": True, **deck_progress(d, user)} for d in enrolled_decks(user).order_by("enrollments__added_at")]
     docs = Document.objects.visible_to(user).filter(archived=False)[:5]
     stats, summary = student_stats(user, days=30)["summary"], study_summary(user)
+    forecast = ReviewForecast(user)
     return render(request, "dashboard/student_home.html", {
         "decks": decks, "docs": docs, "stats": stats, "summary": summary, "next_lesson": next_lesson(user),
-        "hero": HomeHero(user, summary),
+        "hero": HomeHero(user, summary, forecast), "forecast": forecast,
         "nudge": Nudges.for_request(request).on_home() if user.is_learner else None,
         "my_trial_lesson": LearnerTrial(user).upcoming if user.is_learner else None,
     })
@@ -59,6 +62,7 @@ def student_home(request):
 def my_progress(request):
     return render(request, "dashboard/progress.html", {
         "student": request.user, "api_url": "/api/me/stats/", "nudge": _progress_nudge(request),
+        "activity": ActivityGrid(request.user),
     })
 
 

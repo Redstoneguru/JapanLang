@@ -111,4 +111,4 @@ def test_a_full_free_trial_leaves_sign_up_day_its_new_cards(client, mailoutbox):
     home = client.post(reverse("study_preview"), {**SIGNUP, "trial_answers": learned(cards)}, follow=True)
     page = " ".join(home.content.decode().split())
     limit = User.objects.get(email="mia@example.com").new_cards_per_day
-    assert f"Learn {limit} new cards" in page and f"0 of {limit} new cards started today" in page
+    assert f"Learn {limit} new cards" in page

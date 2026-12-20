@@ -1,7 +1,8 @@
 """Which study buttons lead the home page.
 
-With reviews due, Review and New sit side by side. With nothing due, New is the one thing
-to do, so it fills the space and Review shrinks to a line saying when cards come back
+One button, never a choice. With reviews due it says "Start today's cards" and runs the
+reviews; the end of that session offers the new cards (flashcards/views.py). With nothing
+due it goes straight to new cards, and Review shrinks to a line saying when cards come back
 (flashcards/next_reviews.py): the reason to return tomorrow. With nothing new either, one
 "Done for today" panel replaces two greyed-out tiles.
 """
@@ -12,8 +13,8 @@ BOTH, NEW_ONLY, DONE = "both", "new-only", "done"
 
 
 class HomeHero:
-    def __init__(self, student, summary: dict):
-        self.student, self.summary = student, summary
+    def __init__(self, student, summary: dict, forecast=None):
+        self.student, self.summary, self.forecast = student, summary, forecast
 
     @property
     def layout(self) -> str:
@@ -27,13 +28,35 @@ class HomeHero:
         return not CardState.objects.filter(student=self.student).exists()
 
     @property
+    def plan(self) -> str:
+        """What "Start today's cards" will do: reviews first, then new cards, from which decks."""
+        steps = _count(self.summary["due"], "review")
+        if self.summary["new"]:
+            steps += f", then {_count(self.summary['new'], 'new card')}"
+        decks = self.summary["deck_count"]
+        return f"{steps} · from your {decks} decks" if decks > 1 else steps
+
+    @property
     def new_label(self) -> str:
         """Before any card is started, "Start your first cards"; after, the count."""
         if self.first_cards:
             return "Start your first cards"
-        count = self.summary["new"]
-        return f"Learn {count} new card{'' if count == 1 else 's'}"
+        return f"Learn {_count(self.summary['new'], 'new card')}"
+
+    @property
+    def coming_up(self) -> str:
+        """The "Coming up" tile's first line: when cards next come back after the ones due now."""
+        hint = self.summary["review_hint"]
+        if not self.summary["due"]:
+            return hint[:1].upper() + hint[1:]  # nothing due now, so the hint's count is all future
+        if self.forecast and self.forecast.total:
+            return f"{_count(self.forecast.total, 'more review')} over the next 7 days"
+        return "Nothing else coming up yet"
 
     @property
     def done_title(self) -> str:
         return "Add a deck to get started" if not self.summary["deck_count"] else "Done for today"
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}{'' if n == 1 else 's'}"

@@ -1,5 +1,5 @@
 {% comment %}The study session's card, buttons, progress and end-of-session box (static/js/study.js).
-Optional: deck, quit_url, label, trial (the free trial on /start/study/: no "back" links).{% endcomment %}
+Optional: deck, quit_url, label, new_next (new cards to offer when a Review session ends), trial (the free trial on /start/study/: no "back" links).{% endcomment %}
 <div class="study-wrap">
   <div class="study-top">
     <a class="btn ghost small" href="{% if quit_url %}{{ quit_url }}{% elif deck %}{% url 'deck_detail' deck.pk %}{% else %}{% url 'home' %}{% endif %}" id="quit">✕ End</a>
@@ -50,7 +50,8 @@ Optional: deck, quit_url, label, trial (the free trial on /start/study/: no "bac
       <div class="stats" style="margin:1.5rem 0" id="summary"></div>
       <div class="nudge-box" id="nudge-slot" hidden></div>
       <div class="row" style="justify-content:center">
-        <a class="btn primary" href="{% url 'home' %}">Back to home</a>
+        {% if new_next %}<a class="btn primary" href="{% url 'study' %}?mode=new">Keep going: learn {{ new_next }} new card{{ new_next|pluralize }} →</a>{% endif %}
+        <a class="btn{% if not new_next %} primary{% endif %}" href="{% url 'home' %}">Back to home</a>
         {% if deck %}<a class="btn" href="{% url 'deck_detail' deck.pk %}">Back to deck</a>{% endif %}
       </div>
     {% endif %}

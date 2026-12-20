@@ -399,7 +399,7 @@ def test_review_mixes_all_decks(student, library):
     # Due cards never show up as New.
     assert not {x["id"] for x in study(c, "new").json()["cards"]} & {x["id"] for x in due["cards"]}
     home = c.get("/").content.decode()
-    assert "?mode=review" in home and "5</span>" in home
+    assert "?mode=review" in home and "5 reviews" in home
 
 
 def test_study_session_records_reviews(student, library):

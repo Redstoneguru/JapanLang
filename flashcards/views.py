@@ -140,12 +140,17 @@ def _safe_next(request):
     return None
 
 
-def _study_page(request, mode, deck=None):
+def _study_page(request, mode, deck=None, **extra):
     return render(
         request,
         "flashcards/study.html",
-        {"deck": deck, "mode": mode, "mode_label": StudySession.Mode(mode).label},
+        {"deck": deck, "mode": mode, "mode_label": StudySession.Mode(mode).label, **extra},
     )
+
+
+def _new_after_reviews(student, mode) -> int:
+    """New cards waiting once a Review session ends: its end box offers them next."""
+    return services.study_summary(student)["new"] if mode == StudySession.Mode.REVIEW else 0
 
 
 @login_required
@@ -154,7 +159,7 @@ def study(request):
     mode = request.GET.get("mode", StudySession.Mode.REVIEW)
     if mode not in (StudySession.Mode.NEW, StudySession.Mode.REVIEW):
         mode = StudySession.Mode.REVIEW
-    return _study_page(request, mode)
+    return _study_page(request, mode, new_next=_new_after_reviews(request.user, mode))
 
 
 @login_required

@@ -82,23 +82,44 @@ def test_label_says_card_for_one(learner, deck):
 def test_page_after_free_cards_shows_one_button_and_the_return_line(client, learner, deck):
     learn(learner, deck, 5)
     page = home(client, learner)
-    assert "hero-main" in page and "5 cards saved, back for review tomorrow" in page
-    assert "is-disabled" not in page
+    assert "today-main" in page and "5 cards saved, back for review tomorrow" in page
+    assert "?mode=review" not in page
 
 
 def test_page_for_a_brand_new_learner(client, learner, deck):
     page = home(client, learner)
-    assert "Start your first cards" in page and NOTHING_YET in page
+    assert "Start your first cards" in page and NOTHING_YET.capitalize() in page
 
 
 def test_page_with_reviews_due_keeps_the_review_button(client, learner, deck):
     learn(learner, deck, 3, due_in=-timedelta(hours=1))
     page = home(client, learner)
-    assert "?mode=review" in page and "hero-main" not in page
+    assert "Start today's cards" in page and "?mode=review" in page and "?mode=new" not in page
+    assert "3 reviews, then" in page
 
 
 def test_page_done_for_today(client, learner, deck):
     learner.new_cards_per_day = 0
     learner.save()
     page = home(client, learner)
-    assert "Done for today" in page and "new cards are paused" in page and "is-disabled" not in page
+    assert "Done for today" in page and "new cards are paused" in page and "?mode=" not in page
+
+
+def test_plan_says_reviews_then_new_cards(learner):
+    assert HomeHero(learner, {"due": 1, "new": 0, "deck_count": 1}).plan == "1 review"
+    assert HomeHero(learner, {"due": 12, "new": 1, "deck_count": 1}).plan == "12 reviews, then 1 new card"
+
+
+def test_plan_names_the_decks_when_there_are_several(learner):
+    summary = {"due": 3, "new": 10, "deck_count": 2}
+    assert HomeHero(learner, summary).plan == "3 reviews, then 10 new cards · from your 2 decks"
+
+
+def test_one_deck_does_not_mention_mixing(client, learner, deck):
+    assert "mixed together" not in home(client, learner)
+
+
+def test_two_decks_say_their_cards_are_mixed(client, learner, deck):
+    DeckEnrollment.objects.create(student=learner, deck=Deck.objects.create(title="Katakana", is_library=True))
+    learn(learner, deck, 2)
+    assert "Learn something new, mixed from your 2 decks." in home(client, learner)

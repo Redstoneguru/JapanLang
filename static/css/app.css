@@ -237,36 +237,103 @@ form.inline { display: inline; margin: 0; }
 .done-box { text-align: center; padding: 2.5rem 1.5rem; }
 .done-box > .big { font-size: 3rem; font-family: var(--serif); }
 
-/* ---------- home: Review / New ---------- */
-.study-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 1rem; justify-content: center; }
-.hero-btn {
-  display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: 1.4rem 1rem;
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
-  color: var(--ink); text-align: center; transition: transform .15s, border-color .15s;
+/* ---------- home: today's study, one bold card ---------- */
+/* Filled vermilion (blue for new cards, plain when done), a big faint kanji behind the text,
+   and one white button (templates/dashboard/_hero_*.html). */
+.today {
+  position: relative; overflow: hidden; margin-bottom: 1.25rem; padding: 1.75rem 2rem;
+  background: var(--accent); color: #fff; border-radius: 18px; box-shadow: var(--shadow);
 }
-a.hero-btn:hover { text-decoration: none; transform: translateY(-2px); }
-.hero-btn.review { border-top: 4px solid var(--accent); }
-.hero-btn.new { border-top: 4px solid var(--easy); }
-a.hero-btn.review:hover { border-color: var(--accent); }
-a.hero-btn.new:hover { border-color: var(--easy); }
-.hero-label { font-weight: 700; font-size: 1.1rem; }
-.hero-count { font-family: var(--serif); font-size: 2.8rem; font-weight: 700; line-height: 1.1; }
-.hero-btn.review .hero-count { color: var(--accent); }
-.hero-btn.new .hero-count { color: var(--easy); }
-.hero-hint { font-size: .85rem; color: var(--ink-soft); }
-.hero-btn.is-disabled { opacity: .6; box-shadow: none; background: var(--paper); cursor: default; }
-.hero-btn.is-disabled .hero-count { color: var(--ink-faint); }
-@media (max-width: 560px) { .study-hero { grid-template-columns: 1fr; } }
-/* nothing due: one wide New button (or a Done panel) with Review as a line under it */
-.study-hero.is-single { grid-template-columns: minmax(0, 616px); }
-.hero-main { padding: 1.9rem 1rem; }
-.hero-main .hero-label { font-size: 1.45rem; color: var(--easy); }
-.hero-review-line { margin: 0; text-align: center; color: var(--ink-soft); font-size: .95rem; }
-.hero-done {
-  display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1.4rem 1rem;
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px; text-align: center;
+.today.is-new { background: var(--easy); }
+.today.is-done { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.today-mark {
+  position: absolute; right: 1.5rem; bottom: -1.6rem; font-family: var(--jp); font-weight: 700;
+  font-size: clamp(6rem, 16vw, 10rem); line-height: 1; color: rgba(255, 255, 255, .16); pointer-events: none;
 }
-.hero-done .btn { margin-top: .5rem; }
+.today.is-done .today-mark { color: var(--line); }
+.today-body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; max-width: 520px; }
+.today-title { margin: 0; display: flex; align-items: center; gap: .6rem; font-size: 1.6rem; font-weight: 700; }
+.today-count {
+  padding: .05rem .6rem; border-radius: 999px; font-size: 1rem; background: #fff; color: var(--accent);
+}
+.today.is-new .today-count { color: var(--easy); }
+.today-purpose { margin: 0; font-size: 1.02rem; opacity: .95; }
+.today-main {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 1rem;
+  width: 100%; max-width: 320px; margin-top: .4rem; padding: .85rem 1.1rem; border-radius: 10px;
+  background: #fff; color: var(--ink); font-weight: 700; font-size: 1.1rem;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .18);
+}
+.today-main:hover { text-decoration: none; transform: translateY(-1px); }
+.today-main span { font-size: 1.4rem; line-height: 1; color: var(--ink-soft); }
+.today.is-done .today-main { background: var(--accent); color: #fff; box-shadow: none; }
+.today.is-done .today-main span { color: #fff; }
+.today-note, .today-streak { margin: 0; font-size: .9rem; opacity: .9; }
+@media (max-width: 560px) {
+  .today { padding: 1.4rem 1.25rem; }
+  .today-title { font-size: 1.35rem; }
+  .today-main { max-width: none; }
+  .today-mark { top: -.4rem; bottom: auto; right: .75rem; font-size: 5rem; }  /* beside the title, clear of the button */
+}
+
+/* home: the tiles under the card, three across on desktop */
+.home-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; align-items: start; }
+.home-tiles .home-tile { margin: 0; }  /* not the usual gap between sections */
+.home-tile h2 { margin: 0 0 .6rem; font-size: 1.1rem; }
+.home-tile .row h2 { margin: 0; }
+.home-tile p { margin: 0 0 .5rem; }
+.tile-lead { font-weight: 600; }
+/* Coming up: reviews due on each of the next 7 days (flashcards/review_forecast.py) */
+.forecast { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; margin: .6rem 0 .8rem; }
+.fc-col { display: flex; flex-direction: column; align-items: center; gap: .25rem; min-width: 0; }
+.fc-n { height: 1rem; font-size: .78rem; font-weight: 600; color: var(--ink-soft); }
+.fc-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 70px; border-bottom: 1px solid var(--line); }
+.fc-bar { width: 100%; max-width: 26px; min-height: 3px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
+.fc-bar.is-empty { min-height: 0; }
+.fc-day { font-size: .75rem; color: var(--ink-faint); }
+
+/* My progress: the days-studied grid */
+.activity-panel { margin-bottom: 1.25rem; }
+.activity-panel h2 { margin: 0 0 .9rem; }
+.activity { max-width: 720px; }
+/* the activity grid: 26 weeks (16 on phones), a column a week, darker for more reviews.
+   Column 1 holds the weekday labels, row 1 the month labels (templates/dashboard/_activity_grid.html). */
+.activity-grid {
+  display: grid; grid-template-rows: auto repeat(7, auto); grid-auto-flow: column;
+  grid-template-columns: auto; grid-auto-columns: minmax(0, 1fr); gap: 3px;
+}
+.activity-grid .day { aspect-ratio: 1; border-radius: 3px; }
+.activity .day { background: var(--line); }
+.activity .s1 { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
+.activity .s2 { background: color-mix(in srgb, var(--accent) 50%, var(--card)); }
+.activity .s3 { background: color-mix(in srgb, var(--accent) 75%, var(--card)); }
+.activity .s4 { background: var(--accent); }
+.activity-grid .is-today { outline: 2px solid var(--ink-soft); outline-offset: 1px; }
+.activity-grid .is-future { visibility: hidden; }
+.activity-grid .grid-month, .activity-grid .wd { font-size: .7rem; line-height: 1; color: var(--ink-faint); white-space: nowrap; }
+.activity-grid .grid-month { height: .9rem; text-align: left; }
+.activity-grid .wd { display: flex; align-items: center; padding-right: .35rem; }
+.activity-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; margin-top: .7rem; }
+.activity-caption { margin: 0; font-size: .9rem; color: var(--ink-soft); text-align: left; }
+.activity-legend { display: inline-flex; align-items: center; gap: 3px; font-size: .75rem; color: var(--ink-faint); }
+.activity-legend .day { width: 11px; height: 11px; border-radius: 2px; }
+@media (max-width: 719px) {
+  /* Phones: the last 16 weeks. Skip the 8 label cells, then hide 10 weeks of 8 cells (label + 7 days). */
+  .activity-grid > :nth-child(n+9):nth-child(-n+88) { display: none; }
+  .activity-foot { justify-content: center; }
+  .activity-caption { text-align: center; }
+}
+
+/* home: My decks inside its tile: name and count on one line, the progress bar underneath */
+.deck-rows { list-style: none; margin: .5rem -.5rem 0; padding: 0; }
+.deck-rows a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem;
+  align-items: center; padding: .55rem .5rem; border-radius: 8px; color: var(--ink);
+}
+.deck-rows a:hover { background: var(--paper); text-decoration: none; }
+.deck-row-title { font-weight: 600; }
+.deck-rows .bar { grid-column: 1 / -1; }
+.deck-rows .bar > span { background: var(--good); }
 
 /* deck tiles with add/remove */
 .deck-tile { position: relative; padding: 0; }
@@ -275,8 +342,6 @@ a.hero-btn.new:hover { border-color: var(--easy); }
 .deck-tile:hover { border-color: var(--accent); }
 .deck-tile .tile-action { position: absolute; top: .75rem; right: .8rem; margin: 0; }
 .small-text { font-size: .82rem; }
-.add-tile { align-items: center; justify-content: center; border-style: dashed; color: var(--ink-soft); min-height: 120px; }
-.add-tile .plus { font-size: 1.8rem; line-height: 1; color: var(--accent); }
 
 /* ---------- study mode picker ---------- */
 .study-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
