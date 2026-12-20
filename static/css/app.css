@@ -787,7 +787,6 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 .slot-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .slot-week-title { margin: 0; font-size: 1.35rem; text-align: center; }
 .slot-nav .btn:disabled { opacity: .4; cursor: default; }
-.slot-help { text-align: center; margin: .4rem 0 1.1rem; }
 .slot-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; }
 .slot-day { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
 .slot-day-head {

@@ -331,7 +331,7 @@ def test_booking_page_has_the_time_picker(hours, student):
 def test_trial_page_has_the_time_picker_with_a_soonest_time_button(hours):
     page = Client().get("/book/").content.decode()
     assert "data-slot-picker" in page and "data-soonest" in page and "kind=trial" in page
-    assert "last 15 minutes" in page and "dist/calendar" not in page
+    assert "15 minutes · your time zone" in page and "dist/calendar" not in page
 
 
 def test_student_changes_and_cancels(hours, student, mailoutbox):

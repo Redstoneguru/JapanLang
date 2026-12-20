@@ -48,7 +48,7 @@ def signed_in(user) -> Client:
 
 def test_changing_a_trial_offers_trial_times(aiko, trial):
     page = signed_in(aiko).get(f"/lessons/{trial.pk}/change/").content.decode()
-    assert 'data-minutes="15"' in page and "kind=trial" in page and "last 15 minutes" in page
+    assert 'data-minutes="15"' in page and "kind=trial" in page and "15 minutes · your time zone" in page
 
 
 def test_changing_a_lesson_still_offers_lesson_times(aiko):
