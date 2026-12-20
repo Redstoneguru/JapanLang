@@ -3,6 +3,7 @@ from django.db.models import Q
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -73,7 +74,20 @@ def _get_visible(request, pk):
 @login_required
 def deck_detail(request, pk):
     deck = _get_visible(request, pk)
-    return render(request, "flashcards/deck_detail.html", _deck_context(request.user, deck))
+    return render(request, "flashcards/deck_detail.html", {**_deck_context(request.user, deck), "back": _back_link(request)})
+
+
+def _back_link(request) -> dict:
+    """Back to the home page when the deck was opened from it (?from=home), else to Decks.
+    `query` carries that on through Extra practice and back to the deck."""
+    query = _from_home(request)
+    if query:
+        return {"label": "Home", "url": reverse("home"), "query": query}
+    return {"label": "Decks", "url": reverse("deck_list"), "query": ""}
+
+
+def _from_home(request) -> str:
+    return "?from=home" if request.GET.get("from") == "home" else ""
 
 
 def _deck_context(user, deck) -> dict:
@@ -164,4 +178,4 @@ def study(request):
 
 @login_required
 def deck_practice(request, pk):
-    return _study_page(request, StudySession.Mode.PRACTICE, _get_visible(request, pk))
+    return _study_page(request, StudySession.Mode.PRACTICE, _get_visible(request, pk), deck_query=_from_home(request))

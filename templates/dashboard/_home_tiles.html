@@ -17,7 +17,7 @@
     <div class="row"><h2>My decks</h2><span class="spacer"></span><a href="{% url 'deck_list' %}">Add or remove →</a></div>
     <ul class="deck-rows">
       {% for item in decks %}
-        <li><a href="{% url 'deck_detail' item.deck.pk %}">
+        <li><a href="{% url 'deck_detail' item.deck.pk %}?from=home">
           <span class="deck-row-title">{{ item.deck.title }}</span>
           <span class="faint">{{ item.learned }}/{{ item.total }}</span>
           <span class="bar" aria-hidden="true"><span style="width:{% widthratio item.learned item.total 100 %}%"></span></span>

@@ -1,8 +1,8 @@
 {% comment %}The study session's card, buttons, progress and end-of-session box (static/js/study.js).
-Optional: deck, quit_url, label, new_next (new cards to offer when a Review session ends), trial (the free trial on /start/study/: no "back" links).{% endcomment %}
+Optional: deck, deck_query ("?from=home" to keep the deck page's way back home), quit_url, label, new_next (new cards to offer when a Review session ends), trial (the free trial on /start/study/: no "back" links).{% endcomment %}
 <div class="study-wrap">
   <div class="study-top">
-    <a class="btn ghost small" href="{% if quit_url %}{{ quit_url }}{% elif deck %}{% url 'deck_detail' deck.pk %}{% else %}{% url 'home' %}{% endif %}" id="quit">✕ End</a>
+    <a class="btn ghost small" href="{% if quit_url %}{{ quit_url }}{% elif deck %}{% url 'deck_detail' deck.pk %}{{ deck_query }}{% else %}{% url 'home' %}{% endif %}" id="quit">✕ End</a>
     <div class="progress"><span id="bar"></span></div>
     <span class="faint" id="counter">…</span>
   </div>
@@ -54,7 +54,7 @@ Optional: deck, quit_url, label, new_next (new cards to offer when a Review sess
       <div class="row" style="justify-content:center">
         {% if new_next %}<a class="btn primary" href="{% url 'study' %}?mode=new">Keep going: learn {{ new_next }} new card{{ new_next|pluralize }} →</a>{% endif %}
         <a class="btn{% if not new_next %} primary{% endif %}" href="{% url 'home' %}">Back to home</a>
-        {% if deck %}<a class="btn" href="{% url 'deck_detail' deck.pk %}">Back to deck</a>{% endif %}
+        {% if deck %}<a class="btn" href="{% url 'deck_detail' deck.pk %}{{ deck_query }}">Back to deck</a>{% endif %}
       </div>
     {% endif %}
   </div>

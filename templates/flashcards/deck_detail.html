@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ deck.title }}{% endblock %}
 {% block content %}
-<p class="faint"><a href="{% url 'deck_list' %}">← Decks</a></p>
+<p class="faint"><a href="{{ back.url }}">← {{ back.label }}</a></p>
 <div class="page-head">
   <div>
     <div class="row" style="gap:.4rem;margin-bottom:.4rem">
@@ -31,7 +31,7 @@
           <span class="btn" aria-disabled="true" style="opacity:.55;cursor:not-allowed" title="Finish your reviews first">🔒 Extra practice</span>
           <span class="faint">Finish your {{ due_everywhere }} due review{{ due_everywhere|pluralize }} first.</span>
         {% elif progress.learned %}
-          <a class="btn primary" href="{% url 'deck_practice' deck.pk %}">Extra practice ({{ progress.learned }} learned)</a>
+          <a class="btn primary" href="{% url 'deck_practice' deck.pk %}{{ back.query }}">Extra practice ({{ progress.learned }} learned)</a>
         {% else %}
           <span class="btn" aria-disabled="true" style="opacity:.55;cursor:not-allowed">Extra practice</span>
           <span class="faint">No learned cards in this deck yet.</span>
