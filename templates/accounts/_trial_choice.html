@@ -1,0 +1,10 @@
+{# After a set of free cards: save now, or keep going (the empty #trial-later form counts the tap; #}
+{# static/js/trial_source.js opens the next set). Shown while more sets are left (.if-more, app.css). #}
+{# The set line is filled in by static/js/trial_page.js. #}
+{% if more_cards %}
+<div class="trial-choice if-more">
+  <button type="button" class="btn primary big full" data-open-signup><span>Save my <span data-trial-cards>cards</span></span></button>
+  <button type="submit" form="trial-later" class="btn big full" data-trial-later>Keep going: {{ trial_size }} more cards</button>
+  <p class="faint trial-set" data-trial-set>Save any time</p>
+</div>
+{% endif %}

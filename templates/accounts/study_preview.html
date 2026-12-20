@@ -15,16 +15,24 @@
 <dialog class="modal" data-signup-dialog data-trial-size="{{ trial_size }}" open tabindex="-1" aria-labelledby="signup-title"{% if form.errors %} data-has-errors{% endif %}>
   <div class="modal-body">
     <div class="modal-head">
+      {# Two steps after a set (static/js/trial_page.js sets data-step): the choice, then the form. #}
       <h2 id="signup-title">
-        <span class="when-finished">Your <span data-trial-cards>cards</span> aren't saved yet</span>
-        <span class="when-not-finished">Create your free account</span>
+        <span class="step-choice">Nice work!</span>
+        <span class="step-form when-finished">
+          <span class="if-more">Save your <span data-trial-cards>cards</span></span>
+          <span class="if-last">Your <span data-trial-cards>cards</span> aren't saved yet</span>
+        </span>
+        <span class="step-form when-not-finished">Create your free account</span>
       </h2>
       <button type="button" class="modal-close" data-close aria-label="Close">×</button>
     </div>
-    <p class="when-finished muted">Close this tab and they're gone. Save them for free and they'll come back tomorrow, just before you'd forget them.</p>
     {% include "accounts/_first_word.html" %}
-    <p class="when-not-finished muted">Your account saves your progress, so each card comes back just before you'd forget it. No credit card.</p>
-    {% include "accounts/_signup_form.html" with trial=True %}
+    <div class="step-choice">{% include "accounts/_trial_choice.html" %}</div>
+    <div class="step-form">
+      <p class="when-finished muted"><span class="if-more">Free. They'll come back just before you'd forget them.</span><span class="if-last">Close this tab and they're gone.</span></p>
+      <p class="when-not-finished muted">Free. Each card comes back just before you'd forget it.</p>
+      {% include "accounts/_signup_form.html" with trial=True %}
+    </div>
   </div>
 </dialog>
 {% endblock %}
@@ -32,10 +40,10 @@
 {% if trial_cards %}
 <script src="{% static 'js/trial_rule.js' %}?v=2"></script>
 <script nonce="{{ csp_nonce }}">window.TRIAL = { size: {{ trial_size }}, maxSets: {{ max_sets }} };</script>
-<script src="{% static 'js/trial_source.js' %}?v=4"></script>
+<script src="{% static 'js/trial_source.js' %}?v=5"></script>
 <script nonce="{{ csp_nonce }}">window.STUDY = { deckId: null, mode: "new", source: window.trialSource };</script>
 <script src="{% static 'js/first_word.js' %}?v=2"></script>
-<script src="{% static 'js/trial_page.js' %}?v=8"></script>
+<script src="{% static 'js/trial_page.js' %}?v=9"></script>
 <script src="{% static 'js/retry.js' %}"></script>
 <script src="{% static 'js/study_prefs.js' %}"></script>
 <script src="{% static 'js/study.js' %}?v=10"></script>

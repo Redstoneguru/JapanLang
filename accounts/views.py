@@ -246,7 +246,7 @@ def _trial(request) -> dict:
 
 @require_POST
 def trial_more(request):
-    """"Later" in the trial's sign-up pop-up. The tab opens the next set itself
+    """"Keep going" after a set of trial cards. The tab opens the next set itself
     (static/js/trial_source.js); this only counts the tap."""
     FunnelCount.add(FunnelCount.Event.TRIAL_MORE_CARDS)
     return redirect("study_preview")

@@ -1,6 +1,6 @@
 """The free trial on /start/study/: a visitor's first few cards, studied before they
 have an account. The page gets a deck's first MAX_SETS sets of TRIAL_SIZE cards; the tab
-studies one set, and "Later" in the sign-up pop-up opens the next (static/js/trial_source.js
+studies one set, and "Keep going" after a set opens the next (static/js/trial_source.js
 counts them, per tab). The browser keeps their answers and sends
 them with the sign-up form; here they're checked and recorded as the new account's
 first reviews, as if they'd studied logged in (learned cards are due tomorrow).

@@ -36,12 +36,14 @@ Optional: deck, quit_url, label, new_next (new cards to offer when a Review sess
   <div class="panel done-box{% if trial %} trial-done{% endif %}" id="done" hidden>
     <div class="big">お疲れ様！</div>
     {% if trial %}
-      {# Sign-up first: what they'd lose, then the one action; the word and results come after. #}
-      <h2 class="trial-unsaved">Your <span data-trial-cards>cards</span> aren't saved yet</h2>
-      <p class="muted">Close this tab and they're gone. Save them for free and they'll come back tomorrow, just before you'd forget them.</p>
+      {# The same choice as the pop-up: save or keep going; after the last set, saving is the only way on. #}
+      <div class="if-last">
+        <h2 class="trial-unsaved">Your <span data-trial-cards>cards</span> aren't saved yet</h2>
+        <p class="muted">Close this tab and they're gone.</p>
+      </div>
       <div class="trial-save">
-        <button type="button" class="btn primary big full" data-open-signup><span>Save my <span data-trial-cards>cards</span></span></button>
-        {% include "accounts/_trial_later.html" %}
+        {% include "accounts/_trial_choice.html" %}
+        <button type="button" class="btn primary big full if-last" data-open-signup><span>Save my <span data-trial-cards>cards</span></span></button>
       </div>
       {% include "accounts/_first_word.html" %}
       <div class="stats" id="summary"></div>

@@ -52,14 +52,15 @@ def test_the_page_hands_out_every_set_and_offers_more(client, big_deck):
     page = start(client, big_deck)
     assert len(page.context["trial_cards"]) == TRIAL_SIZE * MAX_SETS and page.context["more_cards"]
     html = page.content.decode()
-    assert f"Later: {TRIAL_SIZE} more cards first" in html and "data-trial-not-now hidden" in html
+    assert f"Keep going: {TRIAL_SIZE} more cards" in html and 'form="trial-later"' in html
+    assert "data-show-choice" in html and "data-trial-set" in html
     assert f"window.TRIAL = {{ size: {TRIAL_SIZE}, maxSets: {MAX_SETS} }}" in html
 
 
 def test_a_small_deck_offers_no_more(client):
     page = start(client, deck_of(TRIAL_SIZE))
     assert not page.context["more_cards"] and "Not now" in page.content.decode()
-    assert "data-trial-later" not in page.content.decode()
+    assert "data-trial-later" not in page.content.decode() and "data-show-choice" not in page.content.decode()
 
 
 def test_nothing_kept_on_the_server_changes_what_a_new_trial_gets(client, big_deck):
@@ -99,8 +100,10 @@ def test_signing_up_after_the_first_set_is_not_counted_as_more(client, big_deck,
 # ---------- the pop-up ----------
 def test_the_popup_gives_the_reason_and_the_words(client, big_deck):
     page = start(client, big_deck).content.decode()
-    assert "aren't saved yet" in page and "Close this tab and they're gone." in page and "come back tomorrow" in page
-    assert page.count("data-trial-cards") == 4  # pop-up title and button, end-screen heading and button
+    assert "aren't saved yet" in page and "Close this tab and they're gone." in page
+    assert "come back just before you'd forget them" in page
+    # pop-up: both titles, the choice and the form's button; end screen: heading, choice, last-set button
+    assert page.count("data-trial-cards") == 7
     assert 'id="first-words"' in page and "data-first-word" in page and "js/first_word.js" in page
 
 
@@ -112,3 +115,18 @@ def test_a_full_free_trial_leaves_sign_up_day_its_new_cards(client, mailoutbox):
     page = " ".join(home.content.decode().split())
     limit = User.objects.get(email="mia@example.com").new_cards_per_day
     assert f"Learn {limit} new cards" in page
+
+
+def test_the_popup_starts_with_the_choice_then_the_form(client, big_deck):
+    page = start(client, big_deck).content.decode()
+    popup = page[page.index("data-signup-dialog"):page.index("</dialog>")]
+    assert popup.index("Nice work!") < popup.index("data-open-signup") < popup.index("data-trial-later")
+    assert popup.index('<div class="step-choice">') < popup.index('<div class="step-form">') < popup.index("<form")
+
+
+def test_the_lost_cards_warning_is_only_for_the_last_set(client, big_deck):
+    page = start(client, big_deck).content.decode()
+    assert page.count("Close this tab and they're gone.") == 2
+    assert '<span class="if-last">Close this tab and they\'re gone.</span>' in page  # the pop-up
+    end_screen = page[page.index('id="done"'):]
+    assert end_screen.index('<div class="if-last">') < end_screen.index("Close this tab")

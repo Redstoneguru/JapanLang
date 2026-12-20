@@ -210,7 +210,7 @@ def test_the_sign_up_popup_shows_no_deck_information(client, katakana):
 def test_the_finished_message_is_one_line(client, katakana):
     pick(client, katakana)
     page = trial_page(client).content.decode()
-    assert '<span class="when-finished">Your <span data-trial-cards>cards</span> aren\'t saved yet</span>' in page
+    assert '<span class="if-last">Your <span data-trial-cards>cards</span> aren\'t saved yet</span>' in page
     assert "trial-result" not in page and "data-first-try" not in page and "data-learned" not in page
 
 

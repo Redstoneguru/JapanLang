@@ -8,7 +8,7 @@
 // new cards.
 //
 // Sets: the server sends a deck's first few sets of cards; the tab studies as many sets
-// as it has opened (one to start; "Later" in the sign-up pop-up opens the next, up to
+// as it has opened (one to start; "Keep going" after a set opens the next, up to
 // TRIAL.maxSets). The count lives in the tab, so a new tab always starts with one set.
 // A kept trial grows only with cards from its own deck. The server accepts answers for
 // every card it has handed out (trial_cards.py).
@@ -58,6 +58,13 @@ window.trialSource = (function () {
     if (label) label.textContent = [...new Set(cards.map((c) => c.deck_title))].join(", ");
   }
 
+  // Which set this is, of how many the tab can open (fewer for a small deck).
+  function position() {
+    const set = Math.ceil(cards.length / SET_SIZE);
+    const available = Math.min(MAX_SETS, Math.ceil((base.length + newer.length) / SET_SIZE));
+    return { set, of: Math.max(set, available) };
+  }
+
   store(CARDS_KEY, cards);
   if (locked) showDeckName();
 
@@ -80,7 +87,8 @@ window.trialSource = (function () {
     answers: () => answers.slice(),
     summary: () => trialRule.summary(answers), // the whole trial, every set, for the results
     cards: () => cards.slice(),
-    more: () => moreOnOffer, // can "Later" open another set?
+    more: () => moreOnOffer, // can "Keep going" open another set?
+    position, // { set, of }: "Set 1 of 4"
     openNextSet: () => store(SETS_KEY, sets + 1),
     fresh: () => fresh.slice(), // the cards this visit started with: the newest set
     locked,

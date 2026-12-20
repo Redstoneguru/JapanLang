@@ -1,11 +1,6 @@
-{# "Later" on the free trial: the tab opens its next set of cards (static/js/trial_source.js); #}
-{# the empty #trial-later form on the page only counts the tap, so the button can sit inside the sign-up form. #}
-{# The page script shows Later while the tab can open another set, and in the pop-up "Not now" once it can't. #}
-{% if more_cards %}
-  <p class="trial-later{% if in_popup %} when-finished{% endif %}">
-    <button type="submit" form="trial-later" class="btn{% if in_popup %} big full{% endif %}" data-trial-later>Later: {{ trial_size }} more cards first</button>
-    {% if in_popup %}<button type="button" class="btn big full" data-close data-trial-not-now hidden>Not now</button>{% endif %}
-  </p>
-{% elif in_popup %}
-  <p class="trial-later when-finished"><button type="button" class="btn big full" data-close>Not now</button></p>
-{% endif %}
+{# Under the sign-up form in the trial pop-up: back to the choice while more free sets are left, #}
+{# "Not now" after the last one (.if-more / .if-last, app.css). #}
+<p class="trial-later when-finished">
+  {% if more_cards %}<button type="button" class="btn big full if-more" data-show-choice>Back</button>{% endif %}
+  <button type="button" class="btn big full if-last" data-close>Not now</button>
+</p>
