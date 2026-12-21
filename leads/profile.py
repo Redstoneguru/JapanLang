@@ -31,10 +31,16 @@ class TutorProfile:
     bio: str
     photo: str = ""  # a path under static/, e.g. "img/tutor.jpg"; empty shows 先生 in a circle
     video_url: str = ""  # an embed link, e.g. "https://www.youtube.com/embed/<id>"; empty hides it
-    credentials: tuple[str, ...] = ()
+    credentials: tuple[str, ...] = ()  # short facts shown under your name, e.g. "🎌 6 years in Japan"
+    hook: str = ""  # one line in your own voice; on the home page it and `points` stand in for the bio
+    points: tuple[str, ...] = ()  # two or three short lines on how you help
     testimonials: tuple[Testimonial, ...] = ()
     plans: tuple[Plan, ...] = field(default=())
     is_sample: bool = False
+
+    @property
+    def first_name(self) -> str:
+        return self.name.split()[0] if self.name.strip() else ""
 
     @property
     def featured_testimonial(self) -> Testimonial | None:
@@ -56,7 +62,13 @@ TUTOR = TutorProfile(
         "actually want to read and say."
     ),
     photo="img/tutor.jpg",
-    credentials=("JLPT N1", "6 years in Japan", "300+ lessons taught"),
+    credentials=("🎌 6 years in Japan", "📜 JLPT N1", "💬 300+ lessons taught"),
+    hook="I learned Japanese the way you want to: one manga volume at a time.",
+    points=(
+        "From reading with a dictionary to understanding the page",
+        "Saying it out loud, not just reading it",
+        "One-to-one, online, built around what you want to read",
+    ),
     testimonials=(
         Testimonial(
             "Three months in, I read a whole chapter of Yotsuba without the dictionary. "

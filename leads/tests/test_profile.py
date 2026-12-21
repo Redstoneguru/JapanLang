@@ -28,3 +28,13 @@ def test_the_shipped_profile_is_marked_as_sample_and_complete():
 
 def test_plans_are_not_featured_unless_asked():
     assert not Plan("Single", "$30", "per lesson", ()).featured
+
+
+def test_first_name_is_the_first_word_of_the_name():
+    named = TutorProfile(name="Justin Smith", headline="Tutor", bio="Hello")
+    blank = TutorProfile(name=" ", headline="Tutor", bio="Hello")
+    assert named.first_name == "Justin" and blank.first_name == ""
+
+
+def test_the_shipped_profile_has_a_hook_and_short_points():
+    assert TUTOR.hook and 2 <= len(TUTOR.points) <= 3

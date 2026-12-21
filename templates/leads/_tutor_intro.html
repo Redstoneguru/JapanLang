@@ -1,29 +1,32 @@
-{% comment %}You: photo, a few lines and (on the home page) credentials and an intro video. Edit in leads/profile.py.
-Optional: compact (photo, name and bio only).
-Two parts, so phones can show them as two cards: the top (photo, name, headline) fits under the home page hero,
-the rest (bio, credentials, video) follows. Wider screens lay both out as one card.{% endcomment %}
+{% comment %}You: photo, name, headline and (on the home page) your proof, a short hook and points, a booking link
+and an intro video. Edit in leads/profile.py. Optional: compact (photo, name, headline and bio only).
+One card on every screen: photo beside the text on wider screens, centred above it on phones.{% endcomment %}
 {% load static %}
 <div class="tutor-intro panel{% if not compact %} full{% endif %}">
-  <div class="tutor-top">
-    {% if tutor.photo %}<img class="tutor-photo" src="{% static tutor.photo %}" alt="{{ tutor.name }}">
-    {% else %}<div class="tutor-photo" aria-hidden="true">先生</div>{% endif %}
-    <div class="tutor-name">
-      <h2>Hi, I'm {{ tutor.name }}</h2>
-      <p class="tutor-headline">{{ tutor.headline }}</p>
-    </div>
-  </div>
-  <div class="tutor-more">
-    <p class="muted">{{ tutor.bio }}</p>
-    {% if tutor.credentials and not compact %}
-    <ul class="credentials">{% for item in tutor.credentials %}<li class="tag">{{ item }}</li>{% endfor %}</ul>
+  {% if tutor.photo %}<img class="tutor-photo" src="{% static tutor.photo %}" alt="{{ tutor.name }}">
+  {% else %}<div class="tutor-photo" aria-hidden="true">先生</div>{% endif %}
+  <div class="tutor-body">
+    <h2>Hi, I'm {{ tutor.name }}</h2>
+    <p class="tutor-headline">{{ tutor.headline }}</p>
+    {% if not compact and tutor.credentials %}
+    <ul class="credentials">{% for item in tutor.credentials %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if not compact and tutor.hook %}
+    <p class="tutor-hook">{{ tutor.hook }}</p>
+    {% if tutor.points %}<ul class="tutor-points">{% for point in tutor.points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+    {% else %}
+    <p class="muted tutor-bio">{{ tutor.bio }}</p>
     {% endif %}
     {% if not compact %}
-      {% if tutor.video_url %}
-      <div class="tutor-video"><iframe src="{{ tutor.video_url }}" title="Intro video from {{ tutor.name }}" allowfullscreen loading="lazy"></iframe></div>
-      {% elif tutor.is_sample %}
-      <div class="tutor-video placeholder"><span>▶</span><span>Your 20–30 second intro video goes here.<br>Say hi, who you help and what a lesson feels like.</span></div>
-      {% endif %}
+    <a class="tutor-book" href="{% url 'trial_book' %}?from={{ from|default:"Home page"|urlencode }}">Book a free lesson with {{ tutor.first_name }} →</a>
     {% endif %}
-    {% include "leads/_sample_note.html" with what="photo and bio" %}
   </div>
+  {% if not compact %}
+    {% if tutor.video_url %}
+    <div class="tutor-video"><iframe src="{{ tutor.video_url }}" title="Intro video from {{ tutor.name }}" allowfullscreen loading="lazy"></iframe></div>
+    {% elif tutor.is_sample %}
+    <div class="tutor-video placeholder"><span>▶</span><span>Your 30–90 second intro video goes here.<br>Say hi, who you help and what a lesson feels like.</span></div>
+    {% endif %}
+  {% endif %}
+  {% include "leads/_sample_note.html" with what="photo and bio" %}
 </div>

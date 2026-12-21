@@ -90,10 +90,31 @@ def test_the_hero_has_short_phone_copy_and_no_just_browsing_note(client):
     assert 'No payment, no account needed. <a href="#guides">Take a free guide</a>.' in page
 
 
-def test_the_tutor_intro_splits_name_from_bio_for_phones(client):
-    page = home(client)
-    top, more = page.index('class="tutor-top"'), page.index('class="tutor-more"')
-    assert top < page.index(f"Hi, I'm {TUTOR.name}") < more < page.index(TUTOR.bio[:30])
+def tutor_card(page: str) -> str:
+    card = page[page.index('class="tutor-intro'):]
+    return card[:card.index('class="sample-note') if "sample-note" in card else len(card)]
+
+
+def test_the_tutor_intro_is_one_card_led_by_name_then_proof(client):
+    card = tutor_card(home(client))
+    assert "tutor-top" not in card and "tutor-more" not in card
+    order = [card.index(mark) for mark in (f"Hi, I'm {TUTOR.name}", TUTOR.credentials[0], TUTOR.hook, TUTOR.points[0])]
+    assert order == sorted(order)
+
+
+def test_the_home_intro_swaps_the_long_bio_for_hook_and_points(client):
+    card = tutor_card(home(client))
+    assert TUTOR.bio[:30] not in card and card.count('<li>') >= len(TUTOR.points)
+
+
+def test_the_tutor_intro_links_to_a_free_lesson_by_first_name(client):
+    card = tutor_card(home(client))
+    assert f"Book a free lesson with {TUTOR.first_name}" in card and "?from=Home%20page" in card
+
+
+def test_a_profile_without_a_hook_shows_its_bio(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, hook="", points=()))
+    assert TUTOR.bio[:30] in tutor_card(home(client))
 
 
 def test_page_ends_on_one_bold_trial_band(client):
