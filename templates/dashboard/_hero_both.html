@@ -3,7 +3,9 @@
   <span class="today-mark" lang="ja" aria-hidden="true">復習</span>
   <div class="today-body">
     {# Two counts, not one total: reviews (vermilion, like this card) and new cards (blue, like their session). #}
-    <p class="today-title">Today's cards <span class="today-count">{{ summary.due }} review{{ summary.due|pluralize }}</span>{% if summary.new %}<span class="today-count is-new-count">{{ summary.new }} new</span>{% endif %}</p>
+    {# The counts get their own line: beside the title, the second one wrapped alone on phones. #}
+    <p class="today-title">Today's cards</p>
+    <p class="today-counts"><span class="today-count">{{ summary.due }} review{{ summary.due|pluralize }}</span>{% if summary.new %}<span class="today-count is-new-count">{{ summary.new }} new</span>{% endif %}</p>
     <p class="today-purpose">{{ hero.plan }}</p>
     <a class="today-main" href="{% url 'study' %}?mode=review">Start today's cards <span aria-hidden="true">›</span></a>
     {% if not summary.new %}<p class="today-note">New cards: {% include "dashboard/_new_empty_reason.html" %}</p>{% endif %}

@@ -69,3 +69,14 @@ def test_coming_up_does_not_repeat_the_reviews_due_now(client, student, deck):
                              due_at=timezone.now() - timedelta(hours=1))
     page = home(client, student)
     assert "Nothing else coming up yet" in page and "waiting now" not in page and 'class="forecast"' not in page
+
+
+def test_many_decks_show_five_and_a_link_to_all(client, student):
+    for n in range(7):
+        DeckEnrollment.objects.create(student=student, deck=Deck.objects.create(title=f"Deck {n}", is_library=True))
+    page = home(client, student)
+    assert page.count('?from=home">') == 5 and "See all 7 decks →" in page
+
+
+def test_a_few_decks_have_no_see_all_link(client, student, deck):
+    assert "See all" not in home(client, student)

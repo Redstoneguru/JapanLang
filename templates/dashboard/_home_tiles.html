@@ -12,11 +12,11 @@
     <p class="muted">Each card comes back just before you'd forget it. The app plans this, so you don't have to.</p>
   </section>
   {% endif %}
-  {% if decks %}
+  {% if decks.total %}
   <section class="panel home-tile">
     <div class="row"><h2>My decks</h2><span class="spacer"></span><a href="{% url 'deck_list' %}">Add or remove →</a></div>
     <ul class="deck-rows">
-      {% for item in decks %}
+      {% for item in decks.shown %}
         <li><a href="{% url 'deck_detail' item.deck.pk %}?from=home">
           <span class="deck-row-title">{{ item.deck.title }}</span>
           <span class="faint">{{ item.learned }}/{{ item.total }}</span>
@@ -24,6 +24,7 @@
         </a></li>
       {% endfor %}
     </ul>
+    {% if decks.hidden %}<a class="deck-rows-more" href="{% url 'deck_list' %}">See all {{ decks.total }} decks →</a>{% endif %}
   </section>
   {% endif %}
   {% if not user.is_learner %}

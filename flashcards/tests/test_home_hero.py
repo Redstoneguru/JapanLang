@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from flashcards.home_hero import BOTH, DONE, NEW_ONLY, HomeHero
@@ -131,3 +132,10 @@ def test_two_decks_say_their_cards_are_mixed(client, learner, deck):
     DeckEnrollment.objects.create(student=learner, deck=Deck.objects.create(title="Katakana", is_library=True))
     learn(learner, deck, 2)
     assert "Learn something new, mixed from your 2 decks." in home(client, learner)
+
+
+def test_both_counts_sit_together_on_their_own_line_under_the_title():
+    html = render_to_string("dashboard/_hero_both.html", {"summary": {"due": 16, "new": 10}, "hero": {"plan": "x"}})
+    title, counts = html.split('<p class="today-title">')[1].split("</p>", 1)
+    assert title == "Today's cards" and counts.lstrip().startswith('<p class="today-counts">')
+    assert '<span class="today-count">16 reviews</span><span class="today-count is-new-count">10 new</span>' in counts

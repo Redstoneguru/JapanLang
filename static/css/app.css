@@ -384,7 +384,7 @@ form.inline { display: inline; margin: 0; }
   padding: .05rem .6rem; border-radius: 999px; font-size: 1rem; background: #fff; color: var(--accent);
 }
 .today.is-new .today-count, .today-count.is-new-count { color: var(--easy); }
-.today-count + .today-count { margin-left: -.25rem; }
+.today-counts { margin: -.2rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; font-weight: 700; }  /* under the title */
 .today-purpose { margin: 0; font-size: 1.02rem; opacity: .95; }
 .today-main {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 1rem;
@@ -462,6 +462,7 @@ form.inline { display: inline; margin: 0; }
 .deck-row-title { font-weight: 600; }
 .deck-rows .bar { grid-column: 1 / -1; }
 .deck-rows .bar > span { background: var(--good); }
+.deck-rows-more { display: inline-block; margin-top: .5rem; }  /* the rest, past the first few */
 
 /* deck tiles with add/remove */
 .deck-tile { position: relative; padding: 0; }
