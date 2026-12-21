@@ -2,8 +2,8 @@
 
 BRAND = {
     "name": "JapanLang",
-    "tutor": "Your Name",
-    "handle": "@yourhandle",
-    "site": "yoursite.com",
-    "book_url": "yoursite.com/book",
+    "tutor": "Justin",
+    "handle": "@japanlang_official",
+    "site": "japanlang.com",
+    "book_url": "japanlang.com/book/",
 }
