@@ -1,5 +1,3 @@
-Shouldn't have to scroll the screen at all in flashcard mode on the smartphone
-
 Was confused when the same card showed up twice in New mode
 Was also confused why the same card came up a bunch in the New mode because she didn't realize you have to get 2 right in a row
 
