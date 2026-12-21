@@ -51,7 +51,7 @@
 </section>
 
 {% include "leads/_prices.html" %}
-{% include "leads/_trial_pitch.html" with heading="Ready to speak it, not just recognise it?" from="Home page" %}
+{% include "leads/_closing_cta.html" with from="Home page" %}
 <p class="faint landing-foot">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/demo_cards.js' %}"></script>{% endblock %}

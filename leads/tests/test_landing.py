@@ -94,3 +94,21 @@ def test_the_tutor_intro_splits_name_from_bio_for_phones(client):
     page = home(client)
     top, more = page.index('class="tutor-top"'), page.index('class="tutor-more"')
     assert top < page.index(f"Hi, I'm {TUTOR.name}") < more < page.index(TUTOR.bio[:30])
+
+
+def test_page_ends_on_one_bold_trial_band(client):
+    page = home(client)
+    band = page[page.index('class="closing-cta"'):]
+    band = band[:band.index("</section>")]
+    assert "Ready to say it out loud?" in band and "Book your free lesson" in band
+    assert "?from=Home%20page" in band and "<ol" not in band
+
+
+def test_closing_band_comes_last_before_the_log_in_line(client):
+    page = home(client)
+    assert page.index('class="closing-cta"') > page.index('id="guides"')
+    assert page.index('class="closing-cta"') < page.index("Already have an account?")
+
+
+def test_trial_steps_are_listed_once(client):
+    assert home(client).count("Find out where you are now") == 1

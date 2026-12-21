@@ -1,0 +1,8 @@
+{# The home page's last word: one bold band, few words, one big button. The steps are in the trial card higher up. #}
+<section class="closing-cta">
+  <span class="closing-kicker"><span class="jp">体験</span> Free {{ trial_minutes }}-minute lesson</span>
+  <h2>Ready to say it out loud?</h2>
+  <p class="closing-lead">Find your level and get a plan, in one relaxed video call.</p>
+  <a class="btn closing-button" href="{% url 'trial_book' %}?from={{ from|urlencode }}">Book your free lesson →</a>
+  <p class="closing-note">No payment · No account · Pick any time that suits you</p>
+</section>
