@@ -1032,7 +1032,9 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 .slot-none { text-align: center; color: var(--ink-faint); font-size: .85rem; padding: .6rem 0; }
 @media (max-width: 899px) {
   .slot-days { grid-template-columns: 1fr; gap: 1rem; }
-  .slot-day.is-empty { display: none; }
+  /* Every day shows, so the week reads as a week: a closed day is one short line, "No times". */
+  .slot-day.is-empty { gap: .2rem; }
+  .slot-day.is-empty .slot-none { text-align: left; padding: .2rem 0 0; }
   .slot-day-head { flex-direction: row; justify-content: flex-start; gap: .5rem; align-items: baseline; }
   .slot-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
   .slot-picker { padding: .9rem; }
