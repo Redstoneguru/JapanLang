@@ -4,6 +4,8 @@
 //   new CardSwipe(cardEl, tintEl, { canSwipe: () => token or null, onSwipe: (dir, token) => {} })
 // canSwipe's token (study.js: the card on screen) comes back with onSwipe, so an answer
 // given another way during the fly-out animation isn't counted twice.
+// onTap (optional) runs when a finger lifts from a tap, without waiting for the click: some phone
+// browsers (Brave on Android) swallow the click after the first tap. A mouse still uses click.
 window.CardSwipe = (function () {
   const COMMIT = 0.3; // share of the card's width that counts as an answer
   const FLICK = 0.6; // px per ms: a quick flick counts even when it's short
@@ -23,8 +25,8 @@ window.CardSwipe = (function () {
   }
 
   class CardSwipe {
-    constructor(card, tint, { canSwipe, onSwipe }) {
-      Object.assign(this, { card, tint, canSwipe, onSwipe, drag: null, dragged: false, flying: false });
+    constructor(card, tint, { canSwipe, onSwipe, onTap = () => {} }) {
+      Object.assign(this, { card, tint, canSwipe, onSwipe, onTap, drag: null, press: null, dragged: false, flying: false });
       card.addEventListener("pointerdown", (e) => this.start(e));
       card.addEventListener("pointermove", (e) => this.move(e));
       card.addEventListener("pointerup", (e) => this.end(e));
@@ -38,6 +40,7 @@ window.CardSwipe = (function () {
 
     start(e) {
       this.dragged = false;
+      this.press = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
       const token = this.flying || e.button > 0 ? null : this.canSwipe();
       if (!token) return;
       this.drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, active: false, id: e.pointerId, token };
@@ -74,6 +77,7 @@ window.CardSwipe = (function () {
     }
 
     end(e) {
+      if (this.isTap(e)) this.onTap();
       const d = this.drag;
       this.drag = null;
       if (!d || !d.active) return;
@@ -83,7 +87,15 @@ window.CardSwipe = (function () {
       else this.springBack();
     }
 
+    // A finger lifted close to where it went down. (A mouse is left to the click.)
+    isTap(e) {
+      const p = this.press;
+      this.press = null;
+      return Boolean(p && p.touch && Math.abs(e.clientX - p.x) < START && Math.abs(e.clientY - p.y) < START);
+    }
+
     cancel() {
+      this.press = null;
       if (this.drag && this.drag.active) this.springBack();
       this.drag = null;
     }

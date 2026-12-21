@@ -12,10 +12,12 @@ function setup({ allowed = true } = {}) {
   const ctx = browserContext(doc, { setTimeout: (fn) => timers.push(fn) });
   runScript(ctx, "card_swipe.js");
   const swipes = [];
+  const taps = [];
   const token = { card: 1 };
-  new ctx.CardSwipe(card, tint, { canSwipe: () => (allowed ? token : null), onSwipe: (dir, t) => swipes.push([dir, t]) });
+  new ctx.CardSwipe(card, tint, { canSwipe: () => (allowed ? token : null), onSwipe: (dir, t) => swipes.push([dir, t]),
+                                  onTap: () => taps.push(1) });
   const runTimers = () => { while (timers.length) timers.shift()(); };
-  return { card, tint, swipes, token, timers, runTimers, CardSwipe: ctx.CardSwipe };
+  return { card, tint, swipes, taps, token, timers, runTimers, CardSwipe: ctx.CardSwipe };
 }
 
 // A press at x=100, moves to each x (y moves by dy), then lets go after `ms`.
@@ -120,4 +122,39 @@ test("a second swipe can't start while the first card is still flying off", () =
   drag(card, [130, 250]);
   runTimers();
   assert.strictEqual(swipes.length, 1);
+});
+
+// A finger that goes down and lifts at (x, y).
+function press(card, type, x = 100, y = 100) {
+  card.dispatch("pointerdown", { clientX: 100, clientY: 100, timeStamp: 0, pointerId: 1, button: 0, pointerType: type });
+  card.dispatch("pointerup", { clientX: x, clientY: y, timeStamp: 80, pointerType: type });
+}
+
+test("a finger tap counts as soon as it lifts, without waiting for the click", () => {
+  const { card, taps } = setup({ allowed: false });
+  press(card, "touch", 103, 98);
+  assert.strictEqual(taps.length, 1);
+});
+
+test("a mouse press is left to the click", () => {
+  const { card, taps } = setup({ allowed: false });
+  press(card, "mouse");
+  assert.strictEqual(taps.length, 0);
+});
+
+test("a finger that moved isn't a tap, and a swipe never is", () => {
+  const { card, taps } = setup({ allowed: false });
+  press(card, "touch", 100, 130); // scrolling a long card
+  card.dispatch("pointerdown", { clientX: 100, clientY: 100, timeStamp: 0, pointerId: 1, button: 0, pointerType: "touch" });
+  card.dispatch("pointermove", { clientX: 220, clientY: 100, timeStamp: 100, pointerType: "touch" });
+  card.dispatch("pointerup", { clientX: 220, clientY: 100, timeStamp: 200, pointerType: "touch" });
+  assert.strictEqual(taps.length, 0);
+});
+
+test("a tap the browser cancelled (it scrolled instead) isn't a tap", () => {
+  const { card, taps } = setup({ allowed: false });
+  card.dispatch("pointerdown", { clientX: 100, clientY: 100, timeStamp: 0, pointerId: 1, button: 0, pointerType: "touch" });
+  card.dispatch("pointercancel", {});
+  card.dispatch("pointerup", { clientX: 100, clientY: 100, timeStamp: 80, pointerType: "touch" });
+  assert.strictEqual(taps.length, 0);
 });

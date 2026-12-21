@@ -293,6 +293,7 @@
     new CardSwipe(cardEl, $("swipe-tint"), {
       canSwipe: () => (flipped && !busy ? current : null),
       onSwipe: (dir, card) => { if (card === current) rate(dir > 0 ? 3 : 1); },
+      onTap: flip, // a finger flips on lifting; the click after it then does nothing (already flipped)
     });
   }
   cardEl.addEventListener("click", flip);

@@ -433,6 +433,16 @@ test("swiping a flipped card right is Got it, left is Forgot", async () => {
   assert.deepStrictEqual(source.answers.map((a) => a.rating), [3, 1]);
 });
 
+test("a finger tap flips the card even when the browser sends no click", async () => {
+  const page = await openWithTimers(quickSource(CARDS));
+  const card = page.$("card");
+  card.dispatch("pointerdown", { clientX: 100, clientY: 100, timeStamp: 0, pointerId: 1, button: 0, pointerType: "touch" });
+  card.dispatch("pointerup", { clientX: 101, clientY: 101, timeStamp: 80, pointerType: "touch" });
+  assert.ok(card.classList.contains("flipped"));
+  card.click(); // when the click does come, it changes nothing
+  assert.ok(card.classList.contains("flipped") && page.$("ratings").classList.contains("show"));
+});
+
 test("the click that ends a swipe doesn't flip the next card", async () => {
   const source = quickSource(CARDS);
   const page = await openWithTimers(source);
