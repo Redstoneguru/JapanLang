@@ -5,6 +5,7 @@ get each free PDF guide, the confirm link from the email, the download, and the
 from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from accounts.identity import link_to_owner
 from accounts.proved_email import ProvedEmail
@@ -20,6 +21,7 @@ from .forms import GuideRequestForm, RepeatGuideForm
 from .guides import GUIDES, Guide, find_guide
 from .limits import RateLimit
 from .models import Lead
+from .newsletter import should_ask, subscribe
 from .profile import TUTOR
 from .remembered_lead import remember_lead
 from .repeat_guide import RepeatGuide
@@ -149,7 +151,17 @@ def _confirmed(token) -> tuple[Lead, Guide]:
 
 def thanks(request, token):
     lead, guide = _confirmed(token)
-    return _page(request, "leads/thanks.html", lead=lead, guide=guide, guides=_others(guide))
+    return _page(request, "leads/thanks.html", lead=lead, guide=guide, guides=_others(guide),
+                 ask_newsletter=should_ask(lead))
+
+
+@require_POST
+def join_newsletter(request, token):
+    """The one-click yes on the download page."""
+    lead, _ = _confirmed(token)
+    subscribe(lead)
+    messages.success(request, "You're on the list. We'll send your first weekly lesson when it starts.")
+    return redirect("guide_thanks", token=lead.token)
 
 
 def download(request, token):

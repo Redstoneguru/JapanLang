@@ -16,13 +16,15 @@ from scheduling.emails import reply_to_addresses, tutor_name
 from .confirm import confirm_url
 from .guides import Guide
 from .models import Lead
+from .newsletter import should_ask
 
 logger = logging.getLogger(__name__)
 TAG = "guide-confirm"
 
 
 def confirmation_email(lead: Lead, guide: Guide) -> EmailMessage:
-    context = {"lead": lead, "guide": guide, "confirm_url": confirm_url(lead), "tutor_name": tutor_name()}
+    context = {"lead": lead, "guide": guide, "confirm_url": confirm_url(lead), "tutor_name": tutor_name(),
+               "ask_newsletter": should_ask(lead)}
     subject = f"Your free guide: {guide.title}"
     msg = BrandedEmail("leads/emails/confirm", context).message(subject, [lead.email], reply_to_addresses())
     return tagged(msg, TAG)

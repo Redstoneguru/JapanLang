@@ -12,6 +12,7 @@
 </table>
 <p>Use the button below to confirm your email address and download it. The link works for 7 days.</p>
 {% include "emails/_button.html" with url=confirm_url label="Download my free guide" %}
+{% if ask_newsletter %}<p>Want one short Japanese lesson a week? You can say yes on the download page.</p>{% endif %}
 <p>One quick question: why are you learning Japanese? Just reply to this email and let me know. I read every reply, and it helps me make guides that are genuinely useful.</p>
 {% include "emails/_signature.html" %}
 {% endblock %}
