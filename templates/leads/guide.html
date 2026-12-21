@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Free guide: {{ guide.title }}{% endblock %}
 {% block content %}
 <div class="guide-layout">
@@ -6,7 +7,7 @@
     <span class="kicker"><span class="jp">無料</span> Free PDF guide · {{ guide.pages }} pages</span>
     <h1>{{ guide.title }}</h1>
     <p class="hero-lead">{{ guide.tagline }}</p>
-    <div class="cover-card" aria-hidden="true"><span class="cover-word">{{ guide.cover_word }}</span><span class="cover-tag">{{ guide.title }}</span></div>
+    <img class="cover-img" src="{% static guide.cover %}" alt="" width="445" height="629">
     <h2>What's inside</h2>
     <ul class="inside-list">{% for item in guide.inside %}<li>{{ item }}</li>{% endfor %}</ul>
   </section>

@@ -819,17 +819,11 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .guide-card .title { font-weight: 700; line-height: 1.3; }
 .guide-card .meta { color: var(--ink-soft); font-size: .88rem; flex: 1; }
 .guide-card-cta { color: var(--accent); font-weight: 600; font-size: .9rem; }
-.cover-card {
-  position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
-  aspect-ratio: 210 / 297; width: 100%; max-width: 220px; margin: 1.25rem 0; padding: 1rem;
-  border-radius: 10px; color: #fff; box-shadow: var(--shadow);
-  background: repeating-conic-gradient(from 0deg at 50% 45%, var(--accent) 0 4deg, #a8380b 4deg 8deg);
+.cover-img {
+  display: block; width: 100%; max-width: 220px; height: auto; aspect-ratio: 210 / 297; margin: 1.25rem 0;
+  border-radius: 10px; box-shadow: var(--shadow);
 }
-.cover-card.small { flex: none; width: 84px; margin: 0; padding: .5rem; border-radius: 7px; }
-.cover-word { font-family: var(--jp); font-weight: 600; font-size: 2.2rem; line-height: 1.1; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
-.cover-card.small .cover-word { font-size: 1rem; }
-.cover-tag { font-size: .8rem; font-weight: 700; background: rgba(0,0,0,.25); border-radius: 6px; padding: .2rem .45rem; align-self: flex-start; }
-.cover-card.small .cover-tag { font-size: .6rem; padding: .1rem .3rem; }
+.cover-img.small { flex: none; width: 84px; margin: 0; border-radius: 7px; align-self: flex-start; }
 .guide-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 2rem; align-items: start; }
 .guide-form { position: sticky; top: 5rem; }
 .inside-list { padding-left: 1.2rem; display: grid; gap: .4rem; margin: 0 0 1rem; }
@@ -892,7 +886,7 @@ img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
   .guide-form { position: static; }
   .tutor-intro.full { grid-template-columns: auto minmax(0, 1fr); }
   .tutor-intro.full .tutor-video { grid-column: 1 / -1; grid-row: auto; margin: 1.5rem 0 0; }
-  .guide-pitch .cover-card { display: none; }
+  .guide-pitch .cover-img { display: none; }
 }
 
 /* ---------- learners: free flashcards on the public pages ---------- */

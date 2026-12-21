@@ -28,3 +28,14 @@ def test_every_guide_has_a_built_pdf():
 def test_pdf_path_follows_the_setting(tmp_path, settings):
     settings.LEAD_MAGNET_PDF_DIR = tmp_path
     assert GUIDES[0].pdf_path == tmp_path / f"{GUIDES[0].slug}.pdf"
+
+
+def test_every_guide_has_a_cover_picture():
+    """The guide pages show static/<cover>, saved by lead-magnets/build.py."""
+    for guide in GUIDES:
+        cover = settings.BASE_DIR / "static" / guide.cover
+        assert cover.exists(), f"Missing {cover}: run python3 lead-magnets/build.py"
+
+
+def test_cover_is_named_after_the_slug():
+    assert find_guide("learn-hiragana").cover == "img/guides/learn-hiragana.jpg"

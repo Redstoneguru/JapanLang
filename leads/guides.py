@@ -1,7 +1,8 @@
 """The free PDF guides offered on the public pages.
 
-The PDFs themselves are built by lead-magnets/build.py into LEAD_MAGNET_PDF_DIR.
-Each slug here must match one of those files (<slug>.pdf).
+The PDFs themselves are built by lead-magnets/build.py into LEAD_MAGNET_PDF_DIR, with
+a picture of each cover in static/img/guides/. Each slug here must match one of those
+files (<slug>.pdf and <slug>.jpg).
 """
 
 from dataclasses import dataclass
@@ -29,6 +30,11 @@ class Guide:
     @property
     def filename(self) -> str:
         return f"{self.slug}.pdf"
+
+    @property
+    def cover(self) -> str:
+        """The PDF's cover page as a picture, saved by lead-magnets/build.py (a static path)."""
+        return f"img/guides/{self.slug}.jpg"
 
 
 GUIDES = (
