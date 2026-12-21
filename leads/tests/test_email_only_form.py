@@ -50,11 +50,17 @@ def test_thanks_page_reads_well_without_a_name(client):
     assert "Here's your guide</h1>" in page
 
 
-def test_page_layout_has_cover_form_and_checklist_in_order(client):
-    """Phones read top to bottom: title, cover, form, then "What's inside" (desktop rearranges with CSS)."""
+def test_page_reads_title_points_cover_then_form(client):
+    """The pitch, its three points, then the email box last (phones move the points below with CSS)."""
     page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
-    order = [page.index(mark) for mark in ('class="guide-head"', "guide-cover", 'class="email-form"', 'class="guide-inside"')]
+    order = [page.index(mark) for mark in ('class="guide-head"', 'class="guide-inside"', "guide-cover", 'class="email-form"')]
     assert order == sorted(order)
+
+
+def test_nothing_but_small_print_near_the_button(client):
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    assert "What's inside" not in page and 'class="helptext"' not in page
+    assert "We never share your email. Reply to any email to stop them." in page
 
 
 def test_page_shows_no_template_comments(client):

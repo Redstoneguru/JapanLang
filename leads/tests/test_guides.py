@@ -39,3 +39,9 @@ def test_every_guide_has_a_cover_picture():
 
 def test_cover_is_named_after_the_slug():
     assert find_guide("learn-hiragana").cover == "img/guides/learn-hiragana.jpg"
+
+
+def test_every_guide_has_three_short_points():
+    """They sit just above the email box, so they stay short enough for one line each."""
+    for guide in GUIDES:
+        assert len(guide.inside) == 3 and all(len(point) <= 52 for point in guide.inside), guide.slug

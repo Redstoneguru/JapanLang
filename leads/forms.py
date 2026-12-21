@@ -7,7 +7,7 @@ class GuideRequestForm(forms.Form):
     """Email only: every extra field costs sign-ups, and the guide doesn't need a name."""
 
     email = forms.EmailField(
-        label="Email", help_text="We'll email you a link to download the guide.",
+        label="Email",
         widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "Your email address"}),
     )
     marketing_consent = forms.BooleanField(
