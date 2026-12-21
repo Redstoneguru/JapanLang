@@ -40,3 +40,11 @@ def test_cloudflare_down_lets_people_through(on):
 
 def test_widget_carries_the_site_key(on):
     assert 'data-sitekey="site"' in widget()
+
+
+def test_widget_always_shows_by_default(on):
+    assert 'data-appearance="always"' in widget()
+
+
+def test_quiet_widget_shows_only_when_cloudflare_needs_a_click(on):
+    assert 'data-appearance="interaction-only"' in widget(quiet=True)

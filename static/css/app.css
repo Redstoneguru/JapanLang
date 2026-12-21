@@ -824,8 +824,14 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
   border-radius: 10px; box-shadow: var(--shadow);
 }
 .cover-img.small { flex: none; width: 84px; margin: 0; border-radius: 7px; align-self: flex-start; }
-.guide-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 2rem; align-items: start; }
-.guide-form { position: sticky; top: 5rem; }
+.guide-layout {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); column-gap: 2rem; align-items: start;
+  grid-template-areas: "head form" "cover form" "inside form"; grid-template-rows: auto auto 1fr;
+}
+.guide-head { grid-area: head; }
+.guide-cover { grid-area: cover; }
+.guide-inside { grid-area: inside; margin-top: 0; }
+.guide-form { grid-area: form; position: sticky; top: 5rem; }
 .inside-list { padding-left: 1.2rem; display: grid; gap: .4rem; margin: 0 0 1rem; }
 .inside-list li::marker { color: var(--accent); }
 /* Photo in the first column; name, bio and credentials beside it; the video (full only) last.
@@ -882,11 +888,24 @@ img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
 .plan-details { padding-left: 1.1rem; margin: .3rem 0 0; color: var(--ink-soft); font-size: .92rem; }
 .plan-details li::marker { color: var(--accent); }
 @media (max-width: 799px) {
-  .guide-layout { grid-template-columns: 1fr; gap: 1rem; }
-  .guide-form { position: static; }
+  /* Phones: title, cover and email box all on the first screen; the cover takes what's left. */
+  .guide-layout { grid-template-columns: 1fr; grid-template-areas: "head" "cover" "form" "inside"; grid-template-rows: none; row-gap: 1rem; }
+  .guide-head { text-align: center; }
+  .guide-head .kicker { justify-content: center; margin-bottom: .35rem; }
+  .guide-head h1 { font-size: 1.55rem; margin-bottom: .3rem; }
+  .guide-head .hero-lead { font-size: .98rem; margin: 0; }
+  .guide-cover { justify-self: center; width: auto; max-width: 100%; height: clamp(150px, calc(100svh - 440px), 320px); margin: 0; }
+  .guide-form { position: static; background: none; border: 0; box-shadow: none; padding: 0; }
+  .guide-form h2, .guide-form .helptext { display: none; }
+  .guide-form label[for=id_email] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .guide-form .field { margin-bottom: .6rem; }
+  .guide-form input[type=email] { font-size: 1rem; padding: .75rem .85rem; }
+  .guide-inside { margin-top: 1rem; }
   .tutor-intro.full { grid-template-columns: auto minmax(0, 1fr); }
   .tutor-intro.full .tutor-video { grid-column: 1 / -1; grid-row: auto; margin: 1.5rem 0 0; }
-  .guide-pitch .cover-img { display: none; }
+}
+@media (max-width: 799px) and (max-height: 620px) {
+  .guide-head .hero-lead { display: none; }
 }
 
 /* ---------- learners: free flashcards on the public pages ---------- */

@@ -107,3 +107,12 @@ def test_nudge_state_remembers_each_milestone_once(learner):
     state.record("milestone-x", date(2026, 12, 14), milestone="x")
     state.record("milestone-x", date(2026, 12, 15), milestone="x")
     assert NudgeState.for_user(learner).milestones == ["x"]
+
+
+def test_a_blank_name_never_wipes_an_earlier_one():
+    record()
+    assert record(email="mia@example.com", name="").first_name == "Mia"
+
+
+def test_a_lead_without_a_name_reads_as_its_email():
+    assert str(record(name="")) == "<mia@example.com> · manga-sound-effects"

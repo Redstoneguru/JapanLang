@@ -5,7 +5,7 @@
   <div class="booked-hero">
     <div class="booked-tick" aria-hidden="true">✓</div>
     <div>
-      <h1>Here's your guide, {{ lead.first_name }}</h1>
+      <h1>Here's your guide{% if lead.first_name %}, {{ lead.first_name }}{% endif %}</h1>
       <p class="muted">{{ guide.title }} · {{ guide.pages }}-page PDF</p>
     </div>
   </div>

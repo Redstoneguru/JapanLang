@@ -11,8 +11,10 @@ SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js"
 
 
 @register.simple_tag
-def bot_check():
+def bot_check(quiet=False):
+    """quiet=True: the widget takes no space unless Cloudflare needs the visitor to click it."""
     if not is_on():
         return ""
-    return format_html('<div class="cf-turnstile" data-sitekey="{}"></div><script src="{}" async defer></script>',
-                       settings.TURNSTILE_SITE_KEY, SCRIPT)
+    appearance = "interaction-only" if quiet else "always"
+    return format_html('<div class="cf-turnstile" data-sitekey="{}" data-appearance="{}"></div><script src="{}" async defer></script>',
+                       settings.TURNSTILE_SITE_KEY, appearance, SCRIPT)

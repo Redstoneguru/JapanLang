@@ -14,7 +14,7 @@ def cover_tag(slug: str) -> str:
 
 def test_guide_page_shows_its_cover(client):
     page = client.get(f"/free/{SLUG}/").content.decode()
-    assert f'class="cover-img" {cover_tag(SLUG)}' in page
+    assert f'class="cover-img guide-cover" {cover_tag(SLUG)}' in page
 
 
 def test_guide_page_lists_the_other_guides_with_their_covers(client):

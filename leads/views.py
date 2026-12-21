@@ -80,7 +80,7 @@ def _take_request(request, form, guide: Guide) -> bool:
         form.add_error(None, refusal)
         return False
     data = form.cleaned_data
-    lead = Lead.record(data["email"], guide.slug, data["first_name"], data["marketing_consent"], utm_for(request))
+    lead = Lead.record(data["email"], guide.slug, "", data["marketing_consent"], utm_for(request))
     send_confirmation(lead, guide)
     request.session[SENT_TO] = lead.email
     return True

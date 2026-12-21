@@ -9,7 +9,7 @@ from leads.views import REQUESTS
 
 pytestmark = pytest.mark.django_db
 SLUG = "manga-sound-effects"
-FORM = {"first_name": "Mia", "email": "mia@example.com", "marketing_consent": "on", "website": ""}
+FORM = {"email": "mia@example.com", "marketing_consent": "on", "website": ""}
 
 
 def ask(client, data=None, query=""):

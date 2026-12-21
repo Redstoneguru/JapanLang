@@ -2,7 +2,7 @@
 {% block preheader %}Your free guide is ready: confirm your email to download it.{% endblock %}
 {% block content %}
 <h1>Your free guide is ready</h1>
-<p>Hi {{ lead.first_name }},</p>
+<p>Hi {{ lead.first_name|default:"there" }},</p>
 <p>Thank you for your interest. Your free guide is ready to download:</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;background:#f7f3ec;border-radius:10px;">
   <tr>

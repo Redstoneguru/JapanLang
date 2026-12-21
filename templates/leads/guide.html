@@ -3,15 +3,13 @@
 {% block title %}Free guide: {{ guide.title }}{% endblock %}
 {% block content %}
 <div class="guide-layout">
-  <section class="guide-pitch">
+  {# Phones: title, cover, then the form, all on the first screen; "What's inside" after. #}
+  <header class="guide-head">
     <span class="kicker"><span class="jp">無料</span> Free PDF guide · {{ guide.pages }} pages</span>
     <h1>{{ guide.title }}</h1>
     <p class="hero-lead">{{ guide.tagline }}</p>
-    <img class="cover-img" src="{% static guide.cover %}" alt="" width="445" height="629">
-    <h2>What's inside</h2>
-    <ul class="inside-list">{% for item in guide.inside %}<li>{{ item }}</li>{% endfor %}</ul>
-  </section>
-
+  </header>
+  <img class="cover-img guide-cover" src="{% static guide.cover %}" alt="Cover of {{ guide.title }}" width="445" height="629">
   <section class="panel guide-form" id="get">
     <h2>Get the free guide</h2>
     {% if known %}
@@ -25,15 +23,18 @@
     {% else %}
     <form method="post" novalidate>{% csrf_token %}
       {{ form.non_field_errors }}
-      <div class="field">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
       <div class="field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}</div>
       {% load consent_box %}{% marketing_consent form %}
       <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
-      {% load bot_check %}{% bot_check %}
+      {% load bot_check %}{% bot_check quiet=True %}
       <button class="btn primary big full" type="submit">Email me the guide</button>
     </form>
     {% endif %}
     {% include "leads/_privacy.html" %}
+  </section>
+  <section class="guide-inside">
+    <h2>What's inside</h2>
+    <ul class="inside-list">{% for item in guide.inside %}<li>{{ item }}</li>{% endfor %}</ul>
   </section>
 </div>
 

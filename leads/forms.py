@@ -1,13 +1,15 @@
 from django import forms
 
-from config.person_names import no_web_addresses
-
 from .consent import LABEL as CONSENT_LABEL
 
 
 class GuideRequestForm(forms.Form):
-    first_name = forms.CharField(max_length=60, label="First name", validators=[no_web_addresses])
-    email = forms.EmailField(label="Email", help_text="We'll email you a link to download the guide.")
+    """Email only: every extra field costs sign-ups, and the guide doesn't need a name."""
+
+    email = forms.EmailField(
+        label="Email", help_text="We'll email you a link to download the guide.",
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "placeholder": "Your email address"}),
+    )
     marketing_consent = forms.BooleanField(
         required=False, label=CONSENT_LABEL,
     )

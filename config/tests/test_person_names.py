@@ -5,7 +5,6 @@ from django.core.exceptions import ValidationError
 
 from accounts.forms import LearnerSignupForm
 from config.person_names import no_web_addresses
-from leads.forms import GuideRequestForm
 from scheduling.forms import TrialBookingForm
 
 
@@ -21,7 +20,6 @@ def test_links_and_addresses_are_refused(name):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("form, field", [(LearnerSignupForm, "first_name"), (GuideRequestForm, "first_name"),
-                                         (TrialBookingForm, "name")])
+@pytest.mark.parametrize("form, field", [(LearnerSignupForm, "first_name"), (TrialBookingForm, "name")])
 def test_every_public_form_uses_it(form, field):
     assert no_web_addresses in form.base_fields[field].validators

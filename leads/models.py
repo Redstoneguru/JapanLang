@@ -19,7 +19,7 @@ class Lead(models.Model):
     APP_SIGNUP = "app"  # `guide` for someone who signed up for the free flashcards instead of a PDF
 
     email = models.EmailField()
-    first_name = models.CharField(max_length=60)
+    first_name = models.CharField(max_length=60, blank=True, help_text="Blank since the free-guide form asks for email only.")
     guide = models.CharField(max_length=60, help_text="Slug of the PDF they asked for (leads/guides.py), or \"app\" for a flashcard sign-up.")
     marketing_consent = models.BooleanField(default=False, help_text="Ticked \"send me one short Japanese lesson a week\".")
     consent_at = models.DateTimeField(null=True, blank=True)
@@ -40,7 +40,7 @@ class Lead(models.Model):
         constraints = [models.UniqueConstraint(fields=["email", "guide"], name="unique_lead_per_guide")]
 
     def __str__(self):
-        return f"{self.first_name} <{self.email}> · {self.guide}"
+        return f"{self.first_name} <{self.email}> · {self.guide}".strip()
 
     @property
     def is_confirmed(self) -> bool:
@@ -62,9 +62,10 @@ class Lead(models.Model):
     @classmethod
     def record(cls, email: str, guide: str, first_name: str, consent: bool, utm: dict) -> "Lead":
         """The lead for this email and guide, created or updated. UTM tags keep the first visit's.
-        A confirmed lead keeps its name, and a ticked box waits for the emailed link."""
+        A confirmed lead keeps its name, a blank name never wipes one, and a ticked box waits
+        for the emailed link."""
         lead, _ = cls.objects.get_or_create(email=email.strip().lower(), guide=guide, defaults=utm)
-        if not lead.is_confirmed:
+        if first_name and not lead.is_confirmed:
             lead.first_name = first_name
         lead.consent_pending = lead.consent_pending or (consent and not lead.marketing_consent)
         lead.save()

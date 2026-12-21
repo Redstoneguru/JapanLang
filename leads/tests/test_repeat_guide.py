@@ -80,7 +80,7 @@ def test_a_different_email_gets_the_full_form(client):
 def test_the_full_form_with_a_different_email_still_sends_a_link(client, mailoutbox):
     confirm_first(client)
     mailoutbox.clear()
-    data = {"first_name": "Ken", "email": "ken@example.com", "website": ""}
+    data = {"email": "ken@example.com", "website": ""}
     client.post(reverse("guide_page", args=[SECOND]) + "?other=1", data)
     assert not Lead.objects.get(email="ken@example.com").is_confirmed and len(mailoutbox) == 1
 
