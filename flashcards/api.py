@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from accounts.impersonation import Impersonation
+from dashboard.stats import current_streak
 from leads.nudges import Nudges
 from scheduling.zones import remember_zone
 
@@ -197,8 +198,11 @@ def end_session(request, pk):
     if not session.ended_at:
         session.ended_at = timezone.now()
         session.save(update_fields=["ended_at"])
-    nudge = _finish_nudge(request, data.validated_data["finished"])
-    return Response({"ok": True, "duration_seconds": round(session.duration_seconds), "nudge": nudge})
+    finished = data.validated_data["finished"]
+    reply = {"ok": True, "duration_seconds": round(session.duration_seconds), "nudge": _finish_nudge(request, finished)}
+    if finished:  # the results on screen show the streak (static/js/session_results.js)
+        reply["streak"] = current_streak(request.user, timezone.now())
+    return Response(reply)
 
 
 def _finish_nudge(request, finished: bool) -> dict | None:

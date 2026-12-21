@@ -46,6 +46,7 @@
   let readingVisible = false; // is it on the front right now?
   const stats = { reviewed: 0, correct: 0, forgot: 0, started: Date.now() };
   const firstTry = new Map(); // card id -> was the first answer correct?
+  let endReply = null; // the server's reply when the session ended: the streak for the results
 
   // Remembered in this browser (static/js/study_prefs.js); the trial's tick carries on after sign-up.
   let storage = { getItem: () => null, setItem() {} }; // blocked storage: the box still works, unsaved
@@ -53,6 +54,12 @@
   // New sessions only: each card's way to "learned" (static/js/new_card_progress.js).
   const newProgress = mode === "new" && window.NewCardProgress
     ? new NewCardProgress({ tipEl: $("learn-tip"), storage }) : null;
+  // The end-of-session results (static/js/session_results.js); the free trial keeps its own tiles.
+  const sessionResults = window.SessionResults && $("results")
+    ? new SessionResults({ resultsEl: $("results"), headlineEl: $("done-headline") }) : null;
+  // This tab only: the review part's results wait here while its New session runs.
+  let tabStorage = null;
+  try { tabStorage = window.sessionStorage || null; } catch (e) {}
   window.studyPrefs.bindPref(autoReadingBox, "jl-auto-reading", () => {
     if (current && !flipped) setReadingVisible(autoReadingBox.checked);
   }, storage);
@@ -197,7 +204,28 @@
     const minutes = await endSession();
     const results = source.summary ? source.summary() : sessionSummary(minutes);
     document.dispatchEvent(new CustomEvent("study:finished", { detail: results }));
-    showSummary(results);
+    if (sessionResults) sessionResults.render(resultsFor(results));
+    else showSummary(results);
+  }
+
+  function resultsFor({ unique, right }) {
+    return { mode, learned: newProgress ? newProgress.learned() : 0, remembered: percent(right, unique),
+             streak: endReply && endReply.streak, review: reviewPart() };
+  }
+
+  const percent = (part, whole) => (whole ? Math.round((100 * part) / whole) : 0);
+
+  // A New session that reviews ran straight on into (its page has the "reviews done" line)
+  // shows the review part too. Taking it also clears an old one left by an abandoned sitting.
+  function reviewPart() {
+    if (mode !== "new") return null;
+    const recap = SessionResults.takeRecap(tabStorage);
+    return $("mode-switch") ? recap : null;
+  }
+
+  function saveReviewPart(minutes) {
+    const { unique, right } = sessionSummary(minutes);
+    SessionResults.saveRecap(tabStorage, { reviewed: unique, remembered: percent(right, unique) });
   }
 
   // Reviews done and new cards waiting (the page sets data-continue): no stop in between,
@@ -210,7 +238,8 @@
     current = null;
     $("bar").style.width = "100%";
     $("counter").textContent = "Done";
-    await endSession();
+    const minutes = await endSession();
+    if (window.SessionResults) saveReviewPart(minutes);
     window.location.assign(`${$("done").dataset.continue}&reviewed=${firstTry.size}`);
   }
 
@@ -226,6 +255,7 @@
     let minutes = Math.max(1, Math.round((Date.now() - stats.started) / 60000));
     try {
       const r = await source.end(session);
+      endReply = r;
       if (r) minutes = Math.max(1, Math.round(r.duration_seconds / 60));
       if (r && r.nudge) showNudge(r.nudge);
     } catch (e) {}
@@ -297,6 +327,7 @@
     $("done").hidden = false;
     $("done").querySelector(".big").textContent = "全部終わり！";
     $("done").querySelector("p").textContent = message;
+    if ($("done-reading")) $("done-reading").hidden = true; // "otsukaresama" is for a finished session
     $("counter").textContent = "";
   }
 

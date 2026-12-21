@@ -86,3 +86,10 @@ def test_each_session_names_its_kind_in_its_colour(client, learner, deck, mode, 
     make_due(learner, deck, 1)
     html = page(client, mode)
     assert f'class="study-wrap {wrap}"' in html and f'aria-hidden="true">{chip}</span>' in html
+
+
+@pytest.mark.parametrize("query, marked", [("mode=new&reviewed=3", True), ("mode=new", False), ("mode=review", False)])
+def test_only_a_new_session_after_reviews_is_marked_to_keep_the_orange_results(client, learner, deck, query, marked):
+    """app.css colours the results blue for New cards on their own; .after-reviews keeps them vermilion."""
+    make_due(learner, deck, 1)
+    assert ("after-reviews" in client.get(f"/study/?{query}").content.decode()) == marked

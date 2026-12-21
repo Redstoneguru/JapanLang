@@ -19,7 +19,7 @@ Optional: mode ("new" when not given, as on the free trial), reviews_done (a New
         </div>
       </div>
       {% if reviews_done %}{# Reviews ran straight on into new cards: say so on the first one (static/js/study.js hides it). #}
-      <p class="mode-switch" id="mode-switch" role="status">✓ {{ reviews_done }} review{{ reviews_done|pluralize }} done. <b>Now: new cards.</b> Each one comes back until you get it right twice in a row.</p>
+      <p class="mode-switch" id="mode-switch" role="status">✓ {{ reviews_done }} review{{ reviews_done|pluralize }} done. <b>Now: new cards.</b></p>
       {% endif %}
       {# New sessions: why a card is back, the first time one is (static/js/new_card_progress.js). #}
       <p class="learn-tip" id="learn-tip" role="status" hidden>
@@ -47,9 +47,9 @@ Optional: mode ("new" when not given, as on the free trial), reviews_done (a New
   </div>
 
   {# data-continue: a Review session with new cards waiting goes straight on to them (static/js/study.js). #}
-  <div class="panel done-box{% if trial %} trial-done{% endif %}" id="done"{% if new_next %} data-continue="{% url 'study' %}?mode=new"{% endif %} hidden>
-    <div class="big">お疲れ様！</div>
+  <div class="panel done-box{% if trial %} trial-done{% endif %}{% if reviews_done %} after-reviews{% endif %}" id="done"{% if new_next %} data-continue="{% url 'study' %}?mode=new"{% endif %} hidden>
     {% if trial %}
+      <div class="big">お疲れ様！</div>
       {# The same choice as the pop-up: save or keep going; after the last set, saving is the only way on. #}
       <div class="if-last">
         <h2 class="trial-unsaved">Your <span data-trial-cards>cards</span> aren't saved yet</h2>
@@ -62,10 +62,16 @@ Optional: mode ("new" when not given, as on the free trial), reviews_done (a New
       {% include "accounts/_first_word.html" %}
       <div class="stats" id="summary"></div>
     {% else %}
-      <p class="muted" style="margin-top:.5rem">Nice work — session complete.</p>
-      <div class="stats" style="margin:1.5rem 0" id="summary"></div>
+      {# Vermilion, or blue for New cards on their own (not after reviews); static/js/session_results.js fills #results. #}
+      <div class="done-band">
+        <span class="done-check" aria-hidden="true">✓</span>
+        <div class="big">お疲れ様！</div>
+        <span class="done-reading" id="done-reading">otsukaresama · great work</span>
+        <p class="done-headline" id="done-headline">Nice work — session complete.</p>
+      </div>
+      <div class="done-results" id="results" hidden></div>
       <div class="nudge-box" id="nudge-slot" hidden></div>
-      <div class="row" style="justify-content:center">
+      <div class="row done-actions">
         {% if new_next %}<a class="btn primary" href="{% url 'study' %}?mode=new">Keep going: learn {{ new_next }} new card{{ new_next|pluralize }} →</a>{% endif %}
         <a class="btn{% if not new_next %} primary{% endif %}" href="{% url 'home' %}">Back to home</a>
         {% if deck %}<a class="btn" href="{% url 'deck_detail' deck.pk %}{{ deck_query }}">Back to deck</a>{% endif %}

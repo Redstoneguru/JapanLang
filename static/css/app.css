@@ -331,6 +331,38 @@ form.inline { display: inline; margin: 0; }
 }
 .done-box { text-align: center; padding: 2.5rem 1.5rem; }
 .done-box > .big { font-size: 3rem; font-family: var(--serif); }
+/* End-of-session results (static/js/session_results.js): the site's vermilion band, blue only for a
+   New session on its own (one straight after reviews stays vermilion: .after-reviews), and a few
+   stat tiles; short, as few will read more.
+   The top bar (End, Done) goes: there's nothing left to end. */
+.study-wrap:has(#done:not([hidden])) .study-top { display: none; }
+.done-box { overflow: hidden; }
+.done-band { margin: -2.5rem -1.5rem 1.4rem; padding: 1.6rem 1.25rem 1.4rem; background: var(--accent); color: #fff; }
+.mode-new .done-box:not(.after-reviews) .done-band { background: var(--easy); }
+.done-check {
+  display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  background: #fff; color: var(--accent); font-weight: 700; font-size: 1.3rem; animation: done-pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.mode-new .done-box:not(.after-reviews) .done-check { color: var(--easy); }
+.done-band .big { font-size: 2.5rem; font-family: var(--serif); line-height: 1.25; margin-top: .4rem; }
+.done-reading { display: block; font-size: .85rem; opacity: .85; }
+.done-reading[hidden] { display: none; }
+.done-headline { margin: .7rem 0 0; font-size: 1.25rem; font-weight: 700; }
+.done-results[hidden] { display: none; }
+/* A few stat tiles: remembered (vermilion), new cards (blue), streak (amber). */
+.done-stats { display: flex; justify-content: center; gap: .6rem; margin: 0 auto 1.4rem; max-width: 28rem; }
+.done-stats > div { flex: 0 1 8.5rem; display: flex; flex-direction: column; padding: .8rem .5rem; border-radius: 12px; }
+.done-stats b { font-family: var(--serif); font-size: 2rem; line-height: 1.15; }
+.done-stats span { font-size: .82rem; color: var(--ink-soft); }
+.done-stats .is-review { background: var(--accent-soft); } .done-stats .is-review b { color: var(--accent); }
+.done-stats .is-new { background: var(--easy-soft); } .done-stats .is-new b { color: var(--easy); }
+.done-stats .is-streak { background: #fbf0dc; } .done-stats .is-streak b { color: var(--hard); }
+.done-headline[hidden] { display: none; }
+.done-actions { justify-content: center; }
+@keyframes done-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .done-check { animation: none; }
+}
 
 /* ---------- home: today's study, one bold card ---------- */
 /* Filled vermilion (blue for new cards, plain when done), a big faint kanji behind the text,

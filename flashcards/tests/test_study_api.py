@@ -220,6 +220,18 @@ def test_someone_elses_session_cant_be_ended(mia):
     assert StudySession.objects.get().ended_at is None
 
 
+def test_a_finished_session_sends_the_streak_for_the_results(mia, deck):
+    client = api_for(mia)
+    session = start(client, mode="new").json()["session"]
+    answer(client, deck.cards.first().pk, session)
+    assert end(client, session, {"finished": True}).json()["streak"] == 1
+
+
+def test_a_session_left_half_way_sends_no_streak(mia, deck):
+    session = StudySession.objects.create(student=mia, mode="new")
+    assert "streak" not in end(api_for(mia), session.pk).json()
+
+
 @pytest.mark.parametrize("body", [[1], {"finished": "maybe"}])
 def test_malformed_end_is_a_400(mia, body):
     session = StudySession.objects.create(student=mia, mode="new")

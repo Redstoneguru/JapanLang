@@ -53,13 +53,14 @@ function quickSource(cards, opts = {}) {
   return src;
 }
 
-async function open({ source, mode = "new", deckId = null, autoReading = false, storage, setTimeout, withProgress = false, page = () => {} } = {}) {
+async function open({ source, mode = "new", deckId = null, autoReading = false, storage, setTimeout, withProgress = false, withResults = false, sessionStorage, page = () => {} } = {}) {
   const doc = new FakeDocument();
   studyPage(doc);
   page(doc); // a test's own changes to the page, before the script runs
   const mounts = [];
   const ctx = browserContext(doc, { cardNotes: { mount: (...args) => mounts.push(args) }, ...(setTimeout ? { setTimeout } : {}) });
   if (storage) ctx.localStorage = storage;
+  if (sessionStorage) ctx.sessionStorage = sessionStorage;
   ctx.location = { assigned: [], assign(url) { this.assigned.push(url); } };
   ctx.STUDY = { deckId, mode, source };
   doc.getElementById("auto-reading").defaultChecked = autoReading;
@@ -67,6 +68,7 @@ async function open({ source, mode = "new", deckId = null, autoReading = false, 
   runScript(ctx, "study_prefs.js");
   runScript(ctx, "card_swipe.js");
   if (withProgress) runScript(ctx, "new_card_progress.js");
+  if (withResults) runScript(ctx, "session_results.js");
   runScript(ctx, "study.js");
   await flush();
   const $ = (id) => doc.getElementById(id);
@@ -530,4 +532,80 @@ test("the New session's 'reviews done' line goes once the first card is answered
   assert.strictEqual(page.$("mode-switch").hidden, false);
   await page.answer("2");
   assert.strictEqual(page.$("mode-switch").hidden, true);
+});
+
+// ---------- the results at the end (session_results.js) ----------
+const resultsSlots = (doc) => {
+  const done = doc.getElementById("done");
+  done.append(doc.create("p", { id: "done-headline" }), doc.create("div", { id: "results", hidden: true }));
+};
+
+test("a finished New session shows the new cards learned and the streak", async () => {
+  const source = learningSource(CARDS.slice(0, 2));
+  source.end = () => Promise.resolve({ duration_seconds: 120, nudge: null, streak: 2 });
+  const page = await open({ source, mode: "new", withProgress: true, withResults: true, page: resultsSlots });
+  await page.answer("1");
+  for (let i = 0; i < 6 && page.$("done").hidden; i++) await page.answer("2");
+  assert.strictEqual(page.$("done").hidden, false);
+  const html = page.$("results").innerHTML;
+  assert.match(html, /<b>2<\/b><span>new cards<\/span>/);
+  assert.match(html, /🔥 2<\/b><span>day streak/);
+});
+
+test("a finished Review session shows the share remembered first try", async () => {
+  const source = quickSource(due(CARDS.slice(0, 2)), { requeue: (c, a) => a.rating === 1 && c.id === 1 });
+  const page = await open({ source, mode: "review", withResults: true, page: resultsSlots });
+  for (let i = 0; i < 4 && page.$("done").hidden; i++) await page.answer(page.front() === "あ" && i === 0 ? "1" : "2");
+  assert.match(page.$("results").innerHTML, /\d+%<\/b><span>remembered<\/span>/);
+  assert.ok(!/new card/.test(page.$("results").innerHTML));
+});
+
+test("without the results script, the old tiles still show", async () => {
+  const page = await open({ source: quickSource(CARDS.slice(0, 1)) });
+  await page.answer("2");
+  await flush();
+  assert.match(page.$("summary").innerHTML, /cards studied/);
+});
+
+// ---------- reviews then new cards: the review part waits in the tab for one recap ----------
+function tabStorage(values = {}) {
+  return { values, getItem: (k) => (k in values ? values[k] : null), setItem(k, v) { values[k] = String(v); }, removeItem(k) { delete values[k]; } };
+}
+
+// A study page with the results slots and this tab's sessionStorage, plus any other page changes.
+const openWith = (tab, opts, more = () => {}) =>
+  open({ ...opts, withResults: true, sessionStorage: tab, page: (doc) => { resultsSlots(doc); more(doc); } });
+
+test("running on from reviews saves the review part for the New session's results", async () => {
+  const tab = tabStorage();
+  const source = quickSource(due(CARDS.slice(0, 2)), { requeue: (c, a) => a.rating === 1 });
+  const page = await openWith(tab, { source, mode: "review" }, newWaiting);
+  await page.answer("1");
+  for (let i = 0; i < 4 && !page.ctx.location.assigned.length; i++) await page.answer("2");
+  await flush();
+  const saved = JSON.parse(tab.values["jl-review-recap"]);
+  assert.strictEqual(saved.reviewed, 2);
+  assert.strictEqual(saved.remembered, 50);
+});
+
+test("the New session after reviews shows one recap of both, and clears it", async () => {
+  const tab = tabStorage({ "jl-review-recap": JSON.stringify({ reviewed: 12, remembered: 92, at: Date.now() }) });
+  const withLine = (doc) => doc.body.append(doc.create("p", { id: "mode-switch" }));
+  const page = await openWith(tab, { source: learningSource(CARDS.slice(0, 1)), mode: "new", withProgress: true }, withLine);
+  await page.answer("2");
+  await page.answer("2");
+  await flush();
+  assert.match(page.$("results").innerHTML, /92%<\/b><span>remembered<\/span>/);
+  assert.match(page.$("results").innerHTML, /<b>1<\/b><span>new card<\/span>/);
+  assert.strictEqual(tab.values["jl-review-recap"], undefined);
+});
+
+test("a New session on its own ignores (and clears) a recap left from an abandoned sitting", async () => {
+  const tab = tabStorage({ "jl-review-recap": JSON.stringify({ reviewed: 3, remembered: 50, at: Date.now() }) });
+  const page = await openWith(tab, { source: learningSource(CARDS.slice(0, 1)), mode: "new", withProgress: true });
+  await page.answer("2");
+  await page.answer("2");
+  await flush();
+  assert.ok(!/50%/.test(page.$("results").innerHTML));
+  assert.strictEqual(tab.values["jl-review-recap"], undefined);
 });
