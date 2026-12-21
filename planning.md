@@ -93,7 +93,7 @@ A plan for taking payment and keeping track of how many paid lessons each studen
 
 ### Today
 
-- Prices live in `leads/profile.py`: **one lesson for $50** and a **4-lesson pack for $180, used within 6 weeks**. They appear on the home page and in the follow-up emails.
+- Prices live in `leads/profile.py`: **one lesson for $50** and a **4-lesson pack for $180, used within a year**. They appear on the home page and in the follow-up emails.
 - Nothing records who has paid. Students book any free time, weekly series (`LessonSeries`) create lessons a few weeks ahead by themselves, and the first-lesson page books a lesson for a prospect with no account. Payment is arranged by email.
 - So the only record of "how many lessons does Aiko have left?" is in your head or your inbox.
 
@@ -116,7 +116,7 @@ The balance is never stored as a single number. It's worked out from a **ledger*
 
 **Credits last a year (decision b)**, whether bought singly or in a pack. Each purchase line keeps its own use-by date, one year after the purchase, and credits are used oldest first so none expire while newer ones are spent.
 
-**This changes the prices text.** The 4-lesson pack currently says "Use within 6 weeks" (`leads/profile.py`, shown on the home page and in the follow-up emails). It must say "Use within a year" before this goes live.
+**This changes the prices text.** Done: the 4-lesson pack now says "Use within a year" (`leads/profile.py`, shown on the home page and in the follow-up emails).
 
 ### When a lesson uses a credit
 

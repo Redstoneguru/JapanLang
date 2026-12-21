@@ -69,7 +69,7 @@ TUTOR = TutorProfile(
     plans=(
         Plan("One lesson", "$50", "per 60 minutes", ("Pay as you go", "Lesson notes after every class",
                                                     "Flashcards set for you")),
-        Plan("4-lesson pack", "$180", "for 4 × 60-minute lessons", ("Save $20", "Use within 6 weeks",
+        Plan("4-lesson pack", "$180", "for 4 × 60-minute lessons", ("Save $20", "Use within a year",
                                                                   "Lesson notes and flashcards"), featured=True),
     ),
     is_sample=True,
