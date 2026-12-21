@@ -890,17 +890,14 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 /* Home page closing band: the only coloured section, so the last ask can't be missed. */
 .closing-cta {
   margin-top: 3rem; padding: clamp(2.5rem, 6vw, 4rem) clamp(1.25rem, 5vw, 3rem); border-radius: 18px;
-  text-align: center; color: #fff; overflow: hidden;
-  background: radial-gradient(ellipse 60% 70% at 50% 50%, var(--accent) 40%, rgba(194, 65, 12, 0) 100%),
-              repeating-conic-gradient(from 0deg at 50% 50%, var(--accent) 0 3deg, #ad3a0b 3deg 6deg);
+  text-align: center; color: #fff; background: var(--accent);
 }
 .closing-kicker {
   display: inline-flex; gap: .45rem; font-size: .78rem; font-weight: 700; letter-spacing: .12em;
   text-transform: uppercase; color: #ffe1d1; margin-bottom: .6rem;
 }
 .closing-kicker .jp { letter-spacing: .04em; font-size: .9rem; }
-.closing-cta h2 { color: #fff; font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0 0 .5rem; }
-.closing-lead { font-size: 1.1rem; color: #fff3ec; margin: 0 auto 1.6rem; max-width: 30rem; }
+.closing-cta h2 { color: #fff; font-size: clamp(1.8rem, 4vw, 2.5rem); margin: 0 0 1.6rem; }
 .btn.closing-button {
   background: #fff; border-color: #fff; color: var(--accent); font-size: 1.1rem; padding: .9rem 2rem;
   border-radius: 11px; box-shadow: 0 6px 18px rgba(80, 25, 0, .28); transition: transform .15s, box-shadow .15s;
