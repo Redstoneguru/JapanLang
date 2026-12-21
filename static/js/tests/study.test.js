@@ -123,6 +123,19 @@ test("a card the server sends back comes up again, and counts as left meanwhile"
   assert.strictEqual(page.$("counter").textContent, "Done");
 });
 
+test("the review bar moves only when a card is finished, not when it's forgotten", async () => {
+  const due = CARDS.slice(0, 2).map((c) => ({ ...c, is_new: false }));
+  const source = quickSource(due, { requeue: (c, a) => a.rating === 1 });
+  const page = await open({ source, mode: "review" });
+  assert.strictEqual(page.$("bar").style.width, "0%");
+  await page.answer("1");
+  assert.strictEqual(page.$("bar").style.width, "0%");
+  await page.answer("2");
+  assert.strictEqual(page.$("bar").style.width, "50%");
+  await page.answer("1");
+  assert.strictEqual(page.$("bar").style.width, "50%");
+});
+
 test("a requeued card no longer says New", async () => {
   const source = quickSource(CARDS.slice(0, 1), { requeue: () => source.answers.length === 1 });
   const page = await open({ source });

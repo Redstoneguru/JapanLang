@@ -132,6 +132,7 @@
     render();
   }
 
+  // The bar moves only when a card is finished: answered and not coming back this session.
   // Cards answered but not yet heard back from the server still count as left: the
   // server may send them back into the pile, and counting them down early made the
   // number flicker (9 left, then 10 again).
@@ -175,8 +176,7 @@
         // learning steps, come back later in this session.
         if (res.requeue) {
           const at = Math.min(queue.length, 3 + Math.floor(Math.random() * 3));
-          queue.splice(at, 0, { ...card, is_new: false });
-          initialCount++;
+          queue.splice(at, 0, { ...card, is_new: false }); // still to finish: the bar doesn't move
         }
       })
       .catch((e) => { console.error("Review not saved", e); showSaveFailed(); })
