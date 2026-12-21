@@ -20,3 +20,22 @@ def test_other_addresses_get_none(email):
 
 def test_gmail_searches_everywhere_including_spam():
     assert "in%3Aanywhere" in inbox_for("mia@gmail.com")["url"]
+
+
+@pytest.mark.parametrize("email, scheme", [
+    ("mia@gmail.com", "googlegmail://"), ("mia@hotmail.com", "ms-outlook://"),
+    ("mia@yahoo.com", "ymail://"), ("mia@icloud.com", "message://"),
+])
+def test_iphones_get_the_app_scheme(email, scheme):
+    assert inbox_for(email)["ios"] == scheme
+
+
+def test_android_opens_the_gmail_app_and_falls_back_to_the_webmail():
+    intent = inbox_for("mia@gmail.com")["android"]
+    assert intent.startswith("intent://#Intent;") and intent.endswith(";end")
+    assert "package=com.google.android.gm;" in intent
+    assert "S.browser_fallback_url=https%3A%2F%2Fmail.google.com%2F" in intent
+
+
+def test_icloud_has_no_android_app():
+    assert inbox_for("mia@icloud.com")["android"] is None

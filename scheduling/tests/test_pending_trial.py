@@ -53,7 +53,7 @@ def confirm_path(message) -> str:
 def test_the_page_says_the_trial_is_not_booked_yet(client, mailoutbox):
     book(client)
     html = page(client)
-    for text in ("<h1>Your trial isn't booked yet</h1>", "click <b>Confirm my lesson</b>", "Held for you until",
+    for text in ("<h1>Your trial isn't booked yet</h1>", "Click <b>Confirm my lesson</b>", "Held for you until",
                  "not confirmed yet", "Resend the email", "<title>Your trial isn"):
         assert text in html
 
@@ -61,7 +61,7 @@ def test_the_page_says_the_trial_is_not_booked_yet(client, mailoutbox):
 def test_the_page_points_to_the_spam_folder_up_front(client, mailoutbox):
     book(client)
     html = page(client)
-    assert html.index("Check your spam or junk folder") < html.index("Resend the email") and "Not spam" in html
+    assert html.index("Check your spam or junk folder") < html.index("Resend the email")
 
 
 def test_no_spam_tip_when_no_email_went_out(client, mailoutbox):
@@ -85,9 +85,18 @@ def test_a_gmail_address_gets_an_open_gmail_button(client, mailoutbox):
     assert "Open Gmail" in page(client)
 
 
+def test_the_open_gmail_button_knows_the_phone_apps(client, mailoutbox):
+    book(client)
+    html = page(client)
+    assert 'data-ios="googlegmail://"' in html and "package=com.google.android.gm" in html
+    assert "js/open_inbox.js" in html
+
+
 def test_other_addresses_get_no_inbox_button(client, mailoutbox):
     book(client, email="mia@example.com")
-    assert "Open " not in page(client).split("pending-actions")[1].split("</div>")[0]
+    html = page(client)
+    assert "Open " not in html.split("pending-actions")[1].split("</div>")[0]
+    assert "open_inbox.js" not in html
 
 
 def test_after_the_hold_the_page_says_the_time_is_not_held(client, mailoutbox):

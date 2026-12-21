@@ -10,12 +10,12 @@
 {% if email_unsent %}
   <p class="pending-lead">We couldn't send the confirmation email to <b>{{ lesson.prospect.email }}</b>. Check the address is right{% if reply_to %}, or write to <a href="mailto:{{ reply_to }}">{{ reply_to }}</a> and we'll confirm it for you{% endif %}.</p>
 {% else %}
-  <p class="pending-lead">To book it, open the email we sent to <b>{{ lesson.prospect.email }}</b> and click <b>Confirm my lesson</b>.</p>
-  <p class="pending-spam"><b>Not in your inbox?</b> Check your spam or junk folder: a first email from us often lands there. If you find it, mark it "Not spam" so your lesson reminders reach you too.</p>
+  <p class="pending-lead">Click <b>Confirm my lesson</b> in the email we sent to <b>{{ lesson.prospect.email }}</b>.</p>
+  <p class="pending-spam"><b>Not in your inbox?</b> Check your spam or junk folder.</p>
 {% endif %}
 
 <div class="pending-actions">
-  {% if inbox and not email_unsent %}<a class="btn primary" href="{{ inbox.url }}" target="_blank" rel="noopener">Open {{ inbox.name }}</a>{% endif %}
+  {% if inbox and not email_unsent %}<a class="btn primary" href="{{ inbox.url }}" target="_blank" rel="noopener" data-open-inbox{% if inbox.ios %} data-ios="{{ inbox.ios }}"{% endif %}{% if inbox.android %} data-android="{{ inbox.android }}"{% endif %}>Open {{ inbox.name }}</a>{% endif %}
   <form method="post" action="{% url 'trial_resend' lesson.manage_token %}">{% csrf_token %}
     <button class="btn{% if not inbox or email_unsent %} primary{% endif %}" type="submit">{% if email_unsent %}Try sending again{% else %}Resend the email{% endif %}</button>
   </form>
@@ -35,3 +35,4 @@
 
 <span hidden data-trial-status="{% url 'trial_status' lesson.manage_token %}" data-booked-url="{% url 'trial_manage' lesson.manage_token %}?confirmed=1"></span>
 <script src="{% static 'js/trial_pending.js' %}?v=2"></script>
+{% if inbox and not email_unsent %}<script src="{% static 'js/open_inbox.js' %}?v=1"></script>{% endif %}
