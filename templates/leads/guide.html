@@ -3,15 +3,16 @@
 {% block title %}Free guide: {{ guide.title }}{% endblock %}
 {% block content %}
 <div class="guide-layout">
-  {# Phones: title, cover, then the form, all on the first screen; "What's inside" after. #}
+  {% comment %}Desktop: the cover on the left; title, form and "What's inside" beside it, all on the first screen.
+  Phones: title, cover, then the form, all on the first screen; "What's inside" after.{% endcomment %}
   <header class="guide-head">
     <span class="kicker"><span class="jp">無料</span> Free PDF guide · {{ guide.pages }} pages</span>
     <h1>{{ guide.title }}</h1>
     <p class="hero-lead">{{ guide.tagline }}</p>
   </header>
   <img class="cover-img guide-cover" src="{% static guide.cover %}" alt="Cover of {{ guide.title }}" width="445" height="629">
-  <section class="panel guide-form" id="get">
-    <h2>Get the free guide</h2>
+  <section class="guide-form" id="get">
+    <h2 class="sr-only">Get the free guide</h2>
     {% if known %}
     {# They confirmed a guide in this browser (leads/repeat_guide.py): no form, no second email. #}
     <form method="post" novalidate>{% csrf_token %}
@@ -21,13 +22,13 @@
     </form>
     <p class="faint">Not you? <a href="?other=1#get">Use a different email</a></p>
     {% else %}
-    <form method="post" novalidate>{% csrf_token %}
+    <form class="email-form" method="post" novalidate>{% csrf_token %}
       {{ form.non_field_errors }}
-      <div class="field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}</div>
+      <div class="field email-field">{{ form.email.label_tag }}{{ form.email }}<span class="helptext">{{ form.email.help_text }}</span>{{ form.email.errors }}</div>
       {% load consent_box %}{% marketing_consent form %}
       <div class="field field-website" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
       {% load bot_check %}{% bot_check quiet=True %}
-      <button class="btn primary big full" type="submit">Email me the guide</button>
+      <button class="btn primary big full guide-submit" type="submit">Email me the guide</button>
     </form>
     {% endif %}
     {% include "leads/_privacy.html" %}

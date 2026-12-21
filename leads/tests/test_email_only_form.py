@@ -48,3 +48,15 @@ def test_thanks_page_reads_well_without_a_name(client):
     lead.confirm()
     page = client.get(reverse("guide_thanks", args=[lead.token])).content.decode()
     assert "Here's your guide</h1>" in page
+
+
+def test_page_layout_has_cover_form_and_checklist_in_order(client):
+    """Phones read top to bottom: title, cover, form, then "What's inside" (desktop rearranges with CSS)."""
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    order = [page.index(mark) for mark in ('class="guide-head"', "guide-cover", 'class="email-form"', 'class="guide-inside"')]
+    assert order == sorted(order)
+
+
+def test_page_shows_no_template_comments(client):
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    assert "{#" not in page and "Desktop: the cover" not in page
