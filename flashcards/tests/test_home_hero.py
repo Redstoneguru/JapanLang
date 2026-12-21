@@ -95,7 +95,7 @@ def test_page_with_reviews_due_keeps_the_review_button(client, learner, deck):
     learn(learner, deck, 3, due_in=-timedelta(hours=1))
     page = home(client, learner)
     assert "Start today's cards" in page and "?mode=review" in page and "?mode=new" not in page
-    assert "3 reviews, then" in page
+    assert "3 reviews</span>" in page and "Reviews first, then new cards" in page
 
 
 def test_page_done_for_today(client, learner, deck):
@@ -106,13 +106,21 @@ def test_page_done_for_today(client, learner, deck):
 
 
 def test_plan_says_reviews_then_new_cards(learner):
-    assert HomeHero(learner, {"due": 1, "new": 0, "deck_count": 1}).plan == "1 review"
-    assert HomeHero(learner, {"due": 12, "new": 1, "deck_count": 1}).plan == "12 reviews, then 1 new card"
+    assert HomeHero(learner, {"due": 1, "new": 0, "deck_count": 1}).plan == "Cards you've learned, due again"
+    assert HomeHero(learner, {"due": 12, "new": 1, "deck_count": 1}).plan == "Reviews first, then new cards"
 
 
 def test_plan_names_the_decks_when_there_are_several(learner):
     summary = {"due": 3, "new": 10, "deck_count": 2}
-    assert HomeHero(learner, summary).plan == "3 reviews, then 10 new cards · from your 2 decks"
+    assert HomeHero(learner, summary).plan == "Reviews first, then new cards · from your 2 decks"
+
+
+def test_the_title_counts_reviews_and_new_cards_apart(client, learner, deck):
+    """Two counts in the two modes' colours, not one total: they are two kinds of session."""
+    learn(learner, deck, 1, due_in=-timedelta(hours=1))
+    page = home(client, learner)
+    assert '<span class="today-count">1 review</span>' in page
+    assert '<span class="today-count is-new-count">' in page and " new</span>" in page
 
 
 def test_one_deck_does_not_mention_mixing(client, learner, deck):

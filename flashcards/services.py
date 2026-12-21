@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from . import srs
+from .learning_progress import mark_progress
 from .next_reviews import NextReviews
 from .models import Card, CardState, Deck, DeckEnrollment, Review, StudySession
 
@@ -200,6 +201,8 @@ def build_queue(student, mode: str, deck: Deck | None = None):
     cards = QUEUES[mode](student, deck, timezone.now())
     for c in cards:
         c.is_new = mode == StudySession.Mode.NEW
+    if mode == StudySession.Mode.NEW:
+        mark_progress(student, cards)
     session = StudySession.objects.create(student=student, deck=deck, mode=mode)
     return session, cards
 

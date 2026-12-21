@@ -152,3 +152,12 @@ test("the results count every set the tab studied, not just the last", async () 
   await learnAll(source, (await source.start()).cards);
   assert.deepStrictEqual(source.summary(), { unique: 4, right: 4, forgot: 0, minutes: 1 });
 });
+
+test("answers and a reopened set carry each card's progress for the dots", async () => {
+  const tab = fakeStorage();
+  const first = openPage(tab, hiragana).source;
+  assert.strictEqual((await answerFirst(first, hiragana[0])).progress, 1);
+  const { source } = openPage(tab, hiragana);
+  const cards = (await source.start()).cards;
+  assert.deepStrictEqual(cards.map((c) => [c.id, c.progress]), [[1, 1], [2, 0]]);
+});

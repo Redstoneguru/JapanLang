@@ -11,7 +11,8 @@
   --good: #3f7d5a;
   --good-soft: #e3f0e7;
   --hard: #b7791f;
-  --easy: #2f6690;
+  --easy: #2f6690;         /* also new cards, as on the home page */
+  --easy-soft: #e2ecf4;
   --radius: 12px;
   --shadow: 0 1px 2px rgba(43, 38, 32, .06), 0 4px 16px rgba(43, 38, 32, .05);
   --sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -234,6 +235,100 @@ form.inline { display: inline; margin: 0; }
 .ratings .good { border-color: #bfdcc9; color: var(--good); }
 .ratings .easy { border-color: #bcd3e6; color: var(--easy); }
 .kbd { font-family: ui-monospace, monospace; font-size: .75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 .3rem; background: var(--paper); }
+.study-meta { justify-content: space-between; margin-bottom: .6rem; }
+/* Which kind of session, in the home page's colours: Review vermilion, New cards blue (with a blue
+   edge on the card), Practice plain. */
+.mode-chip {
+  display: inline-flex; align-items: center; gap: .3rem; margin-right: .35rem; padding: .15rem .6rem;
+  border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--accent-soft); color: var(--accent);
+}
+.mode-chip [lang="ja"] { font-family: var(--jp); }
+.mode-new .mode-chip { background: var(--easy-soft); color: var(--easy); }
+.mode-practice .mode-chip { background: var(--paper); color: var(--ink-soft); border: 1px solid var(--line); }
+.mode-new .flashcard { border-top: 4px solid var(--easy); }
+.mode-new .progress > span { background: var(--easy); }
+.mode-switch {
+  margin: 0 0 .6rem; padding: .6rem .85rem; border-radius: 10px; font-size: .9rem;
+  background: var(--easy); color: #fff;
+}
+.mode-switch[hidden] { display: none; }
+/* New sessions (static/js/new_card_progress.js): two dots for a card's "Got it"s in a row,
+   and the first time a card comes back, a line saying why. */
+.learn-badge {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .2rem .6rem; border-radius: 999px;
+  background: var(--easy-soft); color: var(--easy); font-size: .8rem; font-weight: 600;
+}
+.learn-dots { display: inline-flex; gap: .25rem; }
+.learn-dots i { width: .55rem; height: .55rem; border-radius: 50%; border: 1.5px solid currentColor; }
+.learn-dots i.on { background: currentColor; }
+.learn-tip {
+  display: flex; align-items: flex-start; gap: .75rem; margin: 0 0 .6rem; padding: .6rem .85rem;
+  background: var(--easy-soft); border-radius: 10px; font-size: .9rem; color: var(--ink);
+}
+.learn-tip[hidden] { display: none; }
+.learn-tip span { flex: 1; }
+.learn-tip .link-btn { flex: none; font-weight: 600; color: var(--easy); }
+.flashcard .hint-touch, .flashcard .hint-swipe { display: none; }
+/* Touch screens have no keyboard: no shortcut keys, "tap" rather than "click or press Space",
+   and once flipped, a reminder that the card swipes. */
+@media (hover: none) and (pointer: coarse) {
+  .ratings .shortcut, .flashcard .hint-keys { display: none; }
+  .flashcard:not(.flipped) .hint-touch { display: inline; }
+  .flashcard.flipped .hint { display: block; }
+  .flashcard.flipped .hint-swipe { display: inline; }
+}
+/* Swiping a flipped card (static/js/card_swipe.js): it follows the finger, and the page behind
+   turns green (Got it, right) or red (Forgot, left); deeper once letting go would answer. */
+.flashcard { touch-action: pan-y; transition: transform .18s ease-out; }
+.flashcard.is-dragging, .flashcard.no-anim { transition: none; }
+.swipe-tint { position: fixed; inset: 0; z-index: -1; opacity: 0; pointer-events: none; transition: opacity .12s, background-color .12s; }
+.swipe-tint.good { background: #d4ebdc; }
+.swipe-tint.good.ready { background: #a9d7b9; }
+.swipe-tint.again { background: #f8d6ca; }
+.swipe-tint.again.ready { background: #f0aa93; }
+.swipe-word { display: none; position: absolute; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 1.15rem; }
+.swipe-tint.good .swipe-word.good { display: block; left: 1rem; color: var(--good); }
+.swipe-tint.again .swipe-word.again { display: block; right: 1rem; color: var(--accent); }
+/* Phones: while a card is up, the session fills the screen exactly and the page never scrolls.
+   The progress bar stays at the top and the buttons at the bottom; between them the card, with
+   its deck line just above it, sits in the middle at a fixed height, shrinking on short screens
+   (and scrolling inside itself only for a very long card). The end-of-session box is a normal page again. */
+@media (max-width: 719px), (pointer: coarse) and (max-height: 500px) {
+  body:has(#study:not([hidden])) {
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
+  }
+  body:has(#study:not([hidden])) .site-footer { display: none; }
+  body:has(#study:not([hidden])) > * { flex: none; }
+  body:has(#study:not([hidden])) main {
+    flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column;
+    padding: .6rem .9rem calc(.75rem + env(safe-area-inset-bottom));
+  }
+  body:has(#study:not([hidden])) main > * { flex: none; }
+  main > .study-wrap:has(#study:not([hidden])) { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+  .study-top { margin-bottom: .4rem; gap: .75rem; }
+  .study-meta { flex-wrap: nowrap; margin-bottom: .5rem; font-size: .85rem; }
+  .study-meta-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .study-options { flex: none; }
+  .study-options .checkbox { font-size: .8rem; white-space: nowrap; }
+  #study:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .study-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; justify-content: safe center; }
+  .study-meta, .learn-tip, .mode-switch { flex: none; }
+  .mode-switch { font-size: .82rem; padding: .5rem .75rem; margin-bottom: .5rem; }
+  .learn-tip { font-size: .82rem; padding: .5rem .75rem; margin-bottom: .5rem; }
+  .flashcard {
+    flex: 0 1 21rem; min-height: 0; overflow-y: auto; padding: 2.6rem 1rem 2.4rem;
+    justify-content: center; justify-content: safe center;
+  }
+  /* Sized so 8 characters fit across a phone; longer ones (.long, study.js) smaller still. */
+  .flashcard .front { font-size: clamp(1.8rem, 9vw, 3.4rem); overflow-wrap: anywhere; }
+  .flashcard .front.long { font-size: clamp(1.4rem, 6.5vw, 2.2rem); }
+  .flashcard .answer { margin-top: 1rem; padding-top: .9rem; }
+  .flashcard .hint { bottom: .7rem; }
+  .study-note { flex: none; max-height: 45%; overflow-y: auto; margin-top: .5rem; padding: .5rem .8rem; }
+  .ratings { flex: none; margin-top: .6rem; }
+  .ratings.two { grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .ratings.two button { padding: .9rem .5rem; }
+}
 .done-box { text-align: center; padding: 2.5rem 1.5rem; }
 .done-box > .big { font-size: 3rem; font-family: var(--serif); }
 
@@ -252,11 +347,12 @@ form.inline { display: inline; margin: 0; }
 }
 .today.is-done .today-mark { color: var(--line); }
 .today-body { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; max-width: 520px; }
-.today-title { margin: 0; display: flex; align-items: center; gap: .6rem; font-size: 1.6rem; font-weight: 700; }
+.today-title { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-size: 1.6rem; font-weight: 700; }
 .today-count {
   padding: .05rem .6rem; border-radius: 999px; font-size: 1rem; background: #fff; color: var(--accent);
 }
-.today.is-new .today-count { color: var(--easy); }
+.today.is-new .today-count, .today-count.is-new-count { color: var(--easy); }
+.today-count + .today-count { margin-left: -.25rem; }
 .today-purpose { margin: 0; font-size: 1.02rem; opacity: .95; }
 .today-main {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 1rem;

@@ -39,3 +39,10 @@ test("the summary's minutes add up the time spent answering", () => {
   const timed = [{ card: 1, rating: GOT_IT, response_ms: 90000 }, { card: 1, rating: GOT_IT, response_ms: 60000 }];
   assert.strictEqual(rule.summary(timed).minutes, 3);
 });
+
+test("progress counts Got its in a row for the dots, stopping at 2", () => {
+  assert.strictEqual(rule.progress([], 1), 0);
+  assert.strictEqual(rule.progress([a(1, GOT_IT)], 1), 1);
+  assert.strictEqual(rule.progress([a(1, GOT_IT), a(1, FORGOT)], 1), 0);
+  assert.strictEqual(rule.progress([a(1, GOT_IT), a(1, GOT_IT), a(1, GOT_IT)], 1), 2);
+});

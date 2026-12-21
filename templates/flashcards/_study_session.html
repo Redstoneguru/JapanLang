@@ -1,39 +1,53 @@
 {% comment %}The study session's card, buttons, progress and end-of-session box (static/js/study.js).
-Optional: deck, deck_query ("?from=home" to keep the deck page's way back home), quit_url, label, new_next (new cards to offer when a Review session ends), trial (the free trial on /start/study/: no "back" links).{% endcomment %}
-<div class="study-wrap">
+Optional: mode ("new" when not given, as on the free trial), reviews_done (a New session straight after a Review one), deck, deck_query ("?from=home" to keep the deck page's way back home), quit_url, label, new_next (new cards to offer when a Review session ends), trial (the free trial on /start/study/: no "back" links).{% endcomment %}
+{% firstof mode "new" as study_mode %}
+{# Each mode has its own colour, as on the home page: Review vermilion (復習), New cards blue (新). #}
+<div class="study-wrap mode-{{ study_mode }}">
   <div class="study-top">
     <a class="btn ghost small" href="{% if quit_url %}{{ quit_url }}{% elif deck %}{% url 'deck_detail' deck.pk %}{{ deck_query }}{% else %}{% url 'home' %}{% endif %}" id="quit">✕ End</a>
     <div class="progress"><span id="bar"></span></div>
     <span class="faint" id="counter">…</span>
   </div>
-  <div class="row faint" style="justify-content:space-between;margin-bottom:.6rem">
-    <span><span id="study-label">{% if label %}{{ label }}{% elif deck %}{{ deck.title }}{% else %}All my decks{% endif %}</span> · {{ mode_label }}</span>
-    <div class="row study-options">
-      <label class="checkbox" title="Show each card's reading on the front without clicking"><input type="checkbox" id="auto-reading"{% if trial %} checked{% endif %}> Always show reading</label>
-    </div>
-  </div>
-
   <div id="study">
-    <div class="flashcard" id="card" tabindex="0">
-      <span class="badge" id="badge"></span>
-      <span class="deck-label" id="deck-label"></span>
-      <div class="front jp" id="front"></div>
-      <div class="front-reading" id="front-reading" hidden></div>
-      <div class="answer">
-        <div class="reading" id="reading"></div>
-        <div class="back" id="back"></div>
-        <div class="notes" id="notes"></div>
+    {# Swiping a flipped card (static/js/card_swipe.js): right = Got it, left = Forgot. #}
+    <div class="swipe-tint" id="swipe-tint" aria-hidden="true"><span class="swipe-word again">✕ Forgot</span><span class="swipe-word good">Got it ✓</span></div>
+    <div class="study-stage">
+      <div class="row faint study-meta">
+        <span class="study-meta-label"><span class="mode-chip"><span lang="ja" aria-hidden="true">{% if study_mode == "review" %}復習{% elif study_mode == "practice" %}練習{% else %}新{% endif %}</span> {{ mode_label }}</span> <span id="study-label">{% if label %}{{ label }}{% elif deck %}{{ deck.title }}{% else %}All my decks{% endif %}</span></span>
+        <div class="row study-options">
+          <label class="checkbox" title="Show each card's reading on the front without clicking"><input type="checkbox" id="auto-reading"{% if trial %} checked{% endif %}> Always show reading</label>
+        </div>
       </div>
-      <div class="hint">Click or press <span class="kbd">Space</span> to flip</div>
+      {% if reviews_done %}{# Reviews ran straight on into new cards: say so on the first one (static/js/study.js hides it). #}
+      <p class="mode-switch" id="mode-switch" role="status">✓ {{ reviews_done }} review{{ reviews_done|pluralize }} done. <b>Now: new cards.</b> Each one comes back until you get it right twice in a row.</p>
+      {% endif %}
+      {# New sessions: why a card is back, the first time one is (static/js/new_card_progress.js). #}
+      <p class="learn-tip" id="learn-tip" role="status" hidden>
+        <span><b>Back again?</b> New cards come back until you get them right <b>twice in a row</b>. The dots show how close you are.</span>
+        <button type="button" class="link-btn" data-close-tip>OK</button>
+      </p>
+      <div class="flashcard" id="card" tabindex="0">
+        <span class="badge" id="badge"></span>
+        <span class="deck-label" id="deck-label"></span>
+        <div class="front jp" id="front"></div>
+        <div class="front-reading" id="front-reading" hidden></div>
+        <div class="answer">
+          <div class="reading" id="reading"></div>
+          <div class="back" id="back"></div>
+          <div class="notes" id="notes"></div>
+        </div>
+        <div class="hint"><span class="hint-keys">Click or press <span class="kbd">Space</span> to flip</span><span class="hint-touch">Tap to flip</span><span class="hint-swipe">← Forgot · swipe · Got it →</span></div>
+      </div>
+      <div class="study-note" id="my-note" hidden></div>
     </div>
-    <div class="study-note" id="my-note" hidden></div>
     <div class="ratings two" id="ratings">
-      <button class="btn again" data-rating="1">Forgot<small><span class="kbd">1</span> or <span class="kbd">←</span></small></button>
-      <button class="btn good" data-rating="3">Got it<small><span class="kbd">2</span> or <span class="kbd">→</span></small></button>
+      <button class="btn again" data-rating="1">Forgot<small class="shortcut"><span class="kbd">1</span> or <span class="kbd">←</span></small></button>
+      <button class="btn good" data-rating="3">Got it<small class="shortcut"><span class="kbd">2</span> or <span class="kbd">→</span></small></button>
     </div>
   </div>
 
-  <div class="panel done-box{% if trial %} trial-done{% endif %}" id="done" hidden>
+  {# data-continue: a Review session with new cards waiting goes straight on to them (static/js/study.js). #}
+  <div class="panel done-box{% if trial %} trial-done{% endif %}" id="done"{% if new_next %} data-continue="{% url 'study' %}?mode=new"{% endif %} hidden>
     <div class="big">お疲れ様！</div>
     {% if trial %}
       {# The same choice as the pop-up: save or keep going; after the last set, saving is the only way on. #}

@@ -71,13 +71,14 @@ window.trialSource = (function () {
   function start() {
     const left = trialRule.unfinished(cards, answers);
     fresh = left.slice();
-    return Promise.resolve({ session: null, cards: left, finished: answers.length > 0 && !left.length });
+    const withProgress = left.map((c) => ({ ...c, progress: trialRule.progress(answers, c.id) }));
+    return Promise.resolve({ session: null, cards: withProgress, finished: answers.length > 0 && !left.length });
   }
 
   function answer(card, a) {
     answers.push({ card: card.id, rating: a.rating, response_ms: a.response_ms, reading_shown: a.reading_shown });
     save();
-    return Promise.resolve({ requeue: !trialRule.isLearned(answers, card.id) });
+    return Promise.resolve({ requeue: !trialRule.isLearned(answers, card.id), progress: trialRule.progress(answers, card.id) });
   }
 
   return {

@@ -29,10 +29,9 @@ class HomeHero:
 
     @property
     def plan(self) -> str:
-        """What "Start today's cards" will do: reviews first, then new cards, from which decks."""
-        steps = _count(self.summary["due"], "review")
-        if self.summary["new"]:
-            steps += f", then {_count(self.summary['new'], 'new card')}"
+        """What "Start today's cards" will do, in order (the title shows the counts): reviews
+        first, then new cards straight after, from which decks."""
+        steps = "Reviews first, then new cards" if self.summary["new"] else "Cards you've learned, due again"
         decks = self.summary["deck_count"]
         return f"{steps} · from your {decks} decks" if decks > 1 else steps
 

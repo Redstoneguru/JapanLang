@@ -51,8 +51,12 @@ class FakeElement {
   addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
 
   dispatch(type, extra = {}) {
-    const event = { type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra };
-    for (let el = this; el; el = el.parentNode) (el.listeners[type] || []).forEach((fn) => fn(event));
+    const event = { type, target: this, defaultPrevented: false, stopped: false, ...extra };
+    event.preventDefault = () => { event.defaultPrevented = true; };
+    event.stopImmediatePropagation = () => { event.stopped = true; };
+    for (let el = this; el && !event.stopped; el = el.parentNode) {
+      for (const fn of el.listeners[type] || []) if (!event.stopped) fn(event);
+    }
     return event;
   }
 

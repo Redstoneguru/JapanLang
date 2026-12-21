@@ -47,13 +47,18 @@ class StudyCardSerializer(serializers.ModelSerializer):
     is_new = serializers.BooleanField(read_only=True)
     deck_title = serializers.CharField(source="deck.title", read_only=True)
     my_note = serializers.SerializerMethodField()
+    progress = serializers.SerializerMethodField()
 
     class Meta:
         model = Card
-        fields = ["id", "front", "reading", "back", "notes", "my_note", "is_new", "deck_title"]
+        fields = ["id", "front", "reading", "back", "notes", "my_note", "is_new", "deck_title", "progress"]
 
     def get_my_note(self, card):
         return self.context.get("notes", {}).get(card.id, "")
+
+    def get_progress(self, card):
+        """"Got it"s in a row towards learning it (flashcards/learning_progress.py); New sessions only."""
+        return getattr(card, "progress", 0)
 
 
 class CardNoteSerializer(serializers.Serializer):

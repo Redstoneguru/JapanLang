@@ -52,3 +52,37 @@ def test_review_session_without_new_cards_just_goes_home(client, learner, deck):
 
 def test_new_session_does_not_offer_more_new_cards(client, learner, deck):
     assert KEEP_GOING not in page(client, "new")
+
+
+# ---------- straight on from reviews to new cards, and which kind of session it is ----------
+CONTINUE = 'data-continue="/study/?mode=new"'
+
+
+def test_a_review_session_with_new_cards_waiting_runs_straight_on_to_them(client, learner, deck):
+    make_due(learner, deck, 2)
+    assert CONTINUE in page(client, "review")
+
+
+def test_no_new_cards_waiting_means_no_running_on(client, learner, deck):
+    learner.new_cards_per_day = 0
+    learner.save()
+    make_due(learner, deck, 2)
+    assert CONTINUE not in page(client, "review")
+
+
+def test_the_new_session_after_reviews_says_reviews_are_done(client, learner, deck):
+    html = client.get("/study/?mode=new&reviewed=12").content.decode()
+    assert 'id="mode-switch"' in html and "12 reviews done" in html and "Now: new cards." in html
+
+
+@pytest.mark.parametrize("query", ["mode=new", "mode=new&reviewed=abc", "mode=new&reviewed=0", "mode=review&reviewed=5"])
+def test_no_reviews_done_line_otherwise(client, learner, deck, query):
+    make_due(learner, deck, 1)
+    assert 'id="mode-switch"' not in client.get(f"/study/?{query}").content.decode()
+
+
+@pytest.mark.parametrize("mode, chip, wrap", [("review", "復習", "mode-review"), ("new", "新", "mode-new")])
+def test_each_session_names_its_kind_in_its_colour(client, learner, deck, mode, chip, wrap):
+    make_due(learner, deck, 1)
+    html = page(client, mode)
+    assert f'class="study-wrap {wrap}"' in html and f'aria-hidden="true">{chip}</span>' in html

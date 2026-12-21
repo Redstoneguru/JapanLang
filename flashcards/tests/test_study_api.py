@@ -56,7 +56,7 @@ def test_mode_defaults_to_review(mia, deck):
 def test_start_returns_the_cards_with_what_the_page_needs(mia, deck):
     data = start(api_for(mia), mode="new").json()
     card = data["cards"][0]
-    assert set(card) == {"id", "front", "reading", "back", "notes", "my_note", "is_new", "deck_title"}
+    assert set(card) == {"id", "front", "reading", "back", "notes", "my_note", "is_new", "deck_title", "progress"}
     assert card["deck_title"] == "A" and card["is_new"] and data["session"]
 
 

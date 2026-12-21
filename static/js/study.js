@@ -50,6 +50,9 @@
   // Remembered in this browser (static/js/study_prefs.js); the trial's tick carries on after sign-up.
   let storage = { getItem: () => null, setItem() {} }; // blocked storage: the box still works, unsaved
   try { storage = window.localStorage || storage; } catch (e) {}
+  // New sessions only: each card's way to "learned" (static/js/new_card_progress.js).
+  const newProgress = mode === "new" && window.NewCardProgress
+    ? new NewCardProgress({ tipEl: $("learn-tip"), storage }) : null;
   window.studyPrefs.bindPref(autoReadingBox, "jl-auto-reading", () => {
     if (current && !flipped) setReadingVisible(autoReadingBox.checked);
   }, storage);
@@ -82,7 +85,7 @@
     $("reading").textContent = c.reading;
     $("back").textContent = c.back;
     $("notes").textContent = c.notes || "";
-    $("badge").innerHTML = c.is_new ? '<span class="tag accent">New</span>' : "";
+    $("badge").innerHTML = newProgress ? newProgress.badgeHtml(c) : c.is_new ? '<span class="tag accent">New</span>' : "";
     $("deck-label").textContent = deckId ? "" : c.deck_title || "";
   }
 
@@ -99,6 +102,7 @@
 
   function render() {
     fillCard(current);
+    if (newProgress) newProgress.shown(current);
     mountNote(current);
     cardEl.classList.remove("flipped");
     ratingsEl.classList.remove("show");
@@ -125,9 +129,15 @@
   // server may send them back into the pile, and counting them down early made the
   // number flicker (9 left, then 10 again).
   function updateProgress() {
+    if (newProgress) return showLearned();
     const left = queue.length + (current ? 1 : 0) + pending.size;
     $("bar").style.width = `${Math.max(0, ((initialCount - left) / Math.max(1, initialCount)) * 100)}%`;
     $("counter").textContent = `${left} left`;
+  }
+
+  function showLearned() {
+    $("bar").style.width = `${newProgress.barShare() * 100}%`;
+    $("counter").textContent = newProgress.counterText();
   }
 
   function flip() {
@@ -143,6 +153,7 @@
   function rate(rating) {
     if (!flipped || busy || !current) return;
     busy = true;
+    if ($("mode-switch")) $("mode-switch").hidden = true; // "Now: new cards" is for the first card only
     const card = current;
     const responseMs = Math.round(performance.now() - shownAt);
     stats.reviewed++;
@@ -152,6 +163,7 @@
     const req = source
       .answer(card, { session, rating, response_ms: responseMs, reading_shown: readingShown })
       .then((res) => {
+        if (newProgress) newProgress.answered(card, res);
         // The server decides: forgotten cards, and new cards still in their
         // learning steps, come back later in this session.
         if (res.requeue) {
@@ -180,11 +192,26 @@
   // The results: this session's, or a source's own (the free trial counts every set,
   // across reloads and "Later").
   async function finish() {
+    if (canContinueToNew()) return continueToNew();
     showDoneBox();
     const minutes = await endSession();
     const results = source.summary ? source.summary() : sessionSummary(minutes);
     document.dispatchEvent(new CustomEvent("study:finished", { detail: results }));
     showSummary(results);
+  }
+
+  // Reviews done and new cards waiting (the page sets data-continue): no stop in between,
+  // the New session starts and its first card says reviews are done.
+  function canContinueToNew() {
+    return mode === "review" && Boolean($("done").dataset.continue) && firstTry.size > 0;
+  }
+
+  async function continueToNew() {
+    current = null;
+    $("bar").style.width = "100%";
+    $("counter").textContent = "Done";
+    await endSession();
+    window.location.assign(`${$("done").dataset.continue}&reviewed=${firstTry.size}`);
   }
 
   function showDoneBox() {
@@ -230,6 +257,14 @@
     slot.hidden = false;
   }
 
+  // Swipe a flipped card: right = Got it, left = Forgot (static/js/card_swipe.js).
+  // Only if it's still the card that was swiped: a key pressed mid-swipe already answered it.
+  if (window.CardSwipe && $("swipe-tint")) {
+    new CardSwipe(cardEl, $("swipe-tint"), {
+      canSwipe: () => (flipped && !busy ? current : null),
+      onSwipe: (dir, card) => { if (card === current) rate(dir > 0 ? 3 : 1); },
+    });
+  }
   cardEl.addEventListener("click", flip);
   ratingsEl.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-rating]");
@@ -271,6 +306,7 @@
       session = data.session;
       queue = data.cards;
       initialCount = queue.length;
+      if (newProgress) newProgress.start(queue);
       if (!queue.length) return data.finished ? finish() : showEmpty(EMPTY[mode]);
       next();
     })

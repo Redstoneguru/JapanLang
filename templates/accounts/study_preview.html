@@ -38,14 +38,16 @@
 {% endblock %}
 {% block scripts %}
 {% if trial_cards %}
-<script src="{% static 'js/trial_rule.js' %}?v=2"></script>
+<script src="{% static 'js/trial_rule.js' %}?v=3"></script>
 <script nonce="{{ csp_nonce }}">window.TRIAL = { size: {{ trial_size }}, maxSets: {{ max_sets }} };</script>
-<script src="{% static 'js/trial_source.js' %}?v=5"></script>
+<script src="{% static 'js/trial_source.js' %}?v=6"></script>
 <script nonce="{{ csp_nonce }}">window.STUDY = { deckId: null, mode: "new", source: window.trialSource };</script>
 <script src="{% static 'js/first_word.js' %}?v=2"></script>
 <script src="{% static 'js/trial_page.js' %}?v=9"></script>
 <script src="{% static 'js/retry.js' %}"></script>
 <script src="{% static 'js/study_prefs.js' %}"></script>
-<script src="{% static 'js/study.js' %}?v=10"></script>
+<script src="{% static 'js/card_swipe.js' %}"></script>
+<script src="{% static 'js/new_card_progress.js' %}"></script>
+<script src="{% static 'js/study.js' %}?v=13"></script>
 {% endif %}
 {% endblock %}

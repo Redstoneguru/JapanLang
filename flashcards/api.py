@@ -13,6 +13,7 @@ from scheduling.zones import remember_zone
 
 from . import services
 from .card_saving import DeckCardSaver
+from .learning_progress import progress_after
 from .limits import require_card_room, require_deck_room
 from .write_limits import require_write_room
 from .models import Card, CardNote, CardState, Deck, DeckEnrollment, Review, StudySession
@@ -158,8 +159,12 @@ def _save_answer(user, v: dict) -> Review:
 
 
 def _answer_json(review: Review) -> dict:
-    return {"id": review.id, "correct": review.correct, "interval_days": review.interval_after,
-            "requeue": comes_back_this_session(review.session, review)}
+    """The saved answer. In a New session also the card's progress, for its dots."""
+    reply = {"id": review.id, "correct": review.correct, "interval_days": review.interval_after,
+             "requeue": comes_back_this_session(review.session, review)}
+    if review.session and review.session.mode == StudySession.Mode.NEW:
+        reply["progress"] = progress_after(review)
+    return reply
 
 
 def comes_back_this_session(session, review) -> bool:

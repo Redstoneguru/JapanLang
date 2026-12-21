@@ -16,6 +16,11 @@
     return streak(answers, cardId) >= GOT_IT_IN_A_ROW;
   }
 
+  // For the dots on a card: "Got it"s in a row so far, 2 once learned (flashcards/learning_progress.py).
+  function progress(answers, cardId) {
+    return Math.min(streak(answers, cardId), GOT_IT_IN_A_ROW);
+  }
+
   function unfinished(cards, answers) {
     return cards.filter((c) => !isLearned(answers, c.id));
   }
@@ -31,7 +36,7 @@
              forgot: answers.filter((a) => a.rating === 1).length, minutes: Math.max(1, Math.round(ms / 60000)) };
   }
 
-  const rule = { GOT_IT_IN_A_ROW, streak, isLearned, unfinished, summary };
+  const rule = { GOT_IT_IN_A_ROW, streak, progress, isLearned, unfinished, summary };
   if (typeof module !== "undefined" && module.exports) module.exports = rule;
   else root.trialRule = rule;
 })(this);

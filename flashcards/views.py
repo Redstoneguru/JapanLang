@@ -167,13 +167,23 @@ def _new_after_reviews(student, mode) -> int:
     return services.study_summary(student)["new"] if mode == StudySession.Mode.REVIEW else 0
 
 
+def _reviews_just_done(request, mode) -> int:
+    """A New session that a Review session ran straight on into (?reviewed=12, from
+    static/js/study.js) says so on its first card. Anything else: 0."""
+    raw = request.GET.get("reviewed", "")
+    if mode != StudySession.Mode.NEW or not raw.isdigit():
+        return 0
+    return min(int(raw), 9999)
+
+
 @login_required
 def study(request):
     """Combined New or Review session across all of My decks."""
     mode = request.GET.get("mode", StudySession.Mode.REVIEW)
     if mode not in (StudySession.Mode.NEW, StudySession.Mode.REVIEW):
         mode = StudySession.Mode.REVIEW
-    return _study_page(request, mode, new_next=_new_after_reviews(request.user, mode))
+    return _study_page(request, mode, new_next=_new_after_reviews(request.user, mode),
+                       reviews_done=_reviews_just_done(request, mode))
 
 
 @login_required

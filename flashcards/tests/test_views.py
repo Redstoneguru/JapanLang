@@ -119,6 +119,21 @@ def test_the_study_page_title_says_the_mode(mia):
     assert "<title>New cards" in browser(mia).get("/study/?mode=new").content.decode()
 
 
+def test_the_study_page_marks_keyboard_hints_so_phones_can_hide_them(mia):
+    """static/css/app.css hides .shortcut and .hint-keys on touch screens and shows .hint-touch."""
+    html = browser(mia).get("/study/?mode=review").content.decode()
+    assert html.count('<small class="shortcut">') == 2
+    assert '<span class="hint-keys">Click or press' in html and '<span class="hint-touch">Tap to flip</span>' in html
+
+
+def test_the_study_page_can_be_swiped_with_the_deck_line_above_the_card(mia):
+    """card_swipe.js tints #swipe-tint; on phones the deck line moves with the centred card."""
+    html = browser(mia).get("/study/?mode=review").content.decode()
+    assert 'id="swipe-tint"' in html and "js/card_swipe.js" in html
+    stage = html[html.index('class="study-stage"'):html.index('id="ratings"')]
+    assert 'class="row faint study-meta"' in stage and 'id="card"' in stage
+
+
 # ---------- making a deck ----------
 def test_making_a_deck(mia):
     response = browser(mia).post("/decks/new/", {"title": " Verbs ", "category": "Vocab", "description": " ok "})

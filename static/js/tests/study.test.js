@@ -21,18 +21,23 @@ function studyPage(doc) {
   const box = el("input", "auto-reading", { type: "checkbox" });
   const quit = el("a", "quit", { attrs: { href: "/" } });
   const textarea = el("textarea", "note-box");
-  const study = el("div", "study", {}, [card, ratings, textarea]);
+  const study = el("div", "study", {}, [el("div", "swipe-tint"), card, ratings, textarea]);
   const others = ["bar", "counter", "summary", "nudge-slot", "connection-banner"].map((id) => el("div", id));
+  others.push(el("p", "learn-tip", { hidden: true }));
   doc.body.append(quit, box, study, done, ...others);
 }
 
 // A source whose answers wait until the test settles them, like a slow server.
-function slowSource(cards, { requeue = () => false } = {}) {
+function slowSource(cards, { requeue = () => false, progress } = {}) {
   const src = { notes: true, answers: [], ends: [], leaves: [], waiting: [] };
   src.start = () => Promise.resolve({ session: 42, cards: cards.map((c) => ({ ...c })) });
   src.answer = (card, answer) => new Promise((resolve, reject) => {
     src.answers.push({ card: card.id, ...answer });
-    src.waiting.push({ ok: () => resolve({ requeue: requeue(card, answer) }), fail: () => reject(new Error("offline")) });
+    const reply = () => {
+      const counted = progress ? { progress: progress(card, answer) } : {}; // first: requeue may read it
+      return { requeue: requeue(card, answer), ...counted };
+    };
+    src.waiting.push({ ok: () => resolve(reply()), fail: () => reject(new Error("offline")) });
   });
   src.settleAll = async () => { while (src.waiting.length) { src.waiting.shift().ok(); await flush(); } };
   src.end = (session) => { src.ends.push(session); return Promise.resolve({ duration_seconds: 120, nudge: null }); };
@@ -48,16 +53,20 @@ function quickSource(cards, opts = {}) {
   return src;
 }
 
-async function open({ source, mode = "new", deckId = null, autoReading = false, storage } = {}) {
+async function open({ source, mode = "new", deckId = null, autoReading = false, storage, setTimeout, withProgress = false, page = () => {} } = {}) {
   const doc = new FakeDocument();
   studyPage(doc);
+  page(doc); // a test's own changes to the page, before the script runs
   const mounts = [];
-  const ctx = browserContext(doc, { cardNotes: { mount: (...args) => mounts.push(args) } });
+  const ctx = browserContext(doc, { cardNotes: { mount: (...args) => mounts.push(args) }, ...(setTimeout ? { setTimeout } : {}) });
   if (storage) ctx.localStorage = storage;
+  ctx.location = { assigned: [], assign(url) { this.assigned.push(url); } };
   ctx.STUDY = { deckId, mode, source };
   doc.getElementById("auto-reading").defaultChecked = autoReading;
   runScript(ctx, "api.js");
   runScript(ctx, "study_prefs.js");
+  runScript(ctx, "card_swipe.js");
+  if (withProgress) runScript(ctx, "new_card_progress.js");
   runScript(ctx, "study.js");
   await flush();
   const $ = (id) => doc.getElementById(id);
@@ -368,10 +377,157 @@ test("without crypto.randomUUID the id is still a version 4 UUID", async () => {
   const ctx = browserContext(doc, { cardNotes: { mount() {} }, crypto: { getRandomValues: (a) => webcrypto.getRandomValues(a) } });
   ctx.STUDY = { deckId: null, mode: "new" };
   runScript(ctx, "study_prefs.js");
-  ctx.api = { post: (url, body) => { bodies.push(body); return Promise.resolve(url === "/api/study/" ? { session: 7, cards: CARDS } : {}); } };
+  ctx.api = { post: (url, body) => { bodies.push(body); return Promise.resolve(url === "/api/study/" ? { session: 7, cards: CARDS.map((c) => ({ ...c })) } : {}); } };
   ctx.withRetry = (send) => send();
   runScript(ctx, "study.js");
   await flush();
   doc.key(" "); doc.key("2"); await flush();
   assert.match(bodies[1].client_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+// ---------- swiping (card_swipe.js) ----------
+function swipe(card, toX) {
+  card.dispatch("pointerdown", { clientX: 100, clientY: 100, timeStamp: 0, pointerId: 1, button: 0 });
+  card.dispatch("pointermove", { clientX: (100 + toX) / 2, clientY: 100, timeStamp: 100 });
+  card.dispatch("pointermove", { clientX: toX, clientY: 100, timeStamp: 200 });
+  card.dispatch("pointerup", { clientX: toX, clientY: 100, timeStamp: 300 });
+}
+
+// A real tap: the pointer goes down before the click.
+function tap(card) {
+  card.dispatch("pointerdown", { clientX: 100, clientY: 100, timeStamp: 0, pointerId: 1, button: 0 });
+  card.click();
+}
+
+async function openWithTimers(source) {
+  const timers = [];
+  const page = await open({ source, setTimeout: (fn) => timers.push(fn) });
+  page.runTimers = async () => { while (timers.length) timers.shift()(); await flush(); };
+  return page;
+}
+
+test("swiping a flipped card right is Got it, left is Forgot", async () => {
+  const source = quickSource(CARDS);
+  const page = await openWithTimers(source);
+  tap(page.$("card"));
+  swipe(page.$("card"), 400);
+  await page.runTimers();
+  tap(page.$("card"));
+  swipe(page.$("card"), -300);
+  await page.runTimers();
+  assert.deepStrictEqual(source.answers.map((a) => a.rating), [3, 1]);
+});
+
+test("the click that ends a swipe doesn't flip the next card", async () => {
+  const source = quickSource(CARDS);
+  const page = await openWithTimers(source);
+  page.$("card").click();
+  swipe(page.$("card"), 400);
+  page.$("card").click(); // the browser's click after pointerup
+  await page.runTimers();
+  assert.ok(!page.$("card").classList.contains("flipped"));
+});
+
+test("an unflipped card doesn't swipe", async () => {
+  const source = quickSource(CARDS);
+  const page = await openWithTimers(source);
+  swipe(page.$("card"), 400);
+  await page.runTimers();
+  assert.strictEqual(source.answers.length, 0);
+});
+
+test("a key pressed while a swiped card flies off answers it once, not twice", async () => {
+  const source = quickSource(CARDS);
+  const page = await openWithTimers(source);
+  page.$("card").click();
+  swipe(page.$("card"), 400);
+  page.doc.key("1");
+  await page.runTimers();
+  assert.deepStrictEqual(source.answers.map((a) => [a.card, a.rating]), [[source.answers[0].card, 1]]);
+});
+
+// ---------- New vs Review: dots and a learned counter in New only (new_card_progress.js) ----------
+// Like the server: Got it twice in a row learns a card, Forgot starts it over; unlearned cards come back.
+function learningSource(cards) {
+  const streaks = new Map();
+  const progress = (card, a) => {
+    const n = a.rating === 3 ? Math.min(2, (streaks.get(card.id) || 0) + 1) : 0;
+    streaks.set(card.id, n);
+    return n;
+  };
+  return quickSource(cards, { progress, requeue: (card) => streaks.get(card.id) < 2 });
+}
+
+test("a New session shows dots on the card and counts cards learned", async () => {
+  const source = learningSource(CARDS.slice(0, 2));
+  const page = await open({ source, mode: "new", withProgress: true });
+  assert.match(page.$("badge").innerHTML, /learn-badge/);
+  assert.match(page.$("badge").innerHTML, />New</);
+  assert.strictEqual(page.$("counter").textContent, "0 of 2 learned");
+  await page.answer("2");
+  assert.strictEqual(page.$("bar").style.width, "25%");
+});
+
+test("in a New session a card comes back with one dot until it's learned, and the counter goes up", async () => {
+  const source = learningSource(CARDS.slice(0, 1));
+  const page = await open({ source, mode: "new", withProgress: true });
+  await page.answer("2");
+  assert.match(page.$("badge").innerHTML, /1 more to go/);
+  assert.strictEqual(page.$("learn-tip").hidden, false);
+  assert.strictEqual(page.$("counter").textContent, "0 of 1 learned");
+  await page.answer("2");
+  assert.strictEqual(page.$("counter").textContent, "Done");
+});
+
+test("a Review session keeps the cards-left counter, with no dots and no tip", async () => {
+  const due = CARDS.slice(0, 2).map((c) => ({ ...c, is_new: false, progress: 0 })); // as the server sends them
+  const source = quickSource(due, { requeue: (c, a) => a.rating === 1 });
+  const page = await open({ source, mode: "review", withProgress: true });
+  assert.strictEqual(page.$("badge").innerHTML, "");
+  assert.strictEqual(page.$("counter").textContent, "2 left");
+  await page.answer("1");
+  await page.answer("2");
+  assert.ok(!/learn-badge/.test(page.$("badge").innerHTML));
+  assert.strictEqual(page.$("learn-tip").hidden, true);
+  assert.match(page.$("counter").textContent, /left$/);
+});
+
+// ---------- reviews run straight on into new cards ----------
+const newWaiting = (doc) => { doc.getElementById("done").dataset.continue = "/study/?mode=new"; };
+const due = (cards) => cards.map((c) => ({ ...c, is_new: false }));
+
+test("the end of a Review session with new cards waiting goes straight on to them", async () => {
+  const source = quickSource(due(CARDS.slice(0, 2)));
+  const page = await open({ source, mode: "review", page: newWaiting });
+  await page.answer("2");
+  await page.answer("2");
+  await flush();
+  assert.deepStrictEqual(page.ctx.location.assigned, ["/study/?mode=new&reviewed=2"]);
+  assert.deepStrictEqual(source.ends, [42]);
+  assert.strictEqual(page.$("done").hidden, true);
+});
+
+test("without new cards waiting, a Review session ends on its results as before", async () => {
+  const source = quickSource(due(CARDS.slice(0, 1)));
+  const page = await open({ source, mode: "review" });
+  await page.answer("2");
+  await flush();
+  assert.deepStrictEqual(page.ctx.location.assigned, []);
+  assert.strictEqual(page.$("done").hidden, false);
+});
+
+test("a New session never runs on anywhere", async () => {
+  const source = quickSource(CARDS.slice(0, 1));
+  const page = await open({ source, mode: "new", page: newWaiting });
+  await page.answer("2");
+  await flush();
+  assert.deepStrictEqual(page.ctx.location.assigned, []);
+});
+
+test("the New session's 'reviews done' line goes once the first card is answered", async () => {
+  const addLine = (doc) => doc.body.append(doc.create("p", { id: "mode-switch" }));
+  const page = await open({ source: quickSource(CARDS), mode: "new", page: addLine });
+  assert.strictEqual(page.$("mode-switch").hidden, false);
+  await page.answer("2");
+  assert.strictEqual(page.$("mode-switch").hidden, true);
 });
