@@ -841,7 +841,6 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .guide-head .hero-lead { font-size: 1.05rem; margin-bottom: 1rem; }
 .guide-cover {
   grid-area: cover; max-width: none; margin: .5rem 0 0;
-  box-shadow: 9px 9px 0 -3px var(--card), 9px 9px 0 -2px var(--line), 0 18px 40px rgba(40, 30, 20, .18);
 }
 .guide-form { grid-area: form; }
 .guide-form label[for=id_email] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -927,7 +926,6 @@ img.tutor-photo { object-fit: cover; width: 5.5rem; height: 5.5rem; }
   .guide-head .hero-lead { font-size: .98rem; margin: 0; }
   .guide-cover {
     justify-self: center; width: auto; max-width: 100%; height: clamp(150px, calc(100svh - 440px), 320px); margin: 0;
-    box-shadow: 6px 6px 0 -2px var(--card), 6px 6px 0 -1px var(--line), 0 10px 24px rgba(40, 30, 20, .16);
   }
   .guide-inside { justify-self: center; margin: .5rem 0 0; }
   .tutor-intro.full { grid-template-columns: auto minmax(0, 1fr); }
