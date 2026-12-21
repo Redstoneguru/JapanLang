@@ -46,3 +46,9 @@ def test_a_sending_failure_is_logged_not_shown(client, learner, caplog):
     with patch("django.core.mail.EmailMultiAlternatives.send", side_effect=OSError("Postmark down")):
         response = client.post(reverse("password_reset"), {"email": "mia@example.com"})
     assert response.url == reverse("password_reset_done") and "Failed to send password reset email" in caplog.text
+
+
+def test_the_reset_link_uses_site_url_not_the_request_host(client, learner, mailoutbox, settings):
+    settings.SITE_URL = "https://japanlang.com"
+    client.post(reverse("password_reset"), {"email": "mia@example.com"})
+    assert "https://japanlang.com/password/reset/" in mailoutbox[0].body

@@ -17,6 +17,7 @@ from config.mail import tagged
 from deliverability.guard import UnaskedEmailGuard
 from leads.limits import RateLimit
 from scheduling.emails import reply_to_addresses
+from scheduling.feed import site_url
 
 logger = logging.getLogger(__name__)
 SUBJECT_TEMPLATE = "accounts/emails/password_reset_subject.txt"
@@ -33,9 +34,10 @@ def reset_email(context: dict, to_email: str, from_email: str | None = None) -> 
 
 
 def reset_url(context: dict) -> str:
-    """The link that opens "choose a new password", from Django's reset context."""
+    """The link that opens "choose a new password": on SITE_URL like every other email's links,
+    not on whatever host the request came in on."""
     path = reverse("password_reset_confirm", kwargs={"uidb64": context["uid"], "token": context["token"]})
-    return f"{context['protocol']}://{context['domain']}{path}"
+    return site_url(path)
 
 
 class TaggedPasswordResetForm(PasswordResetForm):

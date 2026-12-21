@@ -71,8 +71,9 @@ def test_one_hour_reminder_leads_with_a_join_button():
     assert "Join the lesson" in html and "meet.example.com" in html
 
 
-def test_reset_url_is_the_full_link():
-    context = {"protocol": "https", "domain": "japanlang.com", "uid": "MQ", "token": "abc-123"}
+def test_reset_url_is_the_full_link_on_site_url(settings):
+    settings.SITE_URL = "https://japanlang.com"
+    context = {"protocol": "http", "domain": "evil.example", "uid": "MQ", "token": "abc-123"}
     assert reset_url(context) == "https://japanlang.com" + reverse("password_reset_confirm", args=["MQ", "abc-123"])
 
 
