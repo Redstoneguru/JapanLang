@@ -1,4 +1,4 @@
-"""What the public pages say about you: photo, bio, intro video, proof and prices.
+"""What the public pages say about you: photo, hook, intro video, proof and prices.
 
 EDIT ME: everything in TUTOR below is sample text, so you can see how the pages look.
 Replace it with your own details, then set is_sample=False to hide the dashed
@@ -28,12 +28,16 @@ class Plan:
 class TutorProfile:
     name: str
     headline: str
-    bio: str
-    photo: str = ""  # a path under static/, e.g. "img/tutor.jpg"; empty shows 先生 in a circle
-    video_url: str = ""  # an embed link, e.g. "https://www.youtube.com/embed/<id>"; empty hides it
-    credentials: tuple[str, ...] = ()  # short facts shown under your name, e.g. "🎌 6 years in Japan"
-    hook: str = ""  # one line in your own voice; on the home page it and `points` stand in for the bio
-    points: tuple[str, ...] = ()  # two or three short lines on how you help
+    photo: str = (
+        ""  # a path under static/, e.g. "img/tutor.jpg"; empty shows 先生 in a circle
+    )
+    video_url: str = (
+        ""  # an embed link, e.g. "https://www.youtube.com/embed/<id>"; empty hides it
+    )
+    credentials: tuple[
+        str, ...
+    ] = ()  # short facts shown under your name, e.g. "🎌 6 years in Japan"
+    hook: str = ""  # one line in your own voice, under your headline on every page
     testimonials: tuple[Testimonial, ...] = ()
     plans: tuple[Plan, ...] = field(default=())
     is_sample: bool = False
@@ -53,36 +57,47 @@ class TutorProfile:
 
 
 TUTOR = TutorProfile(
-    name="Alex Tanaka",
-    headline="Japanese tutor for manga and anime fans",
-    bio=(
-        "I lived in Osaka for six years and learned Japanese the same way many of my students want to: "
-        "one manga volume at a time. Now I help people go from reading with a dictionary to understanding "
-        "the page, and saying it out loud. Lessons are one-to-one, online, and built around what you "
-        "actually want to read and say."
-    ),
+    name="Justin",
+    headline="One-to-one Japanese lessons online, any level",
     photo="img/tutor.jpg",
-    credentials=("🎌 6 years in Japan", "📜 JLPT N1", "💬 300+ lessons taught"),
-    hook="I learned Japanese the way you want to: one manga volume at a time.",
-    points=(
-        "From reading with a dictionary to understanding the page",
-        "Saying it out loud, not just reading it",
-        "One-to-one, online, built around what you want to read",
-    ),
+    credentials=("JLPT N1", "50+ Japanese novels read", "200+ lessons taught"),
+    hook="I went from zero to fluent. I'll teach you everything.",
     testimonials=(
         Testimonial(
             "Three months in, I read a whole chapter of Yotsuba without the dictionary. "
             "The lessons never feel like homework.",
-            "Sam R.", "Student for 5 months",
+            "Sam R.",
+            "Student for 5 months",
         ),
-        Testimonial("I finally stopped freezing up when I try to speak.", "Priya K.", "Student for 1 year"),
-        Testimonial("Flashcards between lessons made the kana stick in two weeks.", "Leo M.", "Beginner"),
+        Testimonial(
+            "I finally stopped freezing up when I try to speak.",
+            "Priya K.",
+            "Student for 1 year",
+        ),
+        Testimonial(
+            "Flashcards between lessons made the kana stick in two weeks.",
+            "Leo M.",
+            "Beginner",
+        ),
     ),
     plans=(
-        Plan("One lesson", "$50", "per 60 minutes", ("Pay as you go", "Lesson notes after every class",
-                                                    "Flashcards set for you")),
-        Plan("4-lesson pack", "$180", "for 4 × 60-minute lessons", ("Save $20", "Use within a year",
-                                                                  "Lesson notes and flashcards"), featured=True),
+        Plan(
+            "One lesson",
+            "$50",
+            "per 60 minutes",
+            (
+                "Pay as you go",
+                "Lesson notes after every class",
+                "Flashcards set for you",
+            ),
+        ),
+        Plan(
+            "4-lesson pack",
+            "$180",
+            "for 4 × 60-minute lessons",
+            ("Save $20", "Use within a year", "Lesson notes and flashcards"),
+            featured=True,
+        ),
     ),
     is_sample=True,
 )

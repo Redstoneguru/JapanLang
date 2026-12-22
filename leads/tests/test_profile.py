@@ -2,7 +2,7 @@ from leads.profile import TUTOR, Plan, Testimonial, TutorProfile
 
 
 def profile(**changes) -> TutorProfile:
-    return TutorProfile(name="Kim", headline="Tutor", bio="Hello", **changes)
+    return TutorProfile(name="Kim", headline="Tutor", **changes)
 
 
 def test_the_first_testimonial_is_featured_and_the_rest_follow():
@@ -31,10 +31,10 @@ def test_plans_are_not_featured_unless_asked():
 
 
 def test_first_name_is_the_first_word_of_the_name():
-    named = TutorProfile(name="Justin Smith", headline="Tutor", bio="Hello")
-    blank = TutorProfile(name=" ", headline="Tutor", bio="Hello")
+    named = TutorProfile(name="Justin Smith", headline="Tutor")
+    blank = TutorProfile(name=" ", headline="Tutor")
     assert named.first_name == "Justin" and blank.first_name == ""
 
 
-def test_the_shipped_profile_has_a_hook_and_short_points():
-    assert TUTOR.hook and 2 <= len(TUTOR.points) <= 3
+def test_the_shipped_profile_has_a_hook_and_a_short_headline():
+    assert TUTOR.hook and len(TUTOR.headline) <= 50

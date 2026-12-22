@@ -882,15 +882,11 @@ img.tutor-photo { object-fit: cover; }
 .tutor-body h2 { margin: 0 0 .15rem; }
 .tutor-intro.full .tutor-body h2 { font-size: 1.55rem; }
 .tutor-headline { font-weight: 600; margin: 0 0 .5rem; }
-.tutor-bio { margin: 0; }
 .credentials {
   list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0; margin: 0 0 .9rem;
   font-size: .92rem; font-weight: 600; color: var(--ink);
 }
-.tutor-hook { font-family: var(--serif); font-size: 1.12rem; line-height: 1.45; margin: 0 0 .5rem; }
-.tutor-points { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .3rem; color: var(--ink-soft); }
-.tutor-points li { position: relative; padding-left: 1.5rem; }
-.tutor-points li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+.tutor-hook { font-family: var(--serif); font-size: 1.12rem; line-height: 1.45; margin: 0 0 1rem; }
 .tutor-book { font-weight: 600; }
 .trial-pitch { margin-top: 2.25rem; border-color: var(--accent-soft); }
 .trial-pitch h2 { font-size: 1.3rem; }
@@ -959,11 +955,10 @@ img.tutor-photo { object-fit: cover; }
     justify-self: center; width: auto; max-width: 100%; height: clamp(140px, calc(100svh - 480px), 320px); margin: 0;
   }
   .guide-inside { justify-self: center; margin: .5rem 0 0; }
-  /* Phones: one centred column; photo, name, proof, points, link, then the video. */
+  /* Phones: one centred column; photo, name, proof, hook, link, then the video. */
   .tutor-intro.full { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 1.4rem 1.2rem; }
   .tutor-intro.full .tutor-photo { width: 7.5rem; height: 7.5rem; }
   .tutor-intro.full .credentials { justify-content: center; }
-  .tutor-intro.full .tutor-points { display: inline-grid; text-align: left; }
   .tutor-intro.full .tutor-video { grid-column: 1; width: 100%; }
 }
 @media (max-width: 799px) and (max-height: 620px) {

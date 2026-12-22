@@ -4,6 +4,7 @@ import dataclasses
 
 import pytest
 from django.urls import reverse
+from django.utils.html import escape
 
 from flashcards.limits import MAX_DECKS
 from leads import views
@@ -59,7 +60,7 @@ def test_real_details_hide_the_sample_labels_and_embed_the_video(client, real_pr
 
 def test_guide_pages_show_a_compact_intro_without_the_video(client):
     page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
-    assert TUTOR.bio[:30] in page and "tutor-video" not in page and "credentials" not in page
+    assert escape(TUTOR.hook) in page and "tutor-video" not in page and "credentials" not in page
 
 
 def test_the_header_offers_a_free_trial_to_visitors(client):
@@ -98,13 +99,14 @@ def tutor_card(page: str) -> str:
 def test_the_tutor_intro_is_one_card_led_by_name_then_proof(client):
     card = tutor_card(home(client))
     assert "tutor-top" not in card and "tutor-more" not in card
-    order = [card.index(mark) for mark in (f"Hi, I'm {TUTOR.name}", TUTOR.credentials[0], TUTOR.hook, TUTOR.points[0])]
+    order = [card.index(mark) for mark in (f"Hi, I'm {TUTOR.name}", TUTOR.credentials[0], escape(TUTOR.hook), "Book a free lesson")]
     assert order == sorted(order)
 
 
-def test_the_home_intro_swaps_the_long_bio_for_hook_and_points(client):
+def test_the_home_intro_has_no_list_of_points(client):
     card = tutor_card(home(client))
-    assert TUTOR.bio[:30] not in card and card.count('<li>') >= len(TUTOR.points)
+    assert escape(TUTOR.hook) in card and "tutor-points" not in card
+    assert card.count("<li>") == len(TUTOR.credentials)
 
 
 def test_the_tutor_intro_links_to_a_free_lesson_by_first_name(client):
@@ -112,9 +114,9 @@ def test_the_tutor_intro_links_to_a_free_lesson_by_first_name(client):
     assert f"Book a free lesson with {TUTOR.first_name}" in card and "?from=Home%20page" in card
 
 
-def test_a_profile_without_a_hook_shows_its_bio(client, monkeypatch):
-    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, hook="", points=()))
-    assert TUTOR.bio[:30] in tutor_card(home(client))
+def test_a_profile_without_a_hook_leaves_it_out(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, hook=""))
+    assert "tutor-hook" not in tutor_card(home(client))
 
 
 def test_page_ends_on_one_bold_trial_band(client):

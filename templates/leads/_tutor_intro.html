@@ -1,5 +1,5 @@
-{% comment %}You: photo, name, headline and (on the home page) your proof, a short hook and points, a booking link
-and an intro video. Edit in leads/profile.py. Optional: compact (photo, name, headline and bio only).
+{% comment %}You: photo, name, headline and (on the home page) your proof, a short hook, a booking link
+and an intro video. Edit in leads/profile.py. Optional: compact (photo, name, headline and hook only).
 One card on every screen: photo beside the text on wider screens, centred above it on phones.{% endcomment %}
 {% load static %}
 <div class="tutor-intro panel{% if not compact %} full{% endif %}">
@@ -11,12 +11,7 @@ One card on every screen: photo beside the text on wider screens, centred above 
     {% if not compact and tutor.credentials %}
     <ul class="credentials">{% for item in tutor.credentials %}<li>{{ item }}</li>{% endfor %}</ul>
     {% endif %}
-    {% if not compact and tutor.hook %}
-    <p class="tutor-hook">{{ tutor.hook }}</p>
-    {% if tutor.points %}<ul class="tutor-points">{% for point in tutor.points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
-    {% else %}
-    <p class="muted tutor-bio">{{ tutor.bio }}</p>
-    {% endif %}
+    {% if tutor.hook %}<p class="tutor-hook">{{ tutor.hook }}</p>{% endif %}
     {% if not compact %}
     <a class="tutor-book" href="{% url 'trial_book' %}?from={{ from|default:"Home page"|urlencode }}">Book a free lesson with {{ tutor.first_name }} →</a>
     {% endif %}
@@ -28,5 +23,5 @@ One card on every screen: photo beside the text on wider screens, centred above 
     <div class="tutor-video placeholder"><span>▶</span><span>Your 30–90 second intro video goes here.<br>Say hi, who you help and what a lesson feels like.</span></div>
     {% endif %}
   {% endif %}
-  {% include "leads/_sample_note.html" with what="photo and bio" %}
+  {% include "leads/_sample_note.html" with what="photo and intro" %}
 </div>
