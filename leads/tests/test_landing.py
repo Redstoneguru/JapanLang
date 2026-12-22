@@ -29,12 +29,12 @@ def real_profile(monkeypatch):
 def test_the_trial_button_comes_before_the_flashcards_and_guides(client):
     page = home(client)
     trial = page.index("Book a Free 15-Min Lesson")
-    assert trial < page.index("Start Free with Flashcards") < page.index("Just browsing? Take a free guide")
+    assert trial < page.index("free flashcards →") < page.index("Just browsing? Take a free guide")
 
 
 def test_the_tutor_comes_before_the_flashcards(client):
     page = home(client)
-    assert page.index(f"Hi, I'm {TUTOR.name}") < page.index("Read hiragana in a week")
+    assert page.index(f"{TUTOR.name}, your tutor") < page.index("Read hiragana in a week")
 
 
 def test_testimonials_credentials_and_prices_are_shown(client):
@@ -49,7 +49,7 @@ def test_trial_links_say_they_came_from_the_home_page(client):
 
 def test_sample_details_are_labelled_with_where_to_edit_them(client):
     page = home(client)
-    assert "Sample prices" in page and "leads/profile.py" in page and "intro video goes here" in page
+    assert "Sample prices" in page and "Sample photo and intro" in page and "leads/profile.py" in page
 
 
 def test_real_details_hide_the_sample_labels_and_embed_the_video(client, real_profile):
@@ -100,11 +100,17 @@ def test_the_flashcards_section_does_not_push_lessons(client):
     assert "A lesson gets you saying them" not in showcase(home(client))
 
 
-def test_the_hero_has_short_phone_copy_and_no_just_browsing_note(client):
-    page = home(client)
-    assert '<span class="hero-long">, with a Real Tutor</span>' in page
-    assert "we'll find your level and get you speaking.</span>" in page
-    assert 'No payment, no account needed. <a href="#guides">Take a free guide</a>.' in page
+def test_the_hero_is_short_with_one_main_action(client):
+    section = hero(home(client))
+    assert f"One-to-one lessons with {TUTOR.first_name}, who went from zero to fluent." in section
+    assert section.count('class="btn') == 1 and "Free · 15 minutes · no payment or account" in section
+    assert "kicker" not in section and "Start Free with Flashcards" not in section
+
+
+def test_the_hero_offers_flashcards_as_a_lighter_link(client):
+    section = hero(home(client))
+    assert f'class="hero-secondary" href="{reverse("start")}">or try {TRIAL_SIZE} free flashcards' in section
+    assert section.index("Book a Free 15-Min Lesson") < section.index("hero-secondary")
 
 
 def tutor_card(page: str) -> str:
@@ -112,36 +118,33 @@ def tutor_card(page: str) -> str:
     return card[:card.index('class="sample-note') if "sample-note" in card else len(card)]
 
 
-def test_the_tutor_intro_is_one_card_led_by_name_then_proof(client):
-    card = tutor_card(home(client))
-    assert "tutor-top" not in card and "tutor-more" not in card
-    order = [card.index(mark) for mark in (f"Hi, I'm {TUTOR.name}", TUTOR.credentials[0], escape(TUTOR.hook), "Book a free lesson")]
-    assert order == sorted(order)
+def hero(page: str) -> str:
+    section = page[page.index('class="hero hero-photo'):]
+    return section[:section.index("</section>")]
 
 
-def test_the_home_intro_leaves_out_the_headline(client):
-    assert "tutor-headline" not in tutor_card(home(client))
+def test_the_hero_shows_your_photo_name_and_proof(client):
+    section = hero(home(client))
+    assert f'alt="{TUTOR.name}, your tutor"' in section and f'class="hero-photo-tag">{TUTOR.name}, your tutor' in section
+    assert " · ".join(TUTOR.credentials) in section
 
 
-def test_guide_pages_keep_the_headline_in_the_compact_intro(client):
+def test_the_hero_without_a_photo_keeps_the_pitch(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, photo=""))
+    section = hero(home(client))
+    assert "<img" not in section and "Book a Free 15-Min Lesson" in section
+
+
+def test_the_home_page_has_no_second_tutor_card(client):
+    page = home(client)
+    assert 'class="tutor-intro' not in page and "intro video goes here" not in page
+
+
+def test_guide_pages_keep_their_tutor_card(client):
     page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
-    assert f'class="tutor-headline">{TUTOR.headline}' in page
-
-
-def test_the_home_intro_has_no_list_of_points(client):
-    card = tutor_card(home(client))
-    assert escape(TUTOR.hook) in card and "tutor-points" not in card
-    assert card.count("<li>") == len(TUTOR.credentials)
-
-
-def test_the_tutor_intro_links_to_a_free_lesson_by_first_name(client):
-    card = tutor_card(home(client))
-    assert f"Book a free lesson with {TUTOR.first_name}" in card and "?from=Home%20page" in card
-
-
-def test_a_profile_without_a_hook_leaves_it_out(client, monkeypatch):
-    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, hook=""))
-    assert "tutor-hook" not in tutor_card(home(client))
+    card = tutor_card(page)
+    assert "hero-portrait" not in page and f"Hi, I'm {TUTOR.name}" in card
+    assert f'class="tutor-headline">{TUTOR.headline}' in card and escape(TUTOR.hook) in card
 
 
 def test_page_ends_on_one_bold_trial_band(client):

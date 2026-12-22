@@ -811,6 +811,30 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .kicker .jp { flex: none; letter-spacing: .04em; font-size: .9rem; }
 .kicker-short, .hero-short { display: none; }
 .hero { padding: 1.5rem 0 .5rem; max-width: 720px; }
+/* The home page's first screen (landing.html): edge to edge, your photo on the right blending into the
+page, the pitch on the left with one main action. Phones: the photo is a full-width banner on top. */
+.hero.hero-photo {
+  position: relative; max-width: none; margin: -2rem calc(50% - 50vw) 0; display: flex; align-items: center;
+  min-height: min(620px, calc(100svh - 110px)); box-sizing: border-box;
+  padding: 3rem max(1.25rem, calc(50vw - 560px + 1.25rem));
+}
+.hero-photo-media { position: absolute; top: 0; right: 0; bottom: 0; width: min(58%, 760px); background: var(--accent-soft); }
+.hero-photo-media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.hero-photo-media::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%;
+  background: linear-gradient(90deg, var(--paper), rgba(247, 243, 236, 0));
+}
+.hero-photo-tag {
+  position: absolute; right: 1.5rem; bottom: 1.5rem; background: rgba(255, 253, 249, .94);
+  border-radius: 10px; padding: .45rem .75rem; font-size: .85rem; font-weight: 600;
+}
+.hero-photo .hero-text { position: relative; max-width: 30rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; }
+.hero-photo h1 { font-size: clamp(2.3rem, 4.4vw, 3.4rem); line-height: 1.12; margin: 0; text-wrap: balance; }
+.hero-photo .hero-lead { margin: 0; font-size: 1.2rem; }
+.hero-reassure { margin: -.55rem 0 0; font-size: .85rem; color: var(--ink-soft); }
+.hero-secondary { font-weight: 600; }
+.hero-proof { margin: .2rem 0 0; font-size: .82rem; font-weight: 600; color: var(--ink-soft); text-wrap: balance; }
+.home-video { max-width: 760px; margin: 2rem auto 0; }
 .hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); margin-bottom: .6rem; }
 .hero-lead { font-size: 1.12rem; color: var(--ink-soft); margin-bottom: 1.25rem; }
 .btn.big { padding: .75rem 1.3rem; font-size: 1rem; }
@@ -918,6 +942,8 @@ img.tutor-photo { object-fit: cover; }
 @media (max-width: 959px) {
   .tutor-intro.full { grid-template-columns: auto minmax(0, 1fr); }
   .tutor-intro.full .tutor-video { grid-column: 2; max-width: 520px; width: 100%; }
+  .hero-photo-media { width: 50%; }
+  .hero-photo .hero-text { max-width: 24rem; }
 }
 .tutor-video { aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; }
 .tutor-video iframe { width: 100%; height: 100%; border: 0; }
@@ -957,6 +983,13 @@ img.tutor-photo { object-fit: cover; }
     justify-self: center; width: auto; max-width: 100%; height: clamp(140px, calc(100svh - 480px), 320px); margin: 0;
   }
   .guide-inside { justify-self: center; margin: .5rem 0 0; }
+  /* Phones: the photo as a full-width banner fading into the page, then the pitch, one column. */
+  .hero.hero-photo { display: block; min-height: 0; padding: 0 1.25rem 1.5rem; }
+  .hero-photo-media { position: relative; width: auto; height: 300px; margin: 0 -1.25rem; }
+  .hero-photo-media::before { top: auto; right: 0; width: auto; height: 70px; background: linear-gradient(0deg, var(--paper), rgba(247, 243, 236, 0)); }
+  .hero-photo-tag { right: auto; bottom: auto; left: 1rem; top: 1rem; font-size: .78rem; }
+  .hero-photo .hero-text { max-width: none; align-items: stretch; gap: .85rem; margin-top: .25rem; }
+  .hero-photo .btn, .hero-reassure, .hero-secondary, .hero-proof { text-align: center; }
   /* Phones: one centred column; photo, name, proof, hook, link, then the video. */
   .tutor-intro.full { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 1.4rem 1.2rem; }
   .tutor-intro.full .tutor-photo { width: 7.5rem; height: 7.5rem; }
@@ -1193,7 +1226,8 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .hero { padding-top: .5rem; }
   .kicker-long, .hero-long { display: none; }
   .kicker-short, .hero-short { display: inline; }
-  .hero h1 { font-size: 1.6rem; }
+  .hero h1, .hero-photo h1 { font-size: 1.75rem; }
+  .hero-photo .hero-lead { font-size: 1rem; }
   .hero-lead { font-size: 1rem; }
   .hero .row { flex-direction: column; align-items: stretch; gap: .6rem; }
   .hero-note a { white-space: nowrap; }
