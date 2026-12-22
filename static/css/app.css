@@ -16,6 +16,7 @@
   --radius: 12px;
   --shadow: 0 1px 2px rgba(43, 38, 32, .06), 0 4px 16px rgba(43, 38, 32, .05);
   --sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Serif loads in 500 and 600 only (base.html): use those weights, never bold, or the browser fakes it. */
   --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
   /* Japanese study text: a plain gothic face, easier for learners to read than Mincho. */
   --jp: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif;
@@ -125,7 +126,7 @@ a.tile:hover { border-color: var(--accent); text-decoration: none; transform: tr
 /* ---------- stats ---------- */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; }
-.stat .value { font-size: 1.7rem; font-weight: 700; font-family: var(--serif); line-height: 1.1; }
+.stat .value { font-size: 1.7rem; font-weight: 600; font-family: var(--serif); line-height: 1.1; }
 .stat .label { color: var(--ink-soft); font-size: .82rem; }
 .chart-box { position: relative; height: 280px; }
 
@@ -330,7 +331,7 @@ form.inline { display: inline; margin: 0; }
   .ratings.two button { padding: .9rem .5rem; }
 }
 .done-box { text-align: center; padding: 2.5rem 1.5rem; }
-.done-box > .big { font-size: 3rem; font-family: var(--serif); }
+.done-box > .big { font-size: 3rem; font-family: var(--serif); font-weight: 500; }
 /* End-of-session results (static/js/session_results.js): the site's vermilion band, blue only for a
    New session on its own (one straight after reviews stays vermilion: .after-reviews), and a few
    stat tiles; short, as few will read more.
@@ -344,7 +345,7 @@ form.inline { display: inline; margin: 0; }
   background: #fff; color: var(--accent); font-weight: 700; font-size: 1.3rem; animation: done-pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
 }
 .mode-new .done-box:not(.after-reviews) .done-check { color: var(--easy); }
-.done-band .big { font-size: 2.5rem; font-family: var(--serif); line-height: 1.25; margin-top: .4rem; }
+.done-band .big { font-size: 2.5rem; font-family: var(--serif); font-weight: 500; line-height: 1.25; margin-top: .4rem; }
 .done-reading { display: block; font-size: .85rem; opacity: .85; }
 .done-reading[hidden] { display: none; }
 .done-headline { margin: .7rem 0 0; font-size: 1.25rem; font-weight: 700; }
@@ -352,7 +353,7 @@ form.inline { display: inline; margin: 0; }
 /* A few stat tiles: remembered (vermilion), new cards (blue), streak (amber). */
 .done-stats { display: flex; justify-content: center; gap: .6rem; margin: 0 auto 1.4rem; max-width: 28rem; }
 .done-stats > div { flex: 0 1 8.5rem; display: flex; flex-direction: column; padding: .8rem .5rem; border-radius: 12px; }
-.done-stats b { font-family: var(--serif); font-size: 2rem; line-height: 1.15; }
+.done-stats b { font-family: var(--serif); font-weight: 600; font-size: 2rem; line-height: 1.15; }
 .done-stats span { font-size: .82rem; color: var(--ink-soft); }
 .done-stats .is-review { background: var(--accent-soft); } .done-stats .is-review b { color: var(--accent); }
 .done-stats .is-new { background: var(--easy-soft); } .done-stats .is-new b { color: var(--easy); }
@@ -480,7 +481,7 @@ form.inline { display: inline; margin: 0; }
 }
 a.mode-btn:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-1px); }
 .mode-btn .mode-name { font-weight: 600; }
-.mode-btn .mode-count { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.mode-btn .mode-count { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
 .mode-btn .mode-count.new { color: var(--easy); }
 .mode-btn .mode-count.due { color: var(--accent); }
 .mode-btn .mode-count.learned { color: var(--good); }
@@ -932,7 +933,7 @@ img.tutor-photo { object-fit: cover; }
 }
 /* Your proof as small pills, on every screen. */
 .credentials li { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .7rem; }
-.tutor-hook { font-family: var(--serif); font-size: 1.12rem; line-height: 1.45; margin: 0 0 1rem; text-wrap: balance; }
+.tutor-hook { font-family: var(--serif); font-weight: 500; font-size: 1.12rem; line-height: 1.45; margin: 0 0 1rem; text-wrap: balance; }
 .tutor-book { font-weight: 600; }
 .trial-pitch { margin-top: 2.25rem; border-color: var(--accent-soft); }
 .trial-pitch h2 { font-size: 1.3rem; }
@@ -979,8 +980,32 @@ img.tutor-photo { object-fit: cover; }
 .testimonials { margin-top: 2.25rem; }
 .testimonial-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 1rem; }
 .testimonial { margin: 0; padding: 1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); }
-.testimonial blockquote { margin: 0 0 .6rem; font-family: var(--serif); font-size: 1.02rem; line-height: 1.5; }
+.testimonial blockquote { margin: 0 0 .6rem; font-family: var(--serif); font-weight: 500; font-size: 1.02rem; line-height: 1.5; }
 .testimonial figcaption { font-size: .88rem; }
+/* One longer testimonial: a letter-like card with a large quote mark and its key line marked. */
+.testimonial-feature {
+  position: relative; max-width: 46rem; margin: 0 auto; padding: 2rem 2.25rem 1.75rem; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.testimonial-feature::before {  /* the big quote mark, behind the text */
+  content: "“"; position: absolute; top: -1.6rem; right: 1.25rem; font-family: var(--serif); font-weight: 600;
+  font-size: 9rem; line-height: 1; color: var(--accent-soft); pointer-events: none;
+}
+.testimonial-feature blockquote { position: relative; margin: .4rem 0 1.4rem; font-family: var(--serif); font-weight: 500; font-size: 1.2rem; line-height: 1.6; }
+.testimonial-feature blockquote p { margin: 0 0 .8rem; text-wrap: pretty; }
+.testimonial-feature mark {
+  background: linear-gradient(transparent 58%, var(--accent-soft) 58%); color: var(--accent); font-weight: 600; padding: 0 .1em;
+}
+.testimonial-feature figcaption { display: flex; align-items: center; gap: .75rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.testimonial-feature figcaption > span:last-child { display: grid; font-size: .9rem; }
+.testimonial-initial {
+  flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+  background: var(--accent); color: #fff; font-family: var(--serif); font-size: 1.2rem; font-weight: 600;
+}
+@media (max-width: 560px) {
+  .testimonial-feature { padding: 1.5rem 1.25rem 1.25rem; }
+  .testimonial-feature blockquote { font-size: 1.05rem; }
+}
 .prices { margin-top: 2.25rem; }
 .plan-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1rem; }
 .plan { display: flex; flex-direction: column; gap: .3rem; }
@@ -988,7 +1013,7 @@ img.tutor-photo { object-fit: cover; }
 .plan .tag { align-self: flex-start; }
 .plan h3 { margin: .2rem 0 0; }
 .plan-price { margin: 0; }
-.plan-price b { font-family: var(--serif); font-size: 1.8rem; }
+.plan-price b { font-family: var(--serif); font-weight: 600; font-size: 1.8rem; }
 .plan-details { padding-left: 1.1rem; margin: .3rem 0 0; color: var(--ink-soft); font-size: .92rem; }
 .plan-details li::marker { color: var(--accent); }
 @media (max-width: 799px) {

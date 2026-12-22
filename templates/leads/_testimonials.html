@@ -1,5 +1,11 @@
-{# What students say. Edit in leads/profile.py. Optional: items (defaults to every testimonial). #}
-{% with list=items|default:tutor.testimonials %}{% if list %}
+{% comment %}What students say (leads/profile.py). One testimonial gets the whole section, read as a
+letter with its highlight standing out (_testimonial_feature.html); several share a grid.
+Optional: items (defaults to every testimonial), heading.{% endcomment %}
+{% with list=items|default:tutor.testimonials %}{% if list|length == 1 %}
+<section class="testimonials">{% include "leads/_testimonial_feature.html" with item=list.0 %}
+  {% include "leads/_sample_note.html" with what="testimonial" %}
+</section>
+{% elif list %}
 <section class="testimonials">
   <h2>{{ heading|default:"What students say" }}</h2>
   <div class="testimonial-grid">{% for item in list %}{% include "leads/_testimonial.html" %}{% endfor %}</div>

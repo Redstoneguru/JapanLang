@@ -38,3 +38,17 @@ def test_first_name_is_the_first_word_of_the_name():
 
 def test_the_shipped_profile_has_a_hook_and_a_short_headline():
     assert TUTOR.hook and len(TUTOR.headline) <= 50
+
+
+def test_a_highlight_splits_its_paragraph():
+    item = Testimonial("Good start.\n\nNow I love it. Really.", "R", "x", highlight="I love it")
+    assert item.paragraphs() == [("Good start.", "", ""), ("Now ", "I love it", ". Really.")]
+
+
+def test_no_highlight_keeps_paragraphs_whole():
+    assert Testimonial("One.\n\nTwo.", "R", "x").paragraphs() == [("One.", "", ""), ("Two.", "", "")]
+
+
+def test_the_shipped_highlight_is_in_the_quote():
+    for item in TUTOR.testimonials:
+        assert not item.highlight or item.highlight in item.quote

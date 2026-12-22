@@ -1,8 +1,7 @@
 """What the public pages say about you: photo, hook, intro video, proof and prices.
 
-EDIT ME: everything in TUTOR below is sample text, so you can see how the pages look.
-Replace it with your own details, then set is_sample=False to hide the dashed
-"Sample" notes on the pages. Never publish the sample testimonials as real ones.
+Edit TUTOR below. Set is_sample=True only while trying out made-up details: it labels them
+with dashed "Sample" notes. Testimonials must be real students' words, with their permission.
 """
 
 from dataclasses import dataclass, field
@@ -13,6 +12,17 @@ class Testimonial:
     quote: str
     name: str  # first name and initial is enough, with the student's permission
     detail: str  # e.g. "Student for 6 months"
+    highlight: str = ""  # words from the quote to stand out; a blank line in the quote starts a new paragraph
+
+    def paragraphs(self) -> list[tuple[str, str, str]]:
+        """Each paragraph as (before, highlight, after); the highlight is empty where it doesn't appear."""
+        return [self._split(text) for text in self.quote.split("\n\n")]
+
+    def _split(self, text: str) -> tuple[str, str, str]:
+        if not self.highlight or self.highlight not in text:
+            return (text, "", "")
+        before, _, after = text.partition(self.highlight)
+        return (before, self.highlight, after)
 
 
 @dataclass(frozen=True)
@@ -72,20 +82,12 @@ TUTOR = TutorProfile(
     ),
     testimonials=(
         Testimonial(
-            "Three months in, I read a whole chapter of Yotsuba without the dictionary. "
-            "The lessons never feel like homework.",
-            "Sam R.",
-            "Student for 5 months",
-        ),
-        Testimonial(
-            "I finally stopped freezing up when I try to speak.",
-            "Priya K.",
-            "Student for 1 year",
-        ),
-        Testimonial(
-            "Flashcards between lessons made the kana stick in two weeks.",
-            "Leo M.",
-            "Beginner",
+            # Rick's own words, trimmed (… marks the cut). Reword only with his OK.
+            "I have been studying Japanese on-and-off for about five years and was struggling to stay motivated.\n\n"
+            "Since starting with Justin a few months ago, … I’m more excited than ever to learn the language.",
+            "Rick",
+            "Studying with Justin for a few months",
+            highlight="I’m more excited than ever to learn the language.",
         ),
     ),
     plans=(

@@ -8,7 +8,7 @@ from django.utils.html import escape
 
 from accounts.trial_cards import TRIAL_SIZE
 from leads import views
-from leads.profile import TUTOR
+from leads.profile import TUTOR, Testimonial
 
 pytestmark = pytest.mark.django_db
 SLUG = "manga-sound-effects"
@@ -39,7 +39,7 @@ def test_the_hero_picture_comes_before_the_flashcards(client):
 
 def test_testimonials_credentials_and_prices_are_shown(client):
     page = home(client)
-    for text in (TUTOR.testimonials[1].name, TUTOR.credentials[0], TUTOR.plans[0].price, "Most popular"):
+    for text in (TUTOR.testimonials[0].name, TUTOR.credentials[0], TUTOR.plans[0].price, "Most popular"):
         assert text in page
 
 
@@ -50,7 +50,8 @@ def test_trial_links_say_they_came_from_the_home_page(client):
 def test_sample_details_are_labelled_with_where_to_edit_them(client, monkeypatch):
     monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, is_sample=True))
     page = home(client)
-    assert "Sample prices" in page and "Sample photo and intro" in page and "leads/profile.py" in page
+    assert "Sample photo and intro" in page and "leads/profile.py" in page
+    assert "Sample prices" not in page  # the prices are real
 
 
 def test_real_details_hide_the_sample_labels_and_embed_the_video(client, real_profile):
@@ -104,7 +105,8 @@ def test_the_flashcards_section_does_not_push_lessons(client):
 
 def test_the_hero_is_short_with_one_main_action(client):
     section = hero(home(client))
-    assert f"explained by {TUTOR.first_name}, who learned them the same way." in section
+    assert f"explained one-to-one by {TUTOR.first_name}, who went from zero to fluent." in section
+    assert "learned them the same way" not in section
     assert section.count('class="btn') == 1 and "Free · 15 minutes · no payment or account" in section
     assert "kicker" not in section and "Start Free with Flashcards" not in section
 
@@ -218,3 +220,28 @@ def test_the_starred_credential_is_explained_at_the_bottom(client):
 def test_no_footnote_without_one(client, monkeypatch):
     monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, footnote=""))
     assert "landing-footnote" not in home(client)
+
+
+def quotes_section(page: str) -> str:
+    start = page.index('<section class="testimonials">')
+    return page[start:page.index("</section>", start)]
+
+
+def test_one_testimonial_gets_the_section_as_a_letter(client):
+    section = quotes_section(home(client))
+    item = TUTOR.testimonials[0]
+    assert 'class="testimonial-feature"' in section and "testimonial-grid" not in section
+    assert section.count("<p>") == len(item.paragraphs()) and f"<b>{item.name}</b>" in section
+    assert f"<mark>{escape(item.highlight)}</mark>" in section and section.count("“") == 1
+
+
+def test_several_testimonials_share_a_grid(client, monkeypatch):
+    two = (Testimonial("Great", "A.", "x"), Testimonial("Fun", "B.", "y"))
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, testimonials=two))
+    section = quotes_section(home(client))
+    assert "testimonial-grid" in section and "testimonial-feature" not in section and "What students say" in section
+
+
+def test_no_testimonials_means_no_section(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, testimonials=()))
+    assert 'class="testimonials"' not in home(client)

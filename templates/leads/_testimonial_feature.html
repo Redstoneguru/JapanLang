@@ -1,0 +1,12 @@
+{% comment %}One longer testimonial, the section to itself (app.css: .testimonial-feature).{% endcomment %}
+<figure class="testimonial-feature">
+  <span class="kicker"><span class="jp">生徒の声</span> From a student</span>
+  <blockquote>
+    {% for before, highlight, after in item.paragraphs %}<p>{% if forloop.first %}“{% endif %}{{ before }}{% if highlight %}<mark>{{ highlight }}</mark>{% endif %}{{ after }}{% if forloop.last %}”{% endif %}</p>
+    {% endfor %}
+  </blockquote>
+  <figcaption>
+    <span class="testimonial-initial" aria-hidden="true">{{ item.name|first }}</span>
+    <span><b>{{ item.name }}</b><span class="faint">{{ item.detail }}</span></span>
+  </figcaption>
+</figure>
