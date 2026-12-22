@@ -13,12 +13,15 @@ from django.utils import timezone
 
 from flashcards.models import Card, Review, StudySession
 from flashcards.services import record_review
+from flashcards.srs import LEARNING_STEPS
 
 TRIAL_SIZE = 5
 MAX_SETS = 4  # 20 free cards before an account is the most on offer
 MAX_ANSWERS = 12 * TRIAL_SIZE * MAX_SETS  # a card rarely needs more than ~3 answers
 MAX_RESPONSE_MS = 10 * 60 * 1000
-GOT_IT_IN_A_ROW = 2  # same rule as static/js/trial_rule.js
+# A new card is learned after one "Got it" per learning step, as when logged in.
+# static/js/trial_rule.js hard-codes the same number (accounts/tests/test_rule_in_step.py checks).
+GOT_IT_IN_A_ROW = len(LEARNING_STEPS)
 RATINGS = {Review.Rating.AGAIN, Review.Rating.GOOD}  # the study page's Forgot / Got it
 SESSION_KEY = "trial_cards"
 

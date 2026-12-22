@@ -1,6 +1,7 @@
 // The free trial's rule for new cards, the same as the app's: a card keeps coming
 // back until it's answered "Got it" twice in a row ("Forgot" starts it over).
-// Mirrored on the server in accounts/trial_cards.py. Tested with Node
+// Mirrored on the server in accounts/trial_cards.py; both must equal the number of
+// LEARNING_STEPS in flashcards/srs.py (accounts/tests/test_rule_in_step.py checks). Tested with Node
 // (accounts/tests/js/trial_rule.test.js).
 (function (root) {
   const GOT_IT_IN_A_ROW = 2;
