@@ -38,6 +38,9 @@ class TutorProfile:
         str, ...
     ] = ()  # short facts shown under your name, e.g. "🎌 6 years in Japan"
     hook: str = ""  # one line in your own voice, under your headline on every page
+    footnote: str = (
+        ""  # explains a credential marked with *, at the bottom of the home page
+    )
     testimonials: tuple[Testimonial, ...] = ()
     plans: tuple[Plan, ...] = field(default=())
     is_sample: bool = False
@@ -60,8 +63,13 @@ TUTOR = TutorProfile(
     name="Justin",
     headline="One-to-one Japanese lessons online, any level",
     photo="img/tutor.jpg",
-    credentials=("JLPT N1", "200+ lessons taught", "50+ Japanese novels read"),
+    credentials=("JLPT N1*", "200+ lessons taught", "50+ Japanese novels read"),
     hook="I went from zero to fluent. I'll teach you everything.",
+    footnote=(
+        "I haven't actually taken any JLPT test, but I have read over 50 novels in Japanese "
+        "and have several friendships with Japanese people who don't speak English. I could pass "
+        "the N1 without too much effort, I just haven't had a strong reason to do it."
+    ),
     testimonials=(
         Testimonial(
             "Three months in, I read a whole chapter of Yotsuba without the dictionary. "
@@ -99,5 +107,5 @@ TUTOR = TutorProfile(
             featured=True,
         ),
     ),
-    is_sample=True,
+    is_sample=False,
 )

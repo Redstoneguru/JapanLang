@@ -47,7 +47,8 @@ def test_trial_links_say_they_came_from_the_home_page(client):
     assert f'{reverse("trial_book")}?from=Home%20page' in home(client)
 
 
-def test_sample_details_are_labelled_with_where_to_edit_them(client):
+def test_sample_details_are_labelled_with_where_to_edit_them(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, is_sample=True))
     page = home(client)
     assert "Sample prices" in page and "Sample photo and intro" in page and "leads/profile.py" in page
 
@@ -93,6 +94,7 @@ def test_the_flashcards_button_offers_cards_with_no_sign_up(client):
 def test_the_demo_leads_on_to_real_cards_after_a_flip(client):
     section = showcase(home(client))
     assert 'id="demo-next"' in section and f"Keep going with {TRIAL_SIZE} real cards" in section
+    assert 'class="demo-next is-waiting" id="demo-next"' in section  # space kept, so showing it moves nothing
     assert section.index('class="demo"') < section.index('class="showcase-rest"')
 
 
@@ -145,7 +147,8 @@ def test_the_tutor_card_follows_the_hero(client):
     page = home(client)
     card = tutor_card(page)
     assert page.index('class="hero-art"') < page.index('class="tutor-intro panel full"')
-    assert f"Hi, I'm {TUTOR.name}" in card and escape(TUTOR.hook) in card and "intro video goes here" in page
+    assert f"Hi, I'm {TUTOR.name}" in card and escape(TUTOR.hook) in card
+    assert "intro video goes here" not in page  # the placeholder is a sample note too
 
 
 def test_the_intro_video_shows_once_in_the_card(client, real_profile):
@@ -202,3 +205,16 @@ def test_the_home_page_promises_no_plan_from_the_short_free_call(client):
 def test_other_pages_keep_the_no_payment_line(client):
     page = client.get(reverse("guide_sent", args=[SLUG])).content.decode()
     assert "No account, no payment" in trial_pitch(page)
+
+
+def test_the_starred_credential_is_explained_at_the_bottom(client):
+    page = home(client)
+    assert "JLPT N1*" in page
+    footnote = page[page.index('class="faint landing-footnote"'):]
+    assert escape(f"* {TUTOR.footnote}") in footnote and "haven&#x27;t actually taken any JLPT test" in footnote
+    assert page.index("Already have an account?") < page.index("landing-footnote")
+
+
+def test_no_footnote_without_one(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, footnote=""))
+    assert "landing-footnote" not in home(client)

@@ -1032,7 +1032,9 @@ img.tutor-photo { object-fit: cover; }
 .deck-pills { list-style: none; padding: 0; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .4rem; font-size: .85rem; font-weight: 600; }
 .deck-pills li { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .7rem; }
 .deck-pills li.own { border-style: dashed; color: var(--ink-soft); }
+/* Its space is kept while hidden, so showing it after the first flip moves nothing. */
 .demo-next { text-align: center; margin: .8rem 0 0; font-weight: 600; }
+.demo-next.is-waiting { visibility: hidden; }
 .demo-hint { text-align: center; margin-bottom: .6rem; }
 .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .demo-card {
@@ -1043,10 +1045,12 @@ img.tutor-photo { object-fit: cover; }
 .demo-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .demo-front { font-size: 2.6rem; }
 .demo-front.long { font-size: 1.4rem; text-align: center; }
-.demo-back { display: none; flex-direction: column; align-items: center; gap: .2rem; font-size: 1.4rem; }
+/* Front and back share one cell, so a card is always tall enough for both and never resizes on a flip. */
+.demo-front, .demo-back { grid-area: 1 / 1; }
+.demo-back { visibility: hidden; display: flex; flex-direction: column; align-items: center; gap: .2rem; font-size: 1.4rem; }
 .demo-card.is-flipped { background: var(--accent-soft); border-color: var(--accent); }
-.demo-card.is-flipped .demo-front { display: none; }
-.demo-card.is-flipped .demo-back { display: flex; }
+.demo-card.is-flipped .demo-front { visibility: hidden; }
+.demo-card.is-flipped .demo-back { visibility: visible; }
 .flashcards-pitch { margin-top: 1rem; }
 .flashcards-pitch h2 { font-size: 1.3rem; }
 .signup-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 2rem; align-items: start; }
@@ -1191,6 +1195,7 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
 /* ---------- footer, error pages, no-free-times ---------- */
 .site-footer { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; justify-content: center; padding: 2rem 1rem 2.5rem; color: var(--ink-faint); font-size: .85rem; }
 .site-footer a { color: inherit; }
+.landing-footnote { max-width: 40rem; margin: 1rem auto 0; text-align: center; font-size: .8rem; }
 .error-page .ready-list { margin-top: 1rem; }
 .prose-page h2 { font-size: 1.1rem; margin-top: 1.6rem; }
 .no-times { margin-top: .5rem; }

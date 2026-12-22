@@ -41,8 +41,8 @@ Three parts so phones can put the demo right under the heading (app.css: .flashc
       </button>
       {% endfor %}
     </div>
-    {# Shown after the first flip (static/js/demo_cards.js). #}
-    <p class="demo-next" id="demo-next" role="status" hidden><a href="{% url 'start' %}">Nice. Keep going with {{ trial_size }} real cards →</a></p>
+    {# Shown after the first flip (static/js/demo_cards.js); its space is kept until then, so nothing moves. #}
+    <p class="demo-next is-waiting" id="demo-next" role="status" aria-hidden="true"><a href="{% url 'start' %}">Nice. Keep going with {{ trial_size }} real cards →</a></p>
   </div>
   <div class="showcase-rest">
     <ul class="deck-pills" aria-label="Decks">{% for deck in decks %}<li>{{ deck.title }}</li>{% endfor %}<li class="own">+ your own</li></ul>
@@ -59,5 +59,6 @@ Three parts so phones can put the demo right under the heading (app.css: .flashc
 {% include "leads/_prices.html" %}
 {% include "leads/_closing_cta.html" with from="Home page" %}
 <p class="faint landing-foot">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% if tutor.footnote %}<p class="faint landing-footnote">* {{ tutor.footnote }}</p>{% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/demo_cards.js' %}?v=2"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/demo_cards.js' %}?v=3"></script>{% endblock %}

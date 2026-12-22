@@ -21,8 +21,8 @@ def test_a_new_profile_is_not_sample_and_has_no_photo_or_video():
     assert not tutor.is_sample and tutor.photo == "" and tutor.video_url == ""
 
 
-def test_the_shipped_profile_is_marked_as_sample_and_complete():
-    assert TUTOR.is_sample and TUTOR.testimonials and TUTOR.credentials
+def test_the_shipped_profile_shows_no_sample_notes_and_is_complete():
+    assert not TUTOR.is_sample and TUTOR.testimonials and TUTOR.credentials
     assert sum(plan.featured for plan in TUTOR.plans) == 1
 
 
