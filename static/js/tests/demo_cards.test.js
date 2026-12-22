@@ -9,7 +9,8 @@ function setup({ withNext = true } = {}) {
   const cards = [0, 1].map(() => doc.create("button", { classes: new Set(["demo-card"]) }));
   cards.forEach((card) => doc.body.appendChild(card));
   doc.querySelectorAll = (sel) => doc.body.querySelectorAll(sel); // the fake document has no own search
-  const next = withNext ? doc.create("p", { id: "demo-next", hidden: true }) : null;
+  const next = withNext ? doc.create("p", { id: "demo-next", classes: new Set(["demo-next", "is-waiting"]) }) : null;
+  if (next) next.setAttribute("aria-hidden", "true");
   runScript(browserContext(doc), "demo_cards.js");
   return { cards, next };
 }
@@ -21,11 +22,12 @@ test("tapping a card flips it", () => {
   assert.ok(!cards[1].classList.contains("is-flipped"));
 });
 
-test("the way on to real cards stays hidden until a card is flipped", () => {
+test("the way on to real cards waits in its kept space until a card is flipped", () => {
   const { cards, next } = setup();
-  assert.strictEqual(next.hidden, true);
+  assert.ok(next.classList.contains("is-waiting"));
   cards[1].click();
-  assert.strictEqual(next.hidden, false);
+  assert.ok(!next.classList.contains("is-waiting"));
+  assert.strictEqual(next.getAttribute("aria-hidden"), null);
 });
 
 test("a page without the way on still flips cards", () => {

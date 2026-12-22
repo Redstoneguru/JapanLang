@@ -44,6 +44,8 @@ class FakeElement {
   }
 
   setAttribute(name, value) { this.attrs[name] = String(value); }
+  getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; }
+  removeAttribute(name) { delete this.attrs[name]; }
   matches(sel) { return sel.split(",").some((one) => matchesOne(this, one)); }
   closest(sel) { return this.matches(sel) ? this : this.parentNode && this.parentNode.closest ? this.parentNode.closest(sel) : null; }
   focus() { this.doc.activeElement = this; }
