@@ -134,4 +134,24 @@ def test_closing_band_comes_last_before_the_log_in_line(client):
 
 
 def test_trial_steps_are_listed_once(client):
-    assert home(client).count("Find out where you are now") == 1
+    assert home(client).count("Find your level") == 1
+
+
+def trial_pitch(page: str) -> str:
+    section = page[page.index('class="trial-pitch'):]
+    return section[:section.index("</section>")]
+
+
+def test_the_home_trial_pitch_is_short_and_names_the_call_length(client):
+    pitch = trial_pitch(home(client))
+    assert "-minute call</h2>" in pitch and "No account, no payment" not in pitch
+    assert pitch.count("<li>") == 3 and "Leave with your plan" in pitch
+
+
+def test_the_pitch_template_comment_stays_hidden(client):
+    assert "Optional: heading" not in home(client)
+
+
+def test_other_pages_keep_the_no_payment_line(client):
+    page = client.get(reverse("guide_sent", args=[SLUG])).content.decode()
+    assert "No account, no payment" in trial_pitch(page)
