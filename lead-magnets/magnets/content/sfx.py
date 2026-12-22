@@ -165,7 +165,7 @@ CTA = {
     "items": [
         "Find out where you are now",
         "Read a real line of manga-style dialogue together",
-        "Make a plan to get you reading manga in Japanese",
+        "See if we're a good fit",
     ],
     "deck": "Practise all 50 sound effects with the free flashcard deck at",
     "deck_icon": "SFX",

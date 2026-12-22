@@ -142,7 +142,7 @@ CTA = {
     "items": [
         "Check which of these 100 words you've got down",
         "Read a real manga-style line together, word by word",
-        "Make a plan to get you reading manga in Japanese",
+        "See if we're a good fit",
     ],
     "deck": "Practise all 100 words with the free flashcard deck at",
     "deck_icon": "100",

@@ -195,7 +195,7 @@ CTA = {
     "items": [
         "Check your reading and fix any tricky kana",
         "Say your first Japanese sentences out loud",
-        "Make a plan for katakana and your first 100 words",
+        "See if we're a good fit",
     ],
     "deck": "Keep every hiragana fresh with the free flashcards at",
     "deck_icon": "あ",

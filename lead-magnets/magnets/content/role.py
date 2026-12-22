@@ -102,7 +102,7 @@ CTA = {
     "items": [
         "Find out where you are now",
         "Practise saying things the way real people do, politely and naturally",
-        "Make a plan that uses the manga you love to get you there faster",
+        "See if we're a good fit",
     ],
     "deck": "",
     "deck_icon": "",

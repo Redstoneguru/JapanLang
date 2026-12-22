@@ -95,3 +95,12 @@ def test_every_risky_word_says_why():
 def test_role_quiz_has_an_answer_per_line():
     quiz = role.CONTENT["quiz"]
     assert len(quiz["lines"]) == len(quiz["speakers"]) == quiz["answers"].count("-")
+
+
+def test_no_guide_promises_a_plan_from_the_trial():
+    """A 15-minute trial checks the fit; it doesn't hand over a plan (same rule as the website)."""
+    from magnets.guides import GUIDES
+    for guide in GUIDES:
+        items = guide.content["cta"]["items"]
+        assert "See if we're a good fit" in items
+        assert not any("plan" in item.lower() for item in items), guide.slug
