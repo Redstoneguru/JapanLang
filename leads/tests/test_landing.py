@@ -154,11 +154,16 @@ def trial_pitch(page: str) -> str:
 def test_the_home_trial_pitch_is_short_and_names_the_call_length(client):
     pitch = trial_pitch(home(client))
     assert "-minute call</h2>" in pitch and "No account, no payment" not in pitch
-    assert pitch.count("<li>") == 3 and "Leave with your plan" in pitch
+    assert pitch.count("<li>") == 3 and "See if we're a good fit" in pitch
 
 
 def test_the_pitch_template_comment_stays_hidden(client):
     assert "Optional: heading" not in home(client)
+
+
+def test_the_home_page_promises_no_plan_from_the_short_free_call(client):
+    page = home(client)
+    assert "plan custom to you" not in page and "Leave with your plan" not in page
 
 
 def test_other_pages_keep_the_no_payment_line(client):

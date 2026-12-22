@@ -45,3 +45,7 @@ def test_every_guide_has_three_short_points():
     """They sit just above the email box, so they stay short enough for one line each."""
     for guide in GUIDES:
         assert len(guide.inside) == 3 and all(len(point) <= 52 for point in guide.inside), guide.slug
+
+
+def test_no_trial_step_promises_a_plan_from_the_short_free_call():
+    assert not [step for guide in GUIDES for step in guide.trial_items if "plan" in step.lower()]

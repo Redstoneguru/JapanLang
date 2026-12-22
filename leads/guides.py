@@ -46,7 +46,7 @@ GUIDES = (
          "A 7-day plan, ending with real words"),
         "You can read hiragana. Ready to say it out loud?",
         ("Check your reading and fix any tricky kana", "Say your first Japanese sentences out loud",
-         "Make a plan for katakana and your first 100 words"),
+         "Get your next step for katakana"),
     ),
     Guide(
         "manga-sound-effects", "Manga Sound Effects Decoded",
@@ -56,7 +56,7 @@ GUIDES = (
          "A quick quiz to test yourself"),
         "You can read the sound effects. Ready for the speech bubbles?",
         ("Find out where you are now", "Read a real line of manga-style dialogue together",
-         "Make a plan to get you reading manga in Japanese"),
+         "See if we're a good fit"),
     ),
     Guide(
         "manga-vs-real-japanese", "Manga Japanese vs. Real Japanese",
@@ -66,7 +66,7 @@ GUIDES = (
          "Manga lines rewritten as real speech"),
         "Manga teaches you to understand Japanese. A tutor teaches you to speak it.",
         ("Find out where you are now", "Practise saying things the way real people do, politely and naturally",
-         "Make a plan that uses the manga you love to get you there faster"),
+         "See if we're a good fit"),
     ),
     Guide(
         "top-100-manga-words", "The 100 Most Common Words in Manga",
@@ -76,7 +76,7 @@ GUIDES = (
          "Words that sound odd outside manga"),
         "You know the words. Now put them into sentences.",
         ("Check which of these 100 words you've got down", "Read a real manga-style line together, word by word",
-         "Make a plan to get you reading manga in Japanese"),
+         "See if we're a good fit"),
     ),
 )
 

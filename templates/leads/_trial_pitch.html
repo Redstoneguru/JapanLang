@@ -6,7 +6,7 @@ brief (leave out the "no account, no payment" line where the page already says i
   {% if not brief %}<p class="muted">A relaxed {{ trial_minutes }}-minute video call. No account, no payment, no pressure. In it we'll:</p>{% endif %}
   <ol class="steps">
     {% if items %}{% for item in items %}<li>{{ item }}</li>{% endfor %}
-    {% else %}<li>Find your level</li><li>Try part of a real lesson</li><li>Leave with your plan</li>{% endif %}
+    {% else %}<li>Find your level</li><li>Try part of a real lesson</li><li>See if we're a good fit</li>{% endif %}
   </ol>
   <p class="pitch-actions"><a class="btn primary" href="{% url 'trial_book' %}{% if from %}?from={{ from|urlencode }}{% endif %}">Book your free trial</a></p>
 </section>
