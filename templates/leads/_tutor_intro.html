@@ -1,4 +1,4 @@
-{% comment %}You: photo, name, headline and (on the home page) your proof, a short hook, a booking link
+{% comment %}You: photo, name and (on the home page) your proof, a short hook, a booking link
 and an intro video. Edit in leads/profile.py. Optional: compact (photo, name, headline and hook only).
 One card on every screen: photo beside the text on wider screens, centred above it on phones.{% endcomment %}
 {% load static %}
@@ -7,7 +7,7 @@ One card on every screen: photo beside the text on wider screens, centred above 
   {% else %}<div class="tutor-photo" aria-hidden="true">先生</div>{% endif %}
   <div class="tutor-body">
     <h2>Hi, I'm {{ tutor.name }}</h2>
-    <p class="tutor-headline">{{ tutor.headline }}</p>
+    {% if compact %}<p class="tutor-headline">{{ tutor.headline }}</p>{% endif %}
     {% if not compact and tutor.credentials %}
     <ul class="credentials">{% for item in tutor.credentials %}<li>{{ item }}</li>{% endfor %}</ul>
     {% endif %}

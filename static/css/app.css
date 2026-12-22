@@ -880,13 +880,15 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 img.tutor-photo { object-fit: cover; }
 .tutor-intro.full .tutor-photo { width: 8.75rem; height: 8.75rem; box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--line); }
 .tutor-body h2 { margin: 0 0 .15rem; }
-.tutor-intro.full .tutor-body h2 { font-size: 1.55rem; }
-.tutor-headline { font-weight: 600; margin: 0 0 .5rem; }
+.tutor-intro.full .tutor-body h2 { font-size: 1.55rem; margin-bottom: .6rem; }
+.tutor-headline { font-weight: 600; margin: 0 0 .5rem; text-wrap: balance; }
 .credentials {
-  list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0; margin: 0 0 .9rem;
-  font-size: .92rem; font-weight: 600; color: var(--ink);
+  list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: 0 0 .9rem;
+  font-size: .85rem; font-weight: 600; color: var(--ink);
 }
-.tutor-hook { font-family: var(--serif); font-size: 1.12rem; line-height: 1.45; margin: 0 0 1rem; }
+/* Your proof as small pills, on every screen. */
+.credentials li { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .7rem; }
+.tutor-hook { font-family: var(--serif); font-size: 1.12rem; line-height: 1.45; margin: 0 0 1rem; text-wrap: balance; }
 .tutor-book { font-weight: 600; }
 .trial-pitch { margin-top: 2.25rem; border-color: var(--accent-soft); }
 .trial-pitch h2 { font-size: 1.3rem; }
@@ -924,6 +926,7 @@ img.tutor-photo { object-fit: cover; }
   background: var(--accent-soft); color: var(--ink-soft); font-size: .88rem; padding: 1rem;
 }
 .tutor-video.placeholder span:first-child { font-size: 2rem; color: var(--accent); }
+.tutor-video.placeholder span:last-child { text-wrap: balance; }
 .sample-note {
   grid-column: 1 / -1; margin: .9rem 0 0; padding: .35rem .6rem; border: 1px dashed var(--accent);
   border-radius: 6px; color: var(--accent); font-size: .8rem; background: var(--card); width: fit-content;

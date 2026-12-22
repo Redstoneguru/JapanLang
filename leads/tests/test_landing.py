@@ -103,6 +103,15 @@ def test_the_tutor_intro_is_one_card_led_by_name_then_proof(client):
     assert order == sorted(order)
 
 
+def test_the_home_intro_leaves_out_the_headline(client):
+    assert "tutor-headline" not in tutor_card(home(client))
+
+
+def test_guide_pages_keep_the_headline_in_the_compact_intro(client):
+    page = client.get(reverse("guide_page", args=[SLUG])).content.decode()
+    assert f'class="tutor-headline">{TUTOR.headline}' in page
+
+
 def test_the_home_intro_has_no_list_of_points(client):
     card = tutor_card(home(client))
     assert escape(TUTOR.hook) in card and "tutor-points" not in card

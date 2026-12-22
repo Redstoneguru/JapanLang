@@ -60,7 +60,7 @@ TUTOR = TutorProfile(
     name="Justin",
     headline="One-to-one Japanese lessons online, any level",
     photo="img/tutor.jpg",
-    credentials=("JLPT N1", "50+ Japanese novels read", "200+ lessons taught"),
+    credentials=("JLPT N1", "200+ lessons taught", "50+ Japanese novels read"),
     hook="I went from zero to fluent. I'll teach you everything.",
     testimonials=(
         Testimonial(
