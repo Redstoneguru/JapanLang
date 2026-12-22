@@ -147,7 +147,7 @@ def test_home_page_shows_the_free_flashcards(client):
     deck.cards.create(front="あ", back="a")
     page = client.get("/").content.decode()
     assert "Start Free with Flashcards" in page and f'href="{reverse("start")}"' in page
-    assert "Hiragana" in page and "1 cards" in page and 'class="demo-card"' in page and "demo_cards.js" in page
+    assert "<li>Hiragana</li>" in page and 'class="demo-card"' in page and "demo_cards.js" in page
     assert page.index(f'href="{reverse("start")}"') < page.index('id="guides"')
 
 

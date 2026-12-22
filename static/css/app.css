@@ -936,7 +936,6 @@ img.tutor-photo { object-fit: cover; }
 .testimonial { margin: 0; padding: 1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); }
 .testimonial blockquote { margin: 0 0 .6rem; font-family: var(--serif); font-size: 1.02rem; line-height: 1.5; }
 .testimonial figcaption { font-size: .88rem; }
-.showcase-trial { margin: .9rem 0 0; }
 .prices { margin-top: 2.25rem; }
 .plan-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1rem; }
 .plan { display: flex; flex-direction: column; gap: .3rem; }
@@ -971,9 +970,18 @@ img.tutor-photo { object-fit: cover; }
 }
 
 /* ---------- learners: free flashcards on the public pages ---------- */
-.flashcards-showcase { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
-.deck-list { list-style: none; padding: 0; margin: 1rem 0 1.25rem; border-top: 1px solid var(--line); }
-.deck-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.flashcards-showcase {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head demo" "rest demo";
+  gap: 1rem 2rem; align-items: center;
+}
+.showcase-head { grid-area: head; align-self: end; }
+.showcase-head p { margin-bottom: 0; }
+.showcase-rest { grid-area: rest; align-self: start; }
+.flashcards-showcase .demo { grid-area: demo; }
+.deck-pills { list-style: none; padding: 0; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .4rem; font-size: .85rem; font-weight: 600; }
+.deck-pills li { border: 1px solid var(--line); border-radius: 999px; padding: .15rem .7rem; }
+.deck-pills li.own { border-style: dashed; color: var(--ink-soft); }
+.demo-next { text-align: center; margin: .8rem 0 0; font-weight: 600; }
 .demo-hint { text-align: center; margin-bottom: .6rem; }
 .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .demo-card {
@@ -983,6 +991,7 @@ img.tutor-photo { object-fit: cover; }
 }
 .demo-card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .demo-front { font-size: 2.6rem; }
+.demo-front.long { font-size: 1.4rem; text-align: center; }
 .demo-back { display: none; flex-direction: column; align-items: center; gap: .2rem; font-size: 1.4rem; }
 .demo-card.is-flipped { background: var(--accent-soft); border-color: var(--accent); }
 .demo-card.is-flipped .demo-front { display: none; }
@@ -994,6 +1003,7 @@ img.tutor-photo { object-fit: cover; }
 .userbox .btn.primary { color: #fff; }
 @media (max-width: 799px) {
   .flashcards-showcase, .signup-layout { grid-template-columns: 1fr; gap: 1rem; }
+  .flashcards-showcase { grid-template-areas: "head" "demo" "rest"; }
 }
 
 /* ---------- "Start free": pick decks, then create the account ---------- */
@@ -1187,10 +1197,11 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .hero-lead { font-size: 1rem; }
   .hero .row { flex-direction: column; align-items: stretch; gap: .6rem; }
   .hero-note a { white-space: nowrap; }
-  .demo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
-  .demo-card { aspect-ratio: 3 / 4; padding: .4rem; }
-  .demo-front { font-size: 1.9rem; }
-  .demo-back { font-size: 1.05rem; }
+  .demo-grid { gap: .6rem; }
+  .demo-card { padding: .5rem; }
+  .demo-front { font-size: 2.2rem; }
+  .demo-front.long { font-size: 1.2rem; }
+  .demo-back { font-size: 1.05rem; text-align: center; }
 }
 
 /* An unconfirmed free trial (templates/scheduling/_my_trial_bar.html): amber so it reads as "do this now". */

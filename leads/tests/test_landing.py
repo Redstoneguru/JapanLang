@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils.html import escape
 
-from flashcards.limits import MAX_DECKS
+from accounts.trial_cards import TRIAL_SIZE
 from leads import views
 from leads.profile import TUTOR
 
@@ -34,7 +34,7 @@ def test_the_trial_button_comes_before_the_flashcards_and_guides(client):
 
 def test_the_tutor_comes_before_the_flashcards(client):
     page = home(client)
-    assert page.index(f"Hi, I'm {TUTOR.name}") < page.index("Not ready to talk yet?")
+    assert page.index(f"Hi, I'm {TUTOR.name}") < page.index("Read hiragana in a week")
 
 
 def test_testimonials_credentials_and_prices_are_shown(client):
@@ -79,9 +79,25 @@ def test_check_your_inbox_offers_flashcards_before_the_trial(client):
     assert page.index("try the free flashcards") < page.index("Or go straight to a free lesson")
 
 
-def test_the_flashcards_list_says_how_many_decks_you_can_make(client):
-    page = home(client)
-    assert f"make up to {MAX_DECKS}" in page and "as many as you like" not in page
+def showcase(page: str) -> str:
+    section = page[page.index('class="flashcards-showcase'):]
+    return section[:section.index("</section>")]
+
+
+def test_the_flashcards_button_offers_cards_with_no_sign_up(client):
+    section = showcase(home(client))
+    assert f"Try {TRIAL_SIZE} cards now, no sign-up" in section and f'href="{reverse("start")}"' in section
+    assert "Create a free account" not in section
+
+
+def test_the_demo_leads_on_to_real_cards_after_a_flip(client):
+    section = showcase(home(client))
+    assert 'id="demo-next"' in section and f"Keep going with {TRIAL_SIZE} real cards" in section
+    assert section.index('class="demo"') < section.index('class="showcase-rest"')
+
+
+def test_the_flashcards_section_does_not_push_lessons(client):
+    assert "A lesson gets you saying them" not in showcase(home(client))
 
 
 def test_the_hero_has_short_phone_copy_and_no_just_browsing_note(client):
@@ -157,8 +173,9 @@ def test_the_home_trial_pitch_is_short_and_names_the_call_length(client):
     assert pitch.count("<li>") == 3 and "See if we're a good fit" in pitch
 
 
-def test_the_pitch_template_comment_stays_hidden(client):
-    assert "Optional: heading" not in home(client)
+def test_no_template_comment_shows_on_the_page(client):
+    page = home(client)
+    assert "{#" not in page and "#}" not in page and "Optional: heading" not in page
 
 
 def test_the_home_page_promises_no_plan_from_the_short_free_call(client):

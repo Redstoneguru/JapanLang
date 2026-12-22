@@ -9,9 +9,9 @@ from django.views.decorators.http import require_POST
 
 from accounts.identity import link_to_owner
 from accounts.proved_email import ProvedEmail
+from accounts.trial_cards import TRIAL_SIZE
 from accounts.verification import confirm_email_owner, confirm_signed_in_owner, confirmed_message
 from config import bot_check
-from flashcards.limits import MAX_DECKS
 from scheduling.models import BookingSettings
 from scheduling.remembered_trial import remembered_trial
 
@@ -48,7 +48,7 @@ def _others(guide: Guide) -> list[Guide]:
 def landing(request):
     count_visit(request)
     remember_utm(request)
-    return _page(request, "leads/landing.html", decks=library_decks(), demo_cards=demo_cards(), max_decks=MAX_DECKS)
+    return _page(request, "leads/landing.html", decks=library_decks(), demo_cards=demo_cards(), trial_size=TRIAL_SIZE)
 
 
 def guide_page(request, slug):

@@ -5,6 +5,7 @@ from django.db.models import Count, Q
 from flashcards.models import Card, Deck
 
 DEMO_SIZE = 4
+DEMO_POOL = 10  # each deck's demo card is the shortest of its first few, so it fits a small tile
 FALLBACK = (("あ", "a"), ("か", "ka"), ("さ", "sa"), ("ね", "ne"))  # if the decks haven't been seeded
 
 
@@ -15,7 +16,12 @@ def library_decks():
 
 
 def demo_cards(size: int = DEMO_SIZE) -> list[Card]:
-    """The first few cards of the default deck, to flip on the home page."""
-    deck = Deck.objects.filter(is_library=True, is_default=True).first()
-    cards = list(deck.cards.filter(is_active=True)[:size]) if deck else []
-    return cards or [Card(front=front, back=back) for front, back in FALLBACK[:size]]
+    """One card from each of the first few library decks (the default first), to flip on the
+    home page: beginners and kana readers both see something for them."""
+    picks = [card for card in map(_demo_card, library_decks()[:size]) if card]
+    return picks or [Card(front=front, back=back) for front, back in FALLBACK[:size]]
+
+
+def _demo_card(deck: Deck) -> Card | None:
+    cards = list(deck.cards.filter(is_active=True)[:DEMO_POOL])
+    return min(cards, key=lambda card: len(card.front)) if cards else None

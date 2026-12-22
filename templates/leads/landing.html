@@ -19,28 +19,30 @@
 {% include "leads/_trial_pitch.html" with brief=True from="Home page" %}
 {% include "leads/_testimonials.html" %}
 
+{% comment %}Free flashcards: the outcome, then a demo that leads into real cards (no account needed to start).
+Three parts so phones can put the demo right under the heading (app.css: .flashcards-showcase).{% endcomment %}
 <section class="flashcards-showcase" id="flashcards">
-  <div>
+  <div class="showcase-head">
     <span class="kicker"><span class="jp">単語帳</span> Free flashcards</span>
-    <h2>Not ready to talk yet? Start with free flashcards</h2>
-    <p class="muted">Each card comes back just before you'd forget it, so a few minutes a day is enough. Make your own decks too, and add notes to any card.</p>
-    <ul class="deck-list">
-      {% for deck in decks %}<li><span>{{ deck.title }}</span><span class="faint">{{ deck.card_count }} cards</span></li>{% endfor %}
-      <li><span>Your own decks</span><span class="faint">make up to {{ max_decks }}, with your own words</span></li>
-    </ul>
-    <a class="btn primary" href="{% url 'start' %}">Create a free account</a>
-    <p class="faint showcase-trial">Flashcards help you recognise words. <a href="{% url 'trial_book' %}?from=Home%20page">A lesson gets you saying them →</a></p>
+    <h2>Read hiragana in a week. A few minutes a day.</h2>
+    <p class="muted">Each card comes back right before you'd forget it, so nothing slips away.</p>
   </div>
   <div class="demo">
     <p class="faint demo-hint">Try it: tap a card to flip it</p>
     <div class="demo-grid">
       {% for card in demo_cards %}
       <button type="button" class="demo-card" aria-pressed="false">
-        <span class="demo-front jp">{{ card.front }}</span>
+        <span class="demo-front jp{% if card.front|length > 2 %} long{% endif %}">{{ card.front }}</span>
         <span class="demo-back"><b>{{ card.back }}</b>{% if card.reading %}<span class="faint">{{ card.reading }}</span>{% endif %}</span>
       </button>
       {% endfor %}
     </div>
+    {# Shown after the first flip (static/js/demo_cards.js). #}
+    <p class="demo-next" id="demo-next" role="status" hidden><a href="{% url 'start' %}">Nice. Keep going with {{ trial_size }} real cards →</a></p>
+  </div>
+  <div class="showcase-rest">
+    <ul class="deck-pills" aria-label="Decks">{% for deck in decks %}<li>{{ deck.title }}</li>{% endfor %}<li class="own">+ your own</li></ul>
+    <a class="btn primary" href="{% url 'start' %}">Try {{ trial_size }} cards now, no sign-up</a>
   </div>
 </section>
 
@@ -54,4 +56,4 @@
 {% include "leads/_closing_cta.html" with from="Home page" %}
 <p class="faint landing-foot">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/demo_cards.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/demo_cards.js' %}?v=2"></script>{% endblock %}
