@@ -811,30 +811,50 @@ dialog.modal::backdrop { background: rgba(43, 38, 32, .45); }
 .kicker .jp { flex: none; letter-spacing: .04em; font-size: .9rem; }
 .kicker-short, .hero-short { display: none; }
 .hero { padding: 1.5rem 0 .5rem; max-width: 720px; }
-/* The home page's first screen (landing.html): edge to edge, your photo on the right blending into the
-page, the pitch on the left with one main action. Phones: the photo is a full-width banner on top. */
-.hero.hero-photo {
-  position: relative; max-width: none; margin: -2rem calc(50% - 50vw) 0; display: flex; align-items: center;
-  min-height: min(620px, calc(100svh - 110px)); box-sizing: border-box;
-  padding: 3rem max(1.25rem, calc(50vw - 560px + 1.25rem));
+/* The home page's first screen (landing.html): headline and one main action beside a drawn manga panel
+with your note on it (_manga_panel.html). Phones: headline, panel, then the action. */
+.hero.hero-panel {
+  max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  grid-template-areas: "head art" "act art"; gap: 1.25rem 4rem; align-items: center; padding: 2.5rem 0 1.5rem;
 }
-.hero-photo-media { position: absolute; top: 0; right: 0; bottom: 0; width: min(58%, 760px); background: var(--accent-soft); }
-.hero-photo-media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
-.hero-photo-media::before {
-  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%;
-  background: linear-gradient(90deg, var(--paper), rgba(247, 243, 236, 0));
+.hero-panel .hero-head { grid-area: head; align-self: end; }
+.hero-panel .hero-act { grid-area: act; align-self: start; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.hero-panel h1 { font-size: clamp(2.3rem, 4.4vw, 3.4rem); line-height: 1.12; margin: 0 0 1rem; text-wrap: balance; }
+.hero-panel .hero-lead { margin: 0; font-size: 1.2rem; max-width: 32rem; }
+.hero-art { grid-area: art; position: relative; width: 100%; aspect-ratio: 1 / 1; }
+.manga-panel {
+  position: absolute; top: 0; right: 0; width: 92%; height: 80%; margin: 0; box-sizing: border-box;
+  border: 3px solid var(--ink); border-radius: 4px; background-color: var(--card); transform: rotate(1.2deg);
+  background-image: radial-gradient(rgba(43, 38, 32, .16) 1.3px, transparent 1.5px); background-size: 9px 9px;
+  box-shadow: 0 14px 34px rgba(43, 38, 32, .14);
 }
-.hero-photo-tag {
-  position: absolute; right: 1.5rem; bottom: 1.5rem; background: rgba(255, 253, 249, .94);
-  border-radius: 10px; padding: .45rem .75rem; font-size: .85rem; font-weight: 600;
+.manga-episode {
+  position: absolute; top: .75rem; left: .85rem; background: var(--ink); color: var(--card);
+  font-size: .75rem; font-weight: 700; letter-spacing: .08em; padding: .15rem .5rem;
 }
-.hero-photo .hero-text { position: relative; max-width: 30rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1.1rem; }
-.hero-photo h1 { font-size: clamp(2.3rem, 4.4vw, 3.4rem); line-height: 1.12; margin: 0; text-wrap: balance; }
-.hero-photo .hero-lead { margin: 0; font-size: 1.2rem; }
+.manga-bubble {
+  position: absolute; top: 16%; left: 14%; width: 70%; height: 50%; box-sizing: border-box; border: 3px solid var(--ink);
+  border-radius: 50%; background: #fff; display: grid; place-items: center;
+  font-family: var(--jp); font-weight: 700; font-size: clamp(2.4rem, 5vw, 4rem);
+}
+.manga-bubble::after {  /* the tail, pointing down to the speaker */
+  content: ""; position: absolute; bottom: -15px; left: 56%; width: 30px; height: 30px; background: #fff;
+  border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(35deg) skewX(-10deg);
+}
+.manga-note {
+  position: absolute; left: 0; bottom: 0; width: 70%; box-sizing: border-box; display: grid; gap: .45rem;
+  background: var(--card); border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1.1rem;
+  transform: rotate(-2deg); box-shadow: 0 10px 26px rgba(43, 38, 32, .14);
+}
+.manga-note p { margin: 0; }
+.manga-note-line b { color: var(--accent); font-size: 1.15rem; margin-right: .3rem; }
+.manga-note-line span { font-weight: 600; }
+.manga-note-text { font-size: .9rem; line-height: 1.5; color: var(--ink-soft); }
+.manga-note-by { display: flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
+.manga-note-by img { width: 1.9rem; height: 1.9rem; border-radius: 50%; object-fit: cover; }
 .hero-reassure { margin: -.55rem 0 0; font-size: .85rem; color: var(--ink-soft); }
 .hero-secondary { font-weight: 600; }
 .hero-proof { margin: .2rem 0 0; font-size: .82rem; font-weight: 600; color: var(--ink-soft); text-wrap: balance; }
-.home-video { max-width: 760px; margin: 2rem auto 0; }
 .hero h1 { font-size: clamp(2rem, 5vw, 2.9rem); margin-bottom: .6rem; }
 .hero-lead { font-size: 1.12rem; color: var(--ink-soft); margin-bottom: 1.25rem; }
 .btn.big { padding: .75rem 1.3rem; font-size: 1rem; }
@@ -942,8 +962,7 @@ img.tutor-photo { object-fit: cover; }
 @media (max-width: 959px) {
   .tutor-intro.full { grid-template-columns: auto minmax(0, 1fr); }
   .tutor-intro.full .tutor-video { grid-column: 2; max-width: 520px; width: 100%; }
-  .hero-photo-media { width: 50%; }
-  .hero-photo .hero-text { max-width: 24rem; }
+  .hero.hero-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 1.25rem 2.5rem; }
 }
 .tutor-video { aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; }
 .tutor-video iframe { width: 100%; height: 100%; border: 0; }
@@ -983,13 +1002,12 @@ img.tutor-photo { object-fit: cover; }
     justify-self: center; width: auto; max-width: 100%; height: clamp(140px, calc(100svh - 480px), 320px); margin: 0;
   }
   .guide-inside { justify-self: center; margin: .5rem 0 0; }
-  /* Phones: the photo as a full-width banner fading into the page, then the pitch, one column. */
-  .hero.hero-photo { display: block; min-height: 0; padding: 0 1.25rem 1.5rem; }
-  .hero-photo-media { position: relative; width: auto; height: 300px; margin: 0 -1.25rem; }
-  .hero-photo-media::before { top: auto; right: 0; width: auto; height: 70px; background: linear-gradient(0deg, var(--paper), rgba(247, 243, 236, 0)); }
-  .hero-photo-tag { right: auto; bottom: auto; left: 1rem; top: 1rem; font-size: .78rem; }
-  .hero-photo .hero-text { max-width: none; align-items: stretch; gap: .85rem; margin-top: .25rem; }
-  .hero-photo .btn, .hero-reassure, .hero-secondary, .hero-proof { text-align: center; }
+  /* Phones: headline, the panel, then the action, one column. */
+  .hero.hero-panel { grid-template-columns: 1fr; grid-template-areas: "head" "art" "act"; gap: 1.1rem; padding-top: .75rem; }
+  .hero-panel h1 { margin-bottom: .6rem; }
+  .hero-panel .hero-act { align-items: stretch; }
+  .hero-panel .btn, .hero-reassure, .hero-secondary, .hero-proof { text-align: center; }
+  .manga-note { width: 84%; padding: .75rem .9rem; }
   /* Phones: one centred column; photo, name, proof, hook, link, then the video. */
   .tutor-intro.full { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 1.4rem 1.2rem; }
   .tutor-intro.full .tutor-photo { width: 7.5rem; height: 7.5rem; }
@@ -1226,8 +1244,8 @@ dialog.modal .deck-chips { margin-bottom: 1rem; }
   .hero { padding-top: .5rem; }
   .kicker-long, .hero-long { display: none; }
   .kicker-short, .hero-short { display: inline; }
-  .hero h1, .hero-photo h1 { font-size: 1.75rem; }
-  .hero-photo .hero-lead { font-size: 1rem; }
+  .hero h1, .hero-panel h1 { font-size: 1.75rem; }
+  .hero-panel .hero-lead { display: none; }  /* the note says it on phones */
   .hero-lead { font-size: 1rem; }
   .hero .row { flex-direction: column; align-items: stretch; gap: .6rem; }
   .hero-note a { white-space: nowrap; }

@@ -32,9 +32,9 @@ def test_the_trial_button_comes_before_the_flashcards_and_guides(client):
     assert trial < page.index("free flashcards →") < page.index("Just browsing? Take a free guide")
 
 
-def test_the_tutor_comes_before_the_flashcards(client):
+def test_the_hero_picture_comes_before_the_flashcards(client):
     page = home(client)
-    assert page.index(f"{TUTOR.name}, your tutor") < page.index("Read hiragana in a week")
+    assert page.index("hero-art") < page.index("Read hiragana in a week")
 
 
 def test_testimonials_credentials_and_prices_are_shown(client):
@@ -102,7 +102,7 @@ def test_the_flashcards_section_does_not_push_lessons(client):
 
 def test_the_hero_is_short_with_one_main_action(client):
     section = hero(home(client))
-    assert f"One-to-one lessons with {TUTOR.first_name}, who went from zero to fluent." in section
+    assert f"explained by {TUTOR.first_name}, who learned them the same way." in section
     assert section.count('class="btn') == 1 and "Free · 15 minutes · no payment or account" in section
     assert "kicker" not in section and "Start Free with Flashcards" not in section
 
@@ -119,25 +119,38 @@ def tutor_card(page: str) -> str:
 
 
 def hero(page: str) -> str:
-    section = page[page.index('class="hero hero-photo'):]
+    section = page[page.index('class="hero hero-panel'):]
     return section[:section.index("</section>")]
 
 
-def test_the_hero_shows_your_photo_name_and_proof(client):
+def test_the_hero_teaches_a_line_signed_by_you(client):
     section = hero(home(client))
-    assert f'alt="{TUTOR.name}, your tutor"' in section and f'class="hero-photo-tag">{TUTOR.name}, your tutor' in section
-    assert " · ".join(TUTOR.credentials) in section
+    assert '<span lang="ja">大丈夫？</span>' in section and "<b>daijoubu?</b>" in section
+    assert f"{TUTOR.first_name}'s note · {TUTOR.credentials[0]}" in section
+    assert "\u00a0· ".join(TUTOR.credentials) in section
 
 
-def test_the_hero_without_a_photo_keeps_the_pitch(client, monkeypatch):
+def test_phones_get_the_headline_then_the_panel_then_the_action(client):
+    section = hero(home(client))
+    assert section.index("<h1>") < section.index('class="hero-art"') < section.index("Book a Free 15-Min Lesson")
+
+
+def test_the_hero_without_a_photo_signs_the_note_by_name(client, monkeypatch):
     monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, photo=""))
     section = hero(home(client))
-    assert "<img" not in section and "Book a Free 15-Min Lesson" in section
+    assert "<img" not in section and f"{TUTOR.first_name}" in section and "Book a Free 15-Min Lesson" in section
 
 
-def test_the_home_page_has_no_second_tutor_card(client):
+def test_the_tutor_card_follows_the_hero(client):
     page = home(client)
-    assert 'class="tutor-intro' not in page and "intro video goes here" not in page
+    card = tutor_card(page)
+    assert page.index('class="hero-art"') < page.index('class="tutor-intro panel full"')
+    assert f"Hi, I'm {TUTOR.name}" in card and escape(TUTOR.hook) in card and "intro video goes here" in page
+
+
+def test_the_intro_video_shows_once_in_the_card(client, real_profile):
+    page = home(client)
+    assert page.count(f'src="{real_profile.video_url}"') == 1
 
 
 def test_guide_pages_keep_their_tutor_card(client):

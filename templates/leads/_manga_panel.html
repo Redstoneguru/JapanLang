@@ -1,0 +1,15 @@
+{% comment %}The home page hero's picture: a drawn manga panel with one real line, and a note from you
+explaining it, so a visitor learns something in the first second (app.css: .hero-art).
+Change the line here; the panel is plain HTML and CSS, no artwork.{% endcomment %}
+{% load static %}
+<div class="hero-art">
+  <figure class="manga-panel" aria-label="A manga speech bubble saying 大丈夫？">
+    <span class="manga-episode" lang="ja">第1話</span>
+    <div class="manga-bubble"><span lang="ja">大丈夫？</span></div>
+  </figure>
+  <aside class="manga-note">
+    <p class="manga-note-line"><b>daijoubu?</b> <span>“You okay?”</span></p>
+    <p class="manga-note-text">Shouted in every fight scene, and polite enough to use in real life.</p>
+    <p class="manga-note-by">{% if tutor.photo %}<img src="{% static tutor.photo %}" alt="">{% endif %}{{ tutor.first_name }}'s note · {{ tutor.credentials.0 }}</p>
+  </aside>
+</div>

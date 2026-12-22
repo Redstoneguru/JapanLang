@@ -3,28 +3,22 @@
 {% block title %}Learn Japanese through manga{% endblock %}
 {% block content %}
 {# Ordered by how ready a visitor is: the trial for those ready now, then free flashcards, then a free guide. #}
-{% comment %}The first screen, pre-launch-page style: one strong visual (your photo, edge to edge on the right;
-a full-width banner on phones), a short headline, one main action with a reassuring line under it,
-and flashcards as a lighter link (app.css: .hero-photo).{% endcomment %}
-<section class="hero hero-photo">
-  <div class="hero-photo-media">
-    {% if tutor.photo %}<img src="{% static tutor.photo %}" alt="{{ tutor.name }}, your tutor">{% endif %}
-    <span class="hero-photo-tag">{{ tutor.name }}, your tutor</span>
-  </div>
-  <div class="hero-text">
+{% comment %}The first screen: a short headline and one main action beside a drawn manga panel with a real
+line and your note on it (_manga_panel.html). Phones: headline, then the panel, then the action.{% endcomment %}
+<section class="hero hero-panel">
+  <div class="hero-head">
     <h1>Learn Japanese from the Manga You Love</h1>
-    <p class="hero-lead">One-to-one lessons with {{ tutor.first_name }}, who went from zero to fluent.</p>
+    <p class="hero-lead">Real lines from real manga, explained by {{ tutor.first_name }}, who learned them the same way.</p>
+  </div>
+  {% include "leads/_manga_panel.html" %}
+  <div class="hero-act">
     <a class="btn primary big" href="{% url 'trial_book' %}?from=Home%20page">Book a Free {{ trial_minutes }}-Min Lesson</a>
     <p class="hero-reassure">Free · {{ trial_minutes }} minutes · no payment or account</p>
     <a class="hero-secondary" href="{% url 'start' %}">or try {{ trial_size }} free flashcards →</a>
-    {% if tutor.credentials %}<p class="hero-proof">{{ tutor.credentials|join:" · " }}</p>{% endif %}
+    {% if tutor.credentials %}<p class="hero-proof">{{ tutor.credentials|join:" · " }}</p>{% endif %}
   </div>
 </section>
-{% include "leads/_sample_note.html" with what="photo and intro" %}
-
-{% if tutor.video_url %}{# Your intro video, once there is one (leads/profile.py). #}
-<section class="home-video"><div class="tutor-video"><iframe src="{{ tutor.video_url }}" title="Intro video from {{ tutor.name }}" allowfullscreen loading="lazy"></iframe></div></section>
-{% endif %}
+<section>{% include "leads/_tutor_intro.html" %}</section>
 
 {% include "leads/_trial_pitch.html" with brief=True from="Home page" %}
 {% include "leads/_testimonials.html" %}
