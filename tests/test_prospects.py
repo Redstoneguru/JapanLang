@@ -390,7 +390,8 @@ def test_a_trials_lesson_page_points_to_the_prospect_page(hours, tutor):
 
 # ---------- 10. privacy, clean-up, email previews ----------
 def test_booking_page_has_a_privacy_note(hours):
-    assert "we delete them after 12 months" in client_for().get("/book/").content.decode()
+    page = client_for().get("/book/").content.decode()
+    assert "To have them deleted, just reply to any of our emails." in page and "12 months" not in page
 
 
 def test_old_prospects_are_purged(hours):
