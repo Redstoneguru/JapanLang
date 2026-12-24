@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}
+{% block preheader %}I'll keep it short.{% endblock %}
+{% block content %}
+<h1>Last note from me about a free lesson</h1>
+<p>Hi {{ lead.first_name|default:"there" }},</p>
+<p>This is my last email about the free trial, so I'll keep it short.</p>
+<p>If you've been thinking about it, this is your nudge. It's {{ trial_minutes }} minutes, it's free, and the worst that can happen is you leave knowing what to work on next.</p>
+<p>If now isn't the right time, that's completely fine. Your guide is yours to keep, and the <a href="{{ flashcards_url }}">free flashcards</a> are always there.</p>
+<p>And if anything is holding you back, just reply and tell me. I read every reply.</p>
+{% include "leads/emails/follow_up/_cta.html" with lead_in="Whenever you're ready:" %}
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}{% include "leads/emails/follow_up/_reason.html" %}{% endblock %}

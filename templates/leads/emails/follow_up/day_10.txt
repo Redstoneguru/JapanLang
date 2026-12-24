@@ -1,0 +1,20 @@
+{% autoescape off %}Hi {{ lead.first_name|default:"there" }},
+{% if testimonial %}
+Here's what {{ testimonial.name }}, one of my students, wrote:
+
+"{{ testimonial.quote }}"
+- {{ testimonial.name }} ({{ testimonial.detail }})
+{% endif %}
+Staying motivated is the hardest part of learning Japanese on your own. Having a lesson in the diary, and someone who notices your progress, makes a big difference.
+
+If you're wondering what lessons cost after the free trial:
+{% for plan in tutor.plans %}
+- {{ plan.name }}: {{ plan.price }} {{ plan.per }}{% endfor %}
+
+No subscription. You book lessons when they suit you.
+
+{% include "leads/emails/follow_up/_cta.txt" with lead_in="The first step is still the free trial, so you can see if it's for you." %}
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+{% endautoescape %}

@@ -1,0 +1,22 @@
+{% extends "emails/base.html" %}
+{% block preheader %}{% if testimonial %}What {{ testimonial.name }} said, and what lessons cost.{% else %}What lessons cost after the free trial.{% endif %}{% endblock %}
+{% block content %}
+<h1>Staying motivated</h1>
+<p>Hi {{ lead.first_name|default:"there" }},</p>
+{% if testimonial %}
+<p>Here's what {{ testimonial.name }}, one of my students, wrote:</p>
+<div style="margin:0 0 16px;padding:4px 16px;border-left:3px solid #c2410c;background:#f7f3ec;border-radius:0 10px 10px 0;font-family:Georgia,'Noto Serif JP',serif;">
+  {{ testimonial.quote|linebreaks }}
+  <p style="font-family:'Noto Sans JP',system-ui,sans-serif;font-size:14px;color:#6b6258;">{{ testimonial.name }} ({{ testimonial.detail }})</p>
+</div>
+{% endif %}
+<p>Staying motivated is the hardest part of learning Japanese on your own. Having a lesson in the diary, and someone who notices your progress, makes a big difference.</p>
+<p>If you're wondering what lessons cost after the free trial:</p>
+<ul>{% for plan in tutor.plans %}
+  <li><b>{{ plan.name }}:</b> {{ plan.price }} {{ plan.per }}</li>{% endfor %}
+</ul>
+<p>No subscription. You book lessons when they suit you.</p>
+{% include "leads/emails/follow_up/_cta.html" with lead_in="The first step is still the free trial, so you can see if it's for you." %}
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}{% include "leads/emails/follow_up/_reason.html" %}{% endblock %}

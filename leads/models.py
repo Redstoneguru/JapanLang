@@ -21,7 +21,7 @@ class Lead(models.Model):
     email = models.EmailField()
     first_name = models.CharField(max_length=60, blank=True, help_text="Blank since the free-guide form asks for email only.")
     guide = models.CharField(max_length=60, help_text="Slug of the PDF they asked for (leads/guides.py), or \"app\" for a flashcard sign-up.")
-    marketing_consent = models.BooleanField(default=False, help_text="Ticked \"send me one short Japanese lesson a week\".")
+    marketing_consent = models.BooleanField(default=False, help_text="Ticked the email box (leads/consent.py). Cleared when they unsubscribe.")
     consent_at = models.DateTimeField(null=True, blank=True)
     consent_pending = models.BooleanField(default=False, help_text="Ticked the box, but hasn't clicked the emailed link since.")
     utm_source = models.CharField(max_length=100, blank=True)
@@ -147,3 +147,45 @@ class NudgeState(models.Model):
     def close_bar(self, now: datetime) -> None:
         self.bar_closed_at = now
         self.save(update_fields=["bar_closed_at"])
+
+
+class FollowUp(models.Model):
+    """Where one person is in the follow-up emails after a free guide (leads/follow_up.py).
+    One row per inbox (scheduling/email_keys.py), however many guides they asked for, so
+    nobody gets the sequence twice."""
+
+    class Ending(models.TextChoices):
+        FINISHED = "finished", "Got every email"
+        TRIAL = "trial", "Booked a trial"
+        STUDENT = "student", "Became a student"
+        UNSUBSCRIBED = "unsubscribed", "Unsubscribed"
+        BOUNCED = "bounced", "Bounced or marked as spam"
+
+    email_key = models.CharField(max_length=254, unique=True, help_text="Their address as scheduling/email_keys.py spells it.")
+    last_day = models.PositiveSmallIntegerField(default=0, help_text="Day of the last email sent or skipped (0: none yet).")
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+    sent_count = models.PositiveSmallIntegerField(default=0)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    ending = models.CharField(max_length=20, choices=Ending.choices, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Follow-ups to {self.email_key}: day {self.last_day}"
+
+    @property
+    def has_ended(self) -> bool:
+        return self.ended_at is not None
+
+    def passed(self, day: int, now: datetime, sent: bool) -> None:
+        """The email for `day` went out (or was skipped as too late)."""
+        self.last_day = day
+        if sent:
+            self.last_sent_at, self.sent_count = now, self.sent_count + 1
+        self.save(update_fields=["last_day", "last_sent_at", "sent_count"])
+
+    def end(self, ending: str, now: datetime) -> None:
+        self.ended_at, self.ending = now, ending
+        self.save(update_fields=["ended_at", "ending"])

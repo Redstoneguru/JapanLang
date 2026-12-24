@@ -1,6 +1,6 @@
 """Building the MAILERS setting from the environment: Postmark, SMTP or the log."""
 
-from config.email_config import (CONSOLE_BACKEND, NO_TRACKING, POSTMARK_BACKEND, SMTP_BACKEND, anymail_settings,
+from config.email_config import (BROADCAST, CONSOLE_BACKEND, NO_TRACKING, POSTMARK_BACKEND, SMTP_BACKEND, anymail_settings,
                                  email_is_set_up, mailers, webhook_secret)
 
 TOKEN = {"POSTMARK_SERVER_TOKEN": "server-token"}
@@ -12,7 +12,7 @@ def default(env) -> dict:
 
 
 def test_nothing_set_prints_to_the_log():
-    assert mailers({}) == {"default": {"BACKEND": CONSOLE_BACKEND}}
+    assert mailers({}) == {"default": {"BACKEND": CONSOLE_BACKEND}, BROADCAST: {"BACKEND": CONSOLE_BACKEND}}
 
 
 def test_an_empty_token_counts_as_unset():
@@ -65,7 +65,8 @@ def test_email_is_set_up_only_when_not_printing_to_the_log(settings):
 
 
 def test_a_local_server_prints_to_the_log_even_with_a_token():
-    assert mailers({**TOKEN, **SMTP}, local=True) == {"default": {"BACKEND": CONSOLE_BACKEND}}
+    chosen = mailers({**TOKEN, **SMTP}, local=True)
+    assert chosen == {"default": {"BACKEND": CONSOLE_BACKEND}, BROADCAST: {"BACKEND": CONSOLE_BACKEND}}
 
 
 def test_a_local_server_sends_for_real_when_asked():
@@ -78,3 +79,23 @@ def test_send_real_email_does_nothing_without_a_mailer():
 
 def default_local(env) -> dict:
     return mailers(env, local=True)["default"]
+
+
+# ---------- the broadcast mailer (follow-up emails) ----------
+def test_broadcast_uses_postmarks_broadcast_stream_by_default():
+    assert mailers(TOKEN)[BROADCAST]["OPTIONS"]["message_stream"] == "broadcast"
+
+
+def test_broadcast_stream_can_be_named():
+    env = {**TOKEN, "POSTMARK_MESSAGE_STREAM": "japanlang-transactional", "POSTMARK_BROADCAST_STREAM": "news"}
+    chosen = mailers(env)
+    assert chosen[BROADCAST]["OPTIONS"]["message_stream"] == "news"
+    assert chosen["default"]["OPTIONS"]["message_stream"] == "japanlang-transactional"
+
+
+def test_broadcast_never_tracks_opens_or_links():
+    assert mailers(TOKEN)[BROADCAST]["OPTIONS"]["send_defaults"] == NO_TRACKING
+
+
+def test_broadcast_without_postmark_matches_the_default():
+    assert mailers(SMTP)[BROADCAST] == mailers(SMTP)["default"]

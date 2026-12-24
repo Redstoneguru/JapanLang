@@ -5,6 +5,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from accounts.models import User
+from leads.models import Lead
 from flashcards.models import Deck, Review
 from scheduling.models import Lesson, Prospect
 
@@ -69,3 +70,11 @@ def make_trial(email: str, start, status="scheduled", **prospect):
 def review(user, card, when=None):
     return Review.objects.create(student=user, card=card, deck=card.deck, rating=Review.Rating.GOOD,
                                  reviewed_at=when or timezone.now())
+
+
+def make_lead(email="kai@example.com", guide="manga-sound-effects", days_ago=0.0, consent=True, confirmed=True,
+              now=None, **extra):
+    """A free-guide lead who confirmed and said yes to email `days_ago` days before `now`."""
+    said_yes = (now or timezone.now()) - timedelta(days=days_ago)
+    return Lead.objects.create(email=email, guide=guide, marketing_consent=consent, consent_at=said_yes if consent else None,
+                               confirmed_at=said_yes if confirmed else None, **extra)

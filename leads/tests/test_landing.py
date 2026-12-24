@@ -209,11 +209,17 @@ def test_other_pages_keep_the_no_payment_line(client):
     assert "No account, no payment" in trial_pitch(page)
 
 
-def test_the_starred_credential_is_explained_at_the_bottom(client):
+def test_no_jlpt_claim_and_novels_lead_the_credentials(client):
     page = home(client)
-    assert "JLPT N1*" in page
+    assert "JLPT" not in page and "landing-footnote" not in page
+    assert TUTOR.credentials[0] == "50+ Japanese novels read"
+
+
+def test_a_footnote_is_shown_at_the_bottom(client, monkeypatch):
+    monkeypatch.setattr(views, "TUTOR", dataclasses.replace(TUTOR, footnote="A note about a starred fact."))
+    page = home(client)
     footnote = page[page.index('class="faint landing-footnote"'):]
-    assert escape(f"* {TUTOR.footnote}") in footnote and "haven&#x27;t actually taken any JLPT test" in footnote
+    assert escape("* A note about a starred fact.") in footnote
     assert page.index("Already have an account?") < page.index("landing-footnote")
 
 

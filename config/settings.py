@@ -207,6 +207,13 @@ TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 # Where replies to emails sent to students, prospects and learners go. Empty: the tutor's account email.
 REPLY_TO_EMAIL = os.environ.get("REPLY_TO_EMAIL", "")
 
+# Follow-up emails to people who got a free PDF and ticked the email box (leads/follow_up.py).
+# Off until FOLLOW_UP_EMAILS_ON=true, and never sent without a POSTAL_ADDRESS for the footer
+# (anti-spam law). They go from BROADCAST_FROM_EMAIL (e.g. "JapanLang <hello@news.japanlang.com>").
+FOLLOW_UP_EMAILS_ON = os.environ.get("FOLLOW_UP_EMAILS_ON", "").lower() in {"1", "true", "yes", "on"}
+POSTAL_ADDRESS = os.environ.get("POSTAL_ADDRESS", "")
+BROADCAST_FROM_EMAIL = os.environ.get("BROADCAST_FROM_EMAIL", "") or DEFAULT_FROM_EMAIL
+
 # Where lead-magnets/build.py puts the free PDF guides offered on the public pages.
 LEAD_MAGNET_PDF_DIR = Path(os.environ.get("LEAD_MAGNET_PDF_DIR", BASE_DIR / "lead-magnets" / "pdf"))
 

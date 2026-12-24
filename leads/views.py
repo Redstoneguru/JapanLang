@@ -28,7 +28,7 @@ from .repeat_guide import RepeatGuide
 from .showcase import demo_cards, library_decks
 from .tracking import count_visit, remember_utm, utm_for
 
-REQUESTS = RateLimit("guide-requests", per_hour=5)
+REQUESTS = RateLimit("guide-requests", per_hour=30)  # per connection: people on one mobile network can share an address
 SENT_TO = "guide_sent_to"
 
 
@@ -160,7 +160,7 @@ def join_newsletter(request, token):
     """The one-click yes on the download page."""
     lead, _ = _confirmed(token)
     subscribe(lead)
-    messages.success(request, "You're on the list. We'll send your first weekly lesson when it starts.")
+    messages.success(request, "You're on the list. We'll send you a few short tips by email.")
     return redirect("guide_thanks", token=lead.token)
 
 

@@ -1,0 +1,3 @@
+{{ lead_in }}
+
+Book a free {{ trial_minutes }}-minute trial: {{ trial_url }}

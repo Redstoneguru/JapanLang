@@ -74,9 +74,9 @@ def test_bots_see_success_but_nothing_is_saved_or_sent(client, mailoutbox):
 
 
 def test_too_many_requests_are_refused(client, mailoutbox):
-    for _ in range(REQUESTS.per_hour):
-        ask(client)
-    response = ask(client)
+    for n in range(REQUESTS.per_hour):  # different addresses: one address gets at most 5 emails a day anyway
+        ask(client, {**FORM, "email": f"mia{n}@example.com"})
+    response = ask(client, {**FORM, "email": "one.more@example.com"})
     assert response.status_code == 200 and "too many requests" in response.content.decode()
     assert len(mailoutbox) == REQUESTS.per_hour
 

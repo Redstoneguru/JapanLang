@@ -1,0 +1,18 @@
+{% extends "emails/base.html" %}
+{% block preheader %}{% if has_account %}What flashcards can't do on their own.{% else %}Free flashcards that show each card just before you'd forget it.{% endif %}{% endblock %}
+{% block content %}
+<h1>5 minutes a day is enough</h1>
+<p>Hi {{ lead.first_name|default:"there" }},</p>
+{% if has_account %}
+<p>I see you've already got a free flashcard account{% if cards_studied %}, and you've studied <b>{{ cards_studied }} card{{ cards_studied|pluralize }}</b> so far. Nice work{% endif %}.</p>
+<p>Flashcards are great for remembering what words mean. What they can't do is get you saying those words out loud, or tell you when your pronunciation is off. That's the part a lesson adds: you use the words you've learned in real sentences, with someone who can hear what you can't.</p>
+<p><a href="{{ flashcards_url }}">Go to your flashcards</a></p>
+{% else %}
+<p>Here's the thing about remembering Japanese: five minutes a day beats an hour once a week.</p>
+<p>That's why I made free flashcards for {{ brand_name }}. They start with hiragana and show you each card just before you'd forget it, so a few minutes a day is enough. No payment, no ads.</p>
+<p><a href="{{ flashcards_url }}"><b>Try the free flashcards</b></a></p>
+{% endif %}
+{% include "leads/emails/follow_up/_cta.html" with lead_in="Want to say the words out loud with a tutor? Try a free lesson." %}
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}{% include "leads/emails/follow_up/_reason.html" %}{% endblock %}

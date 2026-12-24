@@ -1,0 +1,18 @@
+{% autoescape off %}Hi {{ lead.first_name|default:"there" }},
+
+Here's exactly what happens in the free trial lesson.
+
+It's {{ trial_minutes }} minutes, one to one, on a video call:
+
+- We talk about why you're learning Japanese and what you'd like to be able to do.
+- I find out where you are now, whether that's your first hiragana or reading manga.
+- You say a few things in Japanese out loud, and I show you what to work on next.
+- We both see if we're a good fit. If we're not, no hard feelings.
+
+It's free, and you don't need to pay or give card details to book. Pick any open time that suits you.
+
+{% include "leads/emails/follow_up/_cta.txt" with lead_in="Ready to try it?" %}
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+{% endautoescape %}

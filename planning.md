@@ -37,7 +37,7 @@ Not being worked on until you say so.
 
 - **Off-site backups**: backups stay on the server for now. Later, a nightly copy to another machine or cloud storage.
 - **Data retention for leads and learners**: they're kept for now. The 12-month rule used for prospects would be consistent; the purge job can be extended once decided.
-- **Marketing emails**: see below.
+- **Marketing emails**: the follow-up sequence is built but switched off; see below.
 - **Payment and lesson credits**: see below.
 
 ## Later ideas
@@ -55,18 +55,19 @@ Rough industry rules of thumb, not guarantees: warm social traffic signs up at a
 
 There's no good public benchmark for how many learners book a trial: compare learners with PDF-only leads on the funnel page. The weekly trial cap (`max_trials_per_week`) is the safety valve if a post takes off.
 
-## On hold: marketing emails
+## Marketing emails: follow-ups built, switched off
 
-No marketing emails go out for now: no sequence, no newsletter, no broadcast stream. Consent is still collected (`Lead.marketing_consent`), so the list builds up.
+Built 24 December 2026 (`leads/follow_up.py`): six emails on days 1, 3, 5, 7, 10 and 14 to people who confirmed a free PDF and said yes to email, sent hourly by the `scheduler` service. They stop when someone books or has had a trial, becomes a student, unsubscribes, bounces or complains. An email more than 2 days late is skipped, so switching on never sends a backlog. Progress per person is in the admin under **Follow-ups**. No newsletter yet.
 
-**Before the first one goes out:**
+**To switch on:** set `FOLLOW_UP_EMAILS_ON=true`, `POSTAL_ADDRESS`, `BROADCAST_FROM_EMAIL` (a news.japanlang.com address) and, if it isn't called `broadcast`, `POSTMARK_BROADCAST_STREAM`. In Postmark, set the Broadcast stream's unsubscribe handling to "None" (the site adds its own link and header), and point its webhook at `/webhooks/postmark/` with Subscription Change and Spam Complaint ticked.
 
-- [ ] Send through the Broadcast stream (news.japanlang.com), kept apart from lesson emails.
-- [ ] An unsubscribe link and the one-click unsubscribe header in every email; Postmark's unsubscribe webhook updates the lead's consent.
-- [ ] A footer with a **postal address** (anti-spam law requires one; a PO box works).
+- [x] Send through the Broadcast stream (news.japanlang.com), kept apart from lesson emails.
+- [x] An unsubscribe link and the one-click unsubscribe header in every email; Postmark's unsubscribe reports update the lead's consent.
+- [x] A footer with a **postal address** (anti-spam law requires one; a PO box works). Nothing is sent until `POSTAL_ADDRESS` is set.
 - [ ] A consent tick and a new privacy note on the trial booking page.
-- [ ] Sending stays in the `scheduler` service, in batches, so no web request waits on Postmark.
-- [ ] Your rewrites of the sequence emails, and final versions of the free PDFs (`lead-magnets/`).
+- [x] Sending stays in the `scheduler` service, in batches, so no web request waits on Postmark.
+- [x] The tick box (`leads/consent.py`) now says "Email me short Japanese tips and free-trial offers."
+- [ ] Your rewrites of the sequence emails (`templates/leads/emails/follow_up/`, especially day 3, your story), and final versions of the free PDFs (`lead-magnets/`).
 - [ ] Check that clicking an unsubscribe link stops the sequence.
 
 ### The sequence (about 2 weeks, then a newsletter every week or two)

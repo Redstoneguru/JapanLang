@@ -1,11 +1,15 @@
 """How the site sends email: Django's MAILERS setting, built from environment variables.
 
-The "default" mailer is:
+The "default" mailer (lesson and account emails) is:
 - Postmark (django-anymail) when POSTMARK_SERVER_TOKEN is set, on the stream
   named by POSTMARK_MESSAGE_STREAM (Postmark's default stream if unset);
 - otherwise the SMTP server in EMAIL_HOST (with EMAIL_PORT, EMAIL_HOST_USER,
   EMAIL_HOST_PASSWORD, EMAIL_USE_TLS);
 - otherwise the server log (local development).
+
+The "broadcast" mailer (the follow-up emails after a free guide, leads/follow_up.py) is the
+same, except that Postmark sends it on POSTMARK_BROADCAST_STREAM ("broadcast", Postmark's
+usual name, if unset), so marketing email never affects the reputation of lesson emails.
 
 A local server (DEBUG on) always prints to the log, even if a token or SMTP host is
 around, unless SEND_REAL_EMAIL is true: testing on your laptop never emails real people.
@@ -23,14 +27,24 @@ SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 CONSOLE_BACKEND = "config.mail.ReadableConsoleBackend"
 NO_TRACKING = {"track_opens": False, "track_clicks": False}
 TRUE_WORDS = {"1", "true", "yes", "on"}
+BROADCAST = "broadcast"  # the mailer's name: send(using=BROADCAST)
+DEFAULT_BROADCAST_STREAM = "broadcast"
 
 
 def mailers(env: Mapping[str, str], local: bool = False) -> dict:
-    """The MAILERS setting: one "default" mailer, chosen from the environment.
+    """The MAILERS setting: a "default" and a "broadcast" mailer, chosen from the environment.
     `local` (DEBUG on) prints to the log unless SEND_REAL_EMAIL is true."""
     if local and env.get("SEND_REAL_EMAIL", "").lower() not in TRUE_WORDS:
-        return {"default": {"BACKEND": CONSOLE_BACKEND}}
-    return {"default": default_mailer(env)}
+        return {"default": {"BACKEND": CONSOLE_BACKEND}, BROADCAST: {"BACKEND": CONSOLE_BACKEND}}
+    return {"default": default_mailer(env), BROADCAST: broadcast_mailer(env)}
+
+
+def broadcast_mailer(env: Mapping[str, str]) -> dict:
+    """The default mailer, on Postmark's Broadcast stream when sending through Postmark."""
+    mailer = default_mailer(env)
+    if mailer["BACKEND"] == POSTMARK_BACKEND:
+        mailer["OPTIONS"]["message_stream"] = env.get("POSTMARK_BROADCAST_STREAM") or DEFAULT_BROADCAST_STREAM
+    return mailer
 
 
 def default_mailer(env: Mapping[str, str]) -> dict:

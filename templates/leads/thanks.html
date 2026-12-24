@@ -14,8 +14,8 @@
   {% if ask_newsletter %}
   <form class="panel newsletter-ask" method="post" action="{% url 'guide_join' lead.token %}">{% csrf_token %}
     <span class="newsletter-icon" aria-hidden="true">📬</span>
-    <div class="newsletter-text"><b>Want one short Japanese lesson a week?</b><span class="muted">Free, starting soon. Unsubscribe anytime.</span></div>
-    <button class="btn primary" type="submit">Yes, send me lessons</button>
+    <div class="newsletter-text"><b>Want short Japanese tips by email?</b><span class="muted">A few over the next two weeks, and the odd free-trial offer. Unsubscribe anytime.</span></div>
+    <button class="btn primary" type="submit">Yes, send me tips</button>
   </form>
   {% endif %}
   <div class="trial-section">{% include "leads/_flashcards_pitch.html" with heading="Keep going with free flashcards" %}</div>

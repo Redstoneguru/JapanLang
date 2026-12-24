@@ -63,6 +63,7 @@ class Job:
 
 JOBS = (
     Job("send_lesson_reminders", EveryMinutes(15)),
+    Job("send_follow_up_emails", EveryMinutes(60)),  # leads/follow_up.py; does nothing until switched on
     Job("purge_old_prospects", DailyAt(4, 0)),
     # Expired logins and visitor sessions (each new visitor makes one); Django never removes them itself.
     Job("clearsessions", DailyAt(4, 30)),

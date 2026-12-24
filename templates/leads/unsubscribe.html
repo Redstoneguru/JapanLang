@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Unsubscribe{% endblock %}
+{% block content %}
+<div class="narrow">
+  {% if subscribed %}
+  <h1>Unsubscribe?</h1>
+  <p class="muted">Stop the Japanese tips and free-trial emails to <b>{{ email }}</b>. Emails about a lesson or trial you've booked will still arrive.</p>
+  <form method="post">
+    <button type="submit" class="btn primary">Unsubscribe</button>
+  </form>
+  {% else %}
+  <h1>You're unsubscribed</h1>
+  <p class="muted">We won't send any more of these emails to <b>{{ email }}</b>. Changed your mind? Ask for any <a href="{% url 'home' %}">free guide</a> again and tick the box.</p>
+  {% endif %}
+</div>
+{% endblock %}

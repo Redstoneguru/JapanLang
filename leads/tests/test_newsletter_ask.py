@@ -10,7 +10,7 @@ from leads.newsletter import already_subscribed, should_ask, subscribe
 
 pytestmark = pytest.mark.django_db
 SLUG = "manga-sound-effects"
-ASK = "Want one short Japanese lesson a week?"
+ASK = "Want short Japanese tips by email?"
 EMAIL_LINE = "You can say yes on the download page."
 
 
@@ -50,7 +50,7 @@ def test_subscribe_records_consent_with_its_date():
 
 def test_thanks_page_offers_the_one_click_yes(client):
     page = thanks_page(client, confirmed())
-    assert ASK in page and "Yes, send me lessons" in page
+    assert ASK in page and "Yes, send me tips" in page
 
 
 def test_thanks_page_skips_the_ask_for_subscribers(client):

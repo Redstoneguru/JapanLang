@@ -97,5 +97,5 @@ def test_welcome_email_is_tagged(client, mailoutbox):
 
 def test_the_marketing_box_names_the_benefit_how_often_and_the_way_out(client):
     page = client.get(reverse("signup")).content.decode()
-    assert "<b>Send me one short Japanese lesson a week (coming soon).</b>" in page and "Unsubscribe anytime." in page
+    assert "<b>Email me short Japanese tips and free-trial offers.</b>" in page and "Unsubscribe anytime." in page
     assert "(optional)" not in page and 'name="marketing_consent"' in page and "checked" not in page.split('name="marketing_consent"')[1][:40]

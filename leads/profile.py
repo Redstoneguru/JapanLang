@@ -73,13 +73,8 @@ TUTOR = TutorProfile(
     name="Justin",
     headline="One-to-one Japanese lessons online, any level",
     photo="img/tutor.jpg",
-    credentials=("JLPT N1*", "200+ lessons taught", "50+ Japanese novels read"),
+    credentials=("50+ Japanese novels read", "200+ lessons taught"),
     hook="I went from zero to fluent. I'll teach you everything.",
-    footnote=(
-        "I haven't actually taken any JLPT test, but I have read over 50 novels in Japanese "
-        "and have several friendships with Japanese people who don't speak English. I could pass "
-        "the N1 without too much effort, I just haven't had a strong reason to do it."
-    ),
     testimonials=(
         Testimonial(
             # Rick's own words, trimmed (… marks the cut). Reword only with his OK.

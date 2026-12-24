@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FunnelCount, Lead, NudgeState
+from .models import FollowUp, FunnelCount, Lead, NudgeState
 
 
 @admin.register(Lead)
@@ -22,3 +22,11 @@ class FunnelCountAdmin(admin.ModelAdmin):
 class NudgeStateAdmin(admin.ModelAdmin):
     list_display = ("user", "shown_on", "shown_kind", "bar_closed_at", "milestones")
     search_fields = ("user__email", "user__username")
+
+
+@admin.register(FollowUp)
+class FollowUpAdmin(admin.ModelAdmin):
+    list_display = ("email_key", "last_day", "sent_count", "last_sent_at", "ending", "ended_at", "created_at")
+    list_filter = ("ending", "last_day")
+    search_fields = ("email_key",)
+    readonly_fields = ("created_at",)

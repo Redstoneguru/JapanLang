@@ -107,9 +107,10 @@ def test_no_sleep_when_already_due(settings):
     assert clock.slept == [] and ran == ["quarter", "nightly"]
 
 
-def test_real_jobs_are_the_crontab_ones_plus_session_cleanup():
+def test_real_jobs_are_the_crontab_ones_plus_follow_ups_and_session_cleanup():
     assert [(job.command, job.when) for job in JOBS] == [
-        ("send_lesson_reminders", EveryMinutes(15)), ("purge_old_prospects", DailyAt(4, 0)),
+        ("send_lesson_reminders", EveryMinutes(15)), ("send_follow_up_emails", EveryMinutes(60)),
+        ("purge_old_prospects", DailyAt(4, 0)),
         ("clearsessions", DailyAt(4, 30)),
     ]
 

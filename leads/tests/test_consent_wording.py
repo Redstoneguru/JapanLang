@@ -12,7 +12,7 @@ OLD = "lessons and tips"
 
 
 def test_the_label_is_the_benefit_then_the_way_out():
-    assert LABEL == "Send me one short Japanese lesson a week (coming soon). Unsubscribe anytime."
+    assert LABEL == "Email me short Japanese tips and free-trial offers. Unsubscribe anytime."
     assert LABEL == f"{BENEFIT} {WAY_OUT}"
 
 
@@ -31,4 +31,4 @@ def test_each_form_shows_the_bold_benefit_and_muted_way_out_unticked(client, url
 
 def test_the_privacy_page_matches(client):
     page = client.get(reverse("privacy")).content.decode()
-    assert "whether you asked for the weekly lesson" in page and OLD not in page
+    assert "whether you asked for tips by email" in page and OLD not in page

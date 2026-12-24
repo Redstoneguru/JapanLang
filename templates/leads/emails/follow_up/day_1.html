@@ -1,0 +1,18 @@
+{% extends "emails/base.html" %}
+{% block preheader %}A two-second check that tells them apart.{% endblock %}
+{% block content %}
+<h1>The 3 hiragana pairs everyone mixes up</h1>
+<p>Hi {{ lead.first_name|default:"there" }},</p>
+<p>{% if guide %}I hope <b>{{ guide.title }}</b> has been useful so far. {% endif %}Here's a quick tip that saves almost every beginner some confusion: three pairs of hiragana that look nearly the same.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;font-size:16px;">
+  <tr><td style="padding:4px 16px 4px 0;font-size:28px;">ぬ &nbsp;め</td><td style="color:#6b6258;">nu and me</td></tr>
+  <tr><td style="padding:4px 16px 4px 0;font-size:28px;">る &nbsp;ろ</td><td style="color:#6b6258;">ru and ro</td></tr>
+  <tr><td style="padding:4px 16px 4px 0;font-size:28px;">は &nbsp;ほ</td><td style="color:#6b6258;">ha and ho</td></tr>
+</table>
+<p><b>The trick for the first two:</b> the ones that end in a little loop are the ones with a "u" sound. ぬ (nu) and る (ru) curl into a loop at the end; め (me) and ろ (ro) don't.</p>
+<p><b>For the last pair,</b> ほ (ho) has an extra line across the top, like a lid. は (ha) is open.</p>
+<p>Next time you see one of these, check the end of the last stroke first. It's usually the giveaway.</p>
+{% include "leads/emails/follow_up/_cta.html" with lead_in="If you'd like to check your reading with a tutor, a free trial is a good place to start." %}
+{% include "emails/_signature.html" %}
+{% endblock %}
+{% block reason %}{% include "leads/emails/follow_up/_reason.html" %}{% endblock %}

@@ -1,0 +1,17 @@
+{% autoescape off %}Hi {{ lead.first_name|default:"there" }},
+
+A bit about me, since I'm the one writing these emails.
+
+I started Japanese from zero, the same as most people reading this. These days I've read more than 50 novels in Japanese, and several of my friends are Japanese people who don't speak English, so Japanese is simply the language we share.
+
+If I had to pick the one thing that matters most, it's using the language with a real person, not just reading about it. Someone who can hear the mistakes you can't.
+
+That's what I try to give my students. I've taught over 200 lessons, at every level from first hiragana up.
+
+So: why are you learning Japanese? Just reply and tell me. I read every reply.
+
+{% include "leads/emails/follow_up/_cta.txt" with lead_in="And if you'd like to talk about it face to face, the first lesson is free." %}
+
+{% include "emails/_signature.txt" %}
+{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+{% endautoescape %}

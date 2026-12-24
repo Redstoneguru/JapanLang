@@ -6,7 +6,7 @@ Thank you for your interest. Your free guide, "{{ guide.title }}", is ready. Use
 
 The link works for 7 days.
 {% if ask_newsletter %}
-Want one short Japanese lesson a week? You can say yes on the download page.
+Want a few short Japanese tips by email? You can say yes on the download page.
 {% endif %}
 One quick question: why are you learning Japanese? Just reply to this email and let me know. I read every reply, and it helps me make guides that are genuinely useful.
 
