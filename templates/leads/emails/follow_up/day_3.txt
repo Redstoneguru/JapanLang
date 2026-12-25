@@ -6,12 +6,12 @@ I started Japanese from zero, the same as most people reading this. These days I
 
 If I had to pick the one thing that matters most, it's using the language with a real person, not just reading about it. Someone who can hear the mistakes you can't.
 
-That's what I try to give my students. I've taught over 200 lessons, at every level from first hiragana up.
+Now I'd like to hear from you: why are you learning Japanese? Hit reply and tell me in a sentence or two. I read every reply, and it helps me send you things that are actually useful.
 
-So: why are you learning Japanese? Just reply and tell me. I read every reply.
+{% include "leads/emails/follow_up/_sign.txt" %}
 
-{% include "leads/emails/follow_up/_cta.txt" with lead_in="And if you'd like to talk about it face to face, the first lesson is free." %}
+{% include "leads/emails/follow_up/_ps.txt" %}
 
-{% include "emails/_signature.txt" %}
-{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+--
+{% include "leads/emails/follow_up/_reason.txt" %}
 {% endautoescape %}

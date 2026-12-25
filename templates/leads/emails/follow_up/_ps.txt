@@ -1,0 +1,1 @@
+P.S. Want to try this out loud with me? The first lesson is free. Book a {{ trial_minutes }}-minute trial: {{ trial_url }}

@@ -1,19 +1,21 @@
 {% autoescape off %}Hi {{ lead.first_name|default:"there" }},
 {% if has_account %}
-I see you've already got a free flashcard account{% if cards_studied %}, and you've studied {{ cards_studied }} card{{ cards_studied|pluralize }} so far. Nice work{% endif %}.
+You've already got a free flashcard account{% if cards_studied %}, and you've studied {{ cards_studied }} card{{ cards_studied|pluralize }} so far. Nice work{% endif %}.
 
-Flashcards are great for remembering what words mean. What they can't do is get you saying those words out loud, or tell you when your pronunciation is off. That's the part a lesson adds: you use the words you've learned in real sentences, with someone who can hear what you can't.
+Here's how to get the most from it: five minutes a day beats an hour once a week. Do your reviews first, then a few new cards, and stop while it still feels easy. The cards come back just before you'd forget them.
 
 Your flashcards: {{ flashcards_url }}
 {% else %}
 Here's the thing about remembering Japanese: five minutes a day beats an hour once a week.
 
-That's why I made free flashcards for JapanLang. They start with hiragana and show you each card just before you'd forget it, so a few minutes a day is enough. No payment, no ads.
+That's why JapanLang has free flashcards. They start with hiragana and show you each card just before you'd forget it, so a few minutes a day is enough. No payment, no ads.
 
 Try them free: {{ flashcards_url }}
 {% endif %}
-{% include "leads/emails/follow_up/_cta.txt" with lead_in="Want to say the words out loud with a tutor? Try a free lesson." %}
+{% include "leads/emails/follow_up/_sign.txt" %}
 
-{% include "emails/_signature.txt" %}
-{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+{% include "leads/emails/follow_up/_ps.txt" %}
+
+--
+{% include "leads/emails/follow_up/_reason.txt" %}
 {% endautoescape %}

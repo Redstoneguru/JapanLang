@@ -1,5 +1,10 @@
 """The follow-up emails after a free guide: six emails over two weeks, then nothing.
 
+The order follows the usual nurture shape: useful value first (a tip for their guide, the
+tutor's story, the free flashcards), then social proof, then the reasons people hold back,
+then a last soft nudge. Each email has one job: the value emails mention the trial only in
+a P.S.; the last three carry the trial button.
+
 Who gets them: people who confirmed a free PDF guide and said yes to email (the tick box,
 or the one-click yes on the download page). Day 0 is the guide email itself; the days
 below count from their yes (Lead.consent_at).
@@ -32,16 +37,27 @@ class Step:
     day: int
     template: str  # leads/emails/follow_up/<template>.txt and .html
     subject: str
+    by_guide: tuple[tuple[str, str], ...] = ()  # (guide slug, subject) where the email is tailored to the guide
+
+    def subject_for(self, guide: str) -> str:
+        return dict(self.by_guide).get(guide, self.subject)
 
 
+TIP_SUBJECTS = (
+    ("learn-hiragana", "The 3 hiragana pairs everyone mixes up"),
+    ("manga-sound-effects", "The one-letter trick for manga sound effects"),
+    ("manga-vs-real-japanese", "The manga word for \"I\" to avoid in real life"),
+    ("top-100-manga-words", "The manga word that also means \"no thanks\""),
+)
 STEPS = (
-    Step(1, "day_1", "The 3 hiragana pairs everyone mixes up"),
+    Step(1, "day_1", "The 3 hiragana pairs everyone mixes up", TIP_SUBJECTS),
     Step(3, "day_3", "A bit about me (and a question for you)"),
     Step(5, "day_5", "5 minutes a day is enough"),
-    Step(7, "day_7", "What happens in a free trial lesson"),
-    Step(10, "day_10", "Staying motivated, and what lessons cost"),
+    Step(7, "day_7", "How Rick got his motivation back"),
+    Step(10, "day_10", "\"My Japanese isn't good enough yet\""),
     Step(14, "day_14", "Last note from me about a free lesson"),
 )
+TIP_GUIDES = {slug for slug, _ in TIP_SUBJECTS}
 LAST_DAY = STEPS[-1].day
 # Older yeses have nothing left to send. One day more than that, so a last email that came
 # due too late is still passed over and the sequence marked as ended.

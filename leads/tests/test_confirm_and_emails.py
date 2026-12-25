@@ -63,3 +63,14 @@ def test_guide_email_is_tagged(lead):
 def test_guide_email_replies_to_the_reply_to_address(lead, settings):
     settings.REPLY_TO_EMAIL = "justin@japanlang.com"
     assert confirmation_email(lead, GUIDE).reply_to == ["justin@japanlang.com"]
+
+
+def test_a_ticked_box_is_told_what_tips_are_coming():
+    ticked = Lead.record("kai@example.com", GUIDE.slug, "", True, {})
+    msg = confirmation_email(ticked, GUIDE)
+    assert "few short ones over the next two weeks" in msg.body and "say yes on the download page" not in msg.body
+
+
+def test_an_unticked_box_is_offered_the_download_page_yes(lead):
+    body = confirmation_email(lead, GUIDE).body
+    assert "say yes on the download page" in body and "over the next two weeks" not in body

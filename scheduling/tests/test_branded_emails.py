@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from accounts.password_reset import reset_url
 from config.branded_email import html_part
-from scheduling.email_preview import PreviewMailer, all_previews, sample_trial
+from scheduling.email_preview import FOLLOW_UPS, PreviewMailer, all_previews, sample_trial
 from scheduling.emails import greeting_name, lesson_noun
 from scheduling.models import Lesson
 from scheduling.templatetags.email_parts import html_version
@@ -19,7 +19,9 @@ pytestmark = pytest.mark.django_db
 
 
 def every_message():
-    return [m for previews in all_previews().values() for p in previews for m in p.messages]
+    """Every branded email: the follow-ups use a plain layout on purpose and have their own tests."""
+    groups = {name: previews for name, previews in all_previews().items() if name != FOLLOW_UPS}
+    return [m for previews in groups.values() for p in previews for m in p.messages]
 
 
 def test_every_email_has_a_branded_html_part():

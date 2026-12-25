@@ -48,7 +48,7 @@ def test_never_sent_without_a_postal_address(settings, mailoutbox):
 def test_day_one_goes_out_once(mailoutbox):
     make_lead(now=NOW)
     assert run(1) == 1 and run(1.5) == 0
-    assert [m.subject for m in mailoutbox] == ["The 3 hiragana pairs everyone mixes up"]
+    assert [m.subject for m in mailoutbox] == ["The one-letter trick for manga sound effects"]
     assert (progress().last_day, progress().sent_count) == (1, 1)
 
 

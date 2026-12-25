@@ -70,19 +70,21 @@ Built 24 December 2026 (`leads/follow_up.py`): six emails on days 1, 3, 5, 7, 10
 - [ ] Your rewrites of the sequence emails (`templates/leads/emails/follow_up/`, especially day 3, your story), and final versions of the free PDFs (`lead-magnets/`).
 - [ ] Check that clicking an unsubscribe link stops the sequence.
 
-### The sequence (about 2 weeks, then a newsletter every week or two)
+### The sequence (built: `templates/leads/emails/follow_up/`)
 
-| Day | Email |
-|---|---|
-| 0 | The PDF, and "reply and tell me why you're learning Japanese" (replies also help deliverability) |
-| 1 | A quick tip: the 3 hiragana pairs everyone mixes up |
-| 3 | The tutor's story, or a student's story |
-| 5 | Not a learner yet: "Practise with the flashcards", with a link to create the free account. Already studying: their progress so far, and what a lesson would add |
-| 7 | **Trial invitation**: what happens in the 15 minutes and what they'll leave with |
-| 10 | Student results or a testimonial, plus prices |
-| 14 | Last nudge for a trial, then switch to the newsletter |
+Revised 24 December 2026 against published nurture-sequence advice: one job per email, value before the ask, social proof before objections, a tip tailored to the guide, and a plain layout like a personal email.
 
-Every email ends with "Book a free trial". Stop the sequence automatically once they book.
+| Day | Email | Its one job |
+|---|---|---|
+| 0 | The guide email (tells people who ticked the box that tips are coming) | Download the PDF, reply with why you're learning |
+| 1 | A tip for their guide: hiragana lookalikes, the ドキドキ/ドキッ pattern, 俺 vs 私, or 大丈夫 as "no thanks" | Value; trial only in a P.S. |
+| 3 | Your story, and "why are you learning Japanese?" | Get a reply; trial only in a P.S. |
+| 5 | The free flashcards (or, for learners, how to use them) | Flashcards; trial only in a P.S. |
+| 7 | Rick's quote, and what the trial is | Book a trial |
+| 10 | The four usual worries (level, nerves, time, cost) with prices | Book a trial |
+| 14 | Last nudge | Book a trial |
+
+Stops automatically once they book.
 
 Emails and in-app nudges are one campaign, not two. A learner who sees a nudge today shouldn't also get a trial email today. Day 7 and day 14 can mention what they've studied ("you've learned 40 hiragana").
 

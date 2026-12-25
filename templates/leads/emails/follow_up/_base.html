@@ -1,0 +1,31 @@
+{% comment %}The follow-up emails' layout: plain, like a personal email from the tutor (simpler emails tend to get
+more clicks). No headline or card. Blocks: preheader (the preview line), content, reason (the footer: _reason.html).{% endcomment %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#ffffff;">{% block preheader %}{% endblock %}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;">
+  <tr>
+    <td align="center" style="padding:24px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+        <tr>
+          <td style="font-family:system-ui,-apple-system,'Segoe UI',Arial,'Hiragino Sans','Noto Sans JP',sans-serif;font-size:16px;line-height:1.6;color:#2b2620;">
+            {% block content %}{% endblock %}
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px 0 0;font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.6;color:#9b9186;border-top:1px solid #eee8df;">
+            <p style="margin:12px 0 0;">{% block reason %}{% endblock %}</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

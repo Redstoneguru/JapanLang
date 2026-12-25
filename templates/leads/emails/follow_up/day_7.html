@@ -1,18 +1,17 @@
-{% extends "emails/base.html" %}
-{% block preheader %}{{ trial_minutes }} minutes, one to one, and no card details needed.{% endblock %}
+{% extends "leads/emails/follow_up/_base.html" %}
+{% block preheader %}{% if testimonial %}What {{ testimonial.name }} wrote to me.{% else %}The hardest part of learning alone.{% endif %}{% endblock %}
 {% block content %}
-<h1>What happens in a free trial lesson</h1>
 <p>Hi {{ lead.first_name|default:"there" }},</p>
-<p>Here's exactly what happens in the free trial lesson.</p>
-<p>It's <b>{{ trial_minutes }} minutes, one to one</b>, on a video call:</p>
-<ul>
-  <li>We talk about why you're learning Japanese and what you'd like to be able to do.</li>
-  <li>I find out where you are now, whether that's your first hiragana or reading manga.</li>
-  <li>You say a few things in Japanese out loud, and I show you what to work on next.</li>
-  <li>We both see if we're a good fit. If we're not, no hard feelings.</li>
-</ul>
-<p>It's free, and you don't need to pay or give card details to book. Pick any open time that suits you.</p>
-{% include "leads/emails/follow_up/_cta.html" with lead_in="Ready to try it?" %}
-{% include "emails/_signature.html" %}
+{% if testimonial %}
+<p>I want to share something {{ testimonial.name }}, one of my students, wrote to me:</p>
+<div style="margin:0 0 16px;padding:2px 16px;border-left:3px solid #c2410c;color:#2b2620;font-style:italic;">
+  {{ testimonial.quote|linebreaks }}
+  <p style="font-style:normal;font-size:14px;color:#6b6258;">{{ testimonial.name }} ({{ testimonial.detail }})</p>
+</div>
+{% endif %}
+<p>Staying motivated is the hardest part of learning Japanese on your own. Having a lesson in your week, and someone who notices your progress, makes a real difference.</p>
+<p>If you'd like to see whether it works for you, the first lesson is free. It's {{ trial_minutes }} minutes on a video call: we talk about your goals, I find out where you are, and you leave knowing what to work on next.</p>
+{% include "leads/emails/follow_up/_cta.html" with lead_in="Pick any open time:" %}
+{% include "leads/emails/follow_up/_sign.html" %}
 {% endblock %}
 {% block reason %}{% include "leads/emails/follow_up/_reason.html" %}{% endblock %}

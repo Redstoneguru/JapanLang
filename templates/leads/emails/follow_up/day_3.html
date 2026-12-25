@@ -1,14 +1,12 @@
-{% extends "emails/base.html" %}
-{% block preheader %}A bit about the person writing these emails.{% endblock %}
+{% extends "leads/emails/follow_up/_base.html" %}
+{% block preheader %}And one question I'd love you to answer.{% endblock %}
 {% block content %}
-<h1>A bit about me</h1>
 <p>Hi {{ lead.first_name|default:"there" }},</p>
 <p>A bit about me, since I'm the one writing these emails.</p>
 <p>I started Japanese from zero, the same as most people reading this. These days I've read more than 50 novels in Japanese, and several of my friends are Japanese people who don't speak English, so Japanese is simply the language we share.</p>
 <p>If I had to pick the one thing that matters most, it's using the language with a real person, not just reading about it. Someone who can hear the mistakes you can't.</p>
-<p>That's what I try to give my students. I've taught over 200 lessons, at every level from first hiragana up.</p>
-<p><b>So: why are you learning Japanese?</b> Just reply and tell me. I read every reply.</p>
-{% include "leads/emails/follow_up/_cta.html" with lead_in="And if you'd like to talk about it face to face, the first lesson is free." %}
-{% include "emails/_signature.html" %}
+<p><b>Now I'd like to hear from you: why are you learning Japanese?</b> Hit reply and tell me in a sentence or two. I read every reply, and it helps me send you things that are actually useful.</p>
+{% include "leads/emails/follow_up/_sign.html" %}
+{% include "leads/emails/follow_up/_ps.html" %}
 {% endblock %}
 {% block reason %}{% include "leads/emails/follow_up/_reason.html" %}{% endblock %}

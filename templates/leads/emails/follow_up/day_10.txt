@@ -1,20 +1,27 @@
 {% autoescape off %}Hi {{ lead.first_name|default:"there" }},
-{% if testimonial %}
-Here's what {{ testimonial.name }}, one of my students, wrote:
 
-"{{ testimonial.quote }}"
-- {{ testimonial.name }} ({{ testimonial.detail }})
-{% endif %}
-Staying motivated is the hardest part of learning Japanese on your own. Having a lesson in the diary, and someone who notices your progress, makes a big difference.
+If you haven't booked a free trial yet, maybe one of these is why.
 
-If you're wondering what lessons cost after the free trial:
-{% for plan in tutor.plans %}
-- {{ plan.name }}: {{ plan.price }} {{ plan.per }}{% endfor %}
+"My Japanese isn't good enough yet."
+There's no level you need to reach first. I teach complete beginners, and the trial starts wherever you are, even before your first hiragana.
 
-No subscription. You book lessons when they suit you.
+"I'm nervous about speaking."
+Totally normal. Mistakes are expected, and we go at your pace. That's what the lesson is for.
 
-{% include "leads/emails/follow_up/_cta.txt" with lead_in="The first step is still the free trial, so you can see if it's for you." %}
+"I don't have time."
+The trial is {{ trial_minutes }} minutes, at a time you pick.
 
-{% include "emails/_signature.txt" %}
-{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+"What does it cost?"
+The trial is free, and you don't give card details to book it. If you want to carry on afterwards:
+{% for plan in tutor.plans %}- {{ plan.name }}: {{ plan.price }} {{ plan.per }}
+{% endfor %}No subscription; you book lessons when they suit you.
+
+If something else is holding you back, hit reply and tell me.
+
+{% include "leads/emails/follow_up/_cta.txt" with lead_in="Or, if you're ready:" %}
+
+{% include "leads/emails/follow_up/_sign.txt" %}
+
+--
+{% include "leads/emails/follow_up/_reason.txt" %}
 {% endautoescape %}

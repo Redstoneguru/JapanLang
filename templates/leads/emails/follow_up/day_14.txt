@@ -2,14 +2,14 @@
 
 This is my last email about the free trial, so I'll keep it short.
 
-If you've been thinking about it, this is your nudge. It's {{ trial_minutes }} minutes, it's free, and the worst that can happen is you leave knowing what to work on next.
+If you've been meaning to try it, this is your nudge. It's {{ trial_minutes }} minutes, it's free, and the worst that can happen is you leave knowing what to work on next.
 
-If now isn't the right time, that's completely fine. Your guide is yours to keep, and the free flashcards are always there: {{ flashcards_url }}
-
-And if anything is holding you back, just reply and tell me. I read every reply.
+If now isn't the right time, that's completely fine. Your guide is yours to keep, and the free flashcards are there whenever you want them.
 
 {% include "leads/emails/follow_up/_cta.txt" with lead_in="Whenever you're ready:" %}
 
-{% include "emails/_signature.txt" %}
-{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+{% include "leads/emails/follow_up/_sign.txt" %}
+
+--
+{% include "leads/emails/follow_up/_reason.txt" %}
 {% endautoescape %}

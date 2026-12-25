@@ -11,6 +11,7 @@ from django.utils import timezone
 from accounts.models import User
 
 from .account_previews import account_previews, signup_previews
+from .follow_up_previews import follow_up_previews
 from .emails import LessonMailer, reply_to_addresses, tutor_emails
 from .models import BookingSettings, Lesson, Prospect
 from .preview import Preview
@@ -81,6 +82,7 @@ LESSON_EMAILS = [
 ]
 
 
+FOLLOW_UPS = "Follow-ups after a free guide (tips and trial offers)"  # plain layout on purpose (leads/follow_up.py)
 SENT_BEFORE = {"reminder": timedelta(hours=47), "soon": timedelta(minutes=55)}  # when the reminder job sends them
 
 
@@ -96,6 +98,7 @@ def all_previews() -> dict[str, list[Preview]]:
         "Free trials (prospects)": [preview(trial, e, t, w) for e, t, w in TRIAL_EMAILS],
         "Lessons (students)": [preview(lesson, e, t, w) for e, t, w in LESSON_EMAILS],
         "Free guides and sign-up": signup_previews(),
+        FOLLOW_UPS: follow_up_previews(),
         "Accounts": account_previews(),
     }
 

@@ -1,2 +1,4 @@
-{% comment %}Every follow-up ends with the trial button. Give `lead_in` (one sentence before it).{% endcomment %}<p>{{ lead_in }}</p>
-{% include "emails/_button.html" with url=trial_url label="Book a free trial" %}
+{% comment %}The one call to action in the trial emails (days 7, 10, 14). Give `lead_in`.{% endcomment %}<p style="margin:0 0 16px;">{{ lead_in }}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+  <tr><td style="border-radius:8px;background:#c2410c;"><a href="{{ trial_url }}" style="display:inline-block;padding:12px 24px;font-weight:600;font-size:16px;color:#ffffff;text-decoration:none;border-radius:8px;">Book a free {{ trial_minutes }}-minute trial</a></td></tr>
+</table>

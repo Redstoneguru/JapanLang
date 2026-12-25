@@ -5,7 +5,9 @@ Thank you for your interest. Your free guide, "{{ guide.title }}", is ready. Use
 {{ confirm_url }}
 
 The link works for 7 days.
-{% if ask_newsletter %}
+{% if lead.consent_pending %}
+Since you said yes to tips, I'll also send you a few short ones over the next two weeks, starting tomorrow. Each has an unsubscribe link.
+{% elif ask_newsletter %}
 Want a few short Japanese tips by email? You can say yes on the download page.
 {% endif %}
 One quick question: why are you learning Japanese? Just reply to this email and let me know. I read every reply, and it helps me make guides that are genuinely useful.

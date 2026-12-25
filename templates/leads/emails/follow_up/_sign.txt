@@ -1,0 +1,2 @@
+{% if tutor_name %}{{ tutor_name }}{% else %}The {{ brand_name }} team{% endif %}
+{{ brand_name }} · {{ site_url }}

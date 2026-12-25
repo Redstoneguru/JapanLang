@@ -1,19 +1,10 @@
 {% autoescape off %}Hi {{ lead.first_name|default:"there" }},
 
-{% if guide %}I hope "{{ guide.title }}" has been useful so far. {% endif %}Here's a quick tip that saves almost every beginner some confusion: three pairs of hiragana that look nearly the same.
+{% if guide %}I hope "{{ guide.title }}" has been useful so far. {% endif %}{% include tip|add:".txt" %}
+{% include "leads/emails/follow_up/_sign.txt" %}
 
-1. ぬ (nu) and め (me)
-2. る (ru) and ろ (ro)
-3. は (ha) and ほ (ho)
+{% include "leads/emails/follow_up/_ps.txt" %}
 
-The trick for the first two: the ones that end in a little loop are the ones with a "u" sound. ぬ (nu) and る (ru) curl into a loop at the end; め (me) and ろ (ro) don't.
-
-For the last pair, ほ (ho) has an extra line across the top, like a lid. は (ha) is open.
-
-Next time you see one of these, check the end of the last stroke first. It's usually the giveaway.
-
-{% include "leads/emails/follow_up/_cta.txt" with lead_in="If you'd like to check your reading with a tutor, a free trial is a good place to start." %}
-
-{% include "emails/_signature.txt" %}
-{% include "emails/_footer.txt" %}{% include "leads/emails/follow_up/_reason.txt" %}
+--
+{% include "leads/emails/follow_up/_reason.txt" %}
 {% endautoescape %}
